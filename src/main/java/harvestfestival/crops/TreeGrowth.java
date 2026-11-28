@@ -41,26 +41,48 @@ public final class TreeGrowth {
         }
         return true;
     }
+    static Map<BlockPos, BlockState> matureTemplate(TreeDefinition definition, BlockPos base, Rotation rotation) {
+        var plan = template(definition, base, rotation);
+        plan.put(base, definition.matureTrunk());
+        plan.put(base.above(), definition.matureTrunk());
+        return plan;
+    }
     /** The approved port requires the entire template to fit before changing the world. */
     public static boolean placeTemplate(ServerLevel level, BlockPos base, TreeDefinition definition, Rotation rotation) {
         return placeTemplate(level, base, definition, rotation, null);
     }
     private static boolean placeTemplate(ServerLevel level, BlockPos base, TreeDefinition definition, Rotation rotation, TreeProducers.Producer producer) {
-        var plan = template(definition, base, rotation);
+        if (level.captureBlockSnapshots || level.restoringBlockSnapshots || !level.capturedBlockSnapshots.isEmpty()) return false;
+        var plan = producer == null ? template(definition, base, rotation) : matureTemplate(definition, base, rotation);
         for (var cell : definition.template()) {
             var pos = base.offset(rotate(cell.pos().offset(definition.offsetX(), 0, definition.offsetZ()), rotation));
             plan.put(pos, cell.state().rotate(level, pos, rotation));
         }
         plan.replaceAll((pos, state) -> state.getBlock() instanceof FruitLeavesBlock
                 ? state.setValue(FruitLeavesBlock.BLOOM, harvestfestival.calendar.WorldCalendar.get(level.getServer()).season() == Season.SPRING) : state);
-        boolean placed = place(plan, new Placement() {
+        var entity = level.getBlockEntity(base) instanceof TreeBlockEntity tree ? tree : null;
+        var saved = entity == null ? null : entity.getUpdateTag(level.registryAccess());
+        if (producer != null) {
+            if (!definition.matureTrunk().is(OrchardContent.LOGS) || entity == null
+                    || !level.getBlockState(base.above()).is(OrchardContent.TREES.get(producer.species).top().get())) return false;
+        }
+        var placement = new Placement() {
             public boolean available(BlockPos pos) { return TreeGrowth.available(level, pos); }
             public BlockState get(BlockPos pos) { return level.getBlockState(pos); }
-            public boolean replaceable(BlockPos pos, BlockState state) { return state.getDestroySpeed(level, pos) >= 0 && TreeGrowth.replaceable(state); }
+            public boolean replaceable(BlockPos pos, BlockState state) { return producer != null && (pos.equals(base) || pos.equals(base.above()))
+                    || state.getDestroySpeed(level, pos) >= 0 && TreeGrowth.replaceable(state); }
             public boolean bush(BlockState state) { return state.is(OrchardContent.BUSHES); }
-            public boolean set(BlockPos pos, BlockState state) { return level.setBlock(pos, state, Block.UPDATE_CLIENTS); }
+            public boolean set(BlockPos pos, BlockState state) {
+                boolean set = level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+                if (set && pos.equals(base) && state.getBlock() instanceof TreeBlock && saved != null
+                        && level.getBlockEntity(pos) instanceof TreeBlockEntity restored)
+                    restored.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+                return set;
+            }
             public void notify(BlockPos pos) { level.updateNeighborsAt(pos, level.getBlockState(pos).getBlock()); }
-        });
+        };
+        boolean placed = producer == null ? place(plan, placement) : TreeProducers.get(level).convert(producer, plan,
+                () -> place(plan, placement), level::getBlockState);
         if (placed && producer != null) TreeProducers.get(level).matured(level, producer, plan);
         return placed;
     }
@@ -71,6 +93,42 @@ public final class TreeGrowth {
         boolean bush(BlockState state);
         boolean set(BlockPos pos, BlockState state);
         void notify(BlockPos pos);
+    }
+    static Map<BlockPos, BlockState> legacyPlan(TreeProducers.Producer producer, TreeDefinition definition,
+            java.util.function.Function<BlockPos, BlockState> states) {
+        var plan = new LinkedHashMap<BlockPos, BlockState>();
+        var content = OrchardContent.TREES.get(producer.species);
+        for (var pos : new BlockPos[]{producer.origin, producer.origin.above()}) {
+            if (!producer.trunks.containsKey(pos)) continue;
+            var state = states.apply(pos);
+            var expected = pos.equals(producer.origin) ? content.base().get() : content.top().get();
+            if (state.is(expected) && !TreeBlock.juvenile(state)) plan.put(pos, definition.matureTrunk());
+        }
+        return plan;
+    }
+    static boolean convertMature(ServerLevel level, TreeProducers data, TreeProducers.Producer producer) {
+        var definition = TreeDefinitions.INSTANCE.get(producer.species);
+        if (definition == null) return true;
+        if (!available(level, producer.origin) || !available(level, producer.origin.above())) return false;
+        var plan = legacyPlan(producer, definition, level::getBlockState);
+        if (plan.isEmpty()) return true;
+        if (!definition.matureTrunk().is(OrchardContent.LOGS)) return true;
+        var entity = level.getBlockEntity(producer.origin) instanceof TreeBlockEntity tree ? tree : null;
+        var saved = entity == null ? null : entity.getUpdateTag(level.registryAccess());
+        return data.convert(producer, plan, () -> commit(new Placement() {
+            public boolean available(BlockPos pos) { return TreeGrowth.available(level, pos); }
+            public BlockState get(BlockPos pos) { return level.getBlockState(pos); }
+            public boolean replaceable(BlockPos pos, BlockState state) { return true; }
+            public boolean bush(BlockState state) { return false; }
+            public boolean set(BlockPos pos, BlockState state) {
+                boolean set = level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+                if (set && pos.equals(producer.origin) && state.getBlock() instanceof TreeBlock && saved != null
+                        && level.getBlockEntity(pos) instanceof TreeBlockEntity restored)
+                    restored.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+                return set;
+            }
+            public void notify(BlockPos pos) { level.updateNeighborsAt(pos, level.getBlockState(pos).getBlock()); }
+        }, plan), level::getBlockState);
     }
     public static boolean place(Map<BlockPos, BlockState> plan, Placement world) {
         var clear = new LinkedHashMap<BlockPos, BlockState>();
@@ -121,7 +179,10 @@ public final class TreeGrowth {
         });
         producer.stage = stage;
         TreeProducers.get(level).setDirty();
-        tree.stage(stage);
+        if (!producer.mature) {
+            var current = level.getBlockEntity(pos);
+            if (current instanceof TreeBlockEntity remaining) remaining.stage(stage);
+        }
     }
     public static void fruit(ServerLevel level, String species, BlockPos base) {
         var leaves = OrchardContent.blockTag(species + "_fruit_leaves");

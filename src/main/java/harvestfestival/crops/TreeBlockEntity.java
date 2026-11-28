@@ -51,6 +51,13 @@ public final class TreeBlockEntity extends BlockEntity {
         valid = (schema == 1 || schema == 2) && input.getStringOr("species", "").equals(species())
                 && stage >= 1 && stage <= 10000 && input.getBooleanOr("valid", false);
     }
+    // The server adds block entity data AFTER getCloneItemStack, even to a seed item.
+    // Strip tree-only data from that export; normal saves and update tags stay intact.
+    @Override public void removeComponentsFromTag(ValueOutput output) {
+        super.removeComponentsFromTag(output);
+        output.discard("schema"); output.discard("producer"); output.discard("species");
+        output.discard("stage"); output.discard("last_cycle"); output.discard("valid");
+    }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveCustomOnly(registries); }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 }

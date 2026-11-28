@@ -14,6 +14,10 @@ public final class TreeFruitBlock extends Block {
     private final String species;
     public TreeFruitBlock(String species, Properties properties) { super(properties); this.species = species; }
     public String species() { return species; }
+    @Override public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos,
+            BlockState state, boolean includeData, Player player) {
+        return new ItemStack(OrchardContent.TREES.get(species).product().get());
+    }
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
             net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
         // Cross model: 0.8..15.2, rotated 45 degrees with rescale; bounds of opaque texture pixels.

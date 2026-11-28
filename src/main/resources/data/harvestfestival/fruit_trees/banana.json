@@ -8,6 +8,7 @@
   "season": "summer",
   "offset_x": -4,
   "offset_z": -4,
+  "mature_trunk": { "Name": "minecraft:jungle_log", "Properties": { "axis": "y" } },
   "template": [
     {
       "pos": [

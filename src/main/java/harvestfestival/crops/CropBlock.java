@@ -50,6 +50,19 @@ public final class CropBlock extends BaseEntityBlock {
     @Override protected MapCodec<CropBlock> codec() { return CODEC; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(APPEARANCE, WITHERED); }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new CropBlockEntity(pos, state); }
+    @Override public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
+        return pickSeed(state, pos, false, level::getBlockEntity);
+    }
+    static ItemStack pickSeed(BlockState state, BlockPos pos, boolean top, java.util.function.Function<BlockPos, BlockEntity> entities) {
+        if (!top && state.getValue(WITHERED)) return new ItemStack(Blocks.DEAD_BUSH);
+        if (!(entities.apply(top ? pos.below() : pos) instanceof CropBlockEntity entity)) return new ItemStack(Blocks.DEAD_BUSH);
+        var definition = CropDefinitions.INSTANCE.get(entity.crop().crop());
+        if (definition == null) return new ItemStack(Blocks.DEAD_BUSH);
+        var seeds = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(definition.seedTag())
+                .stream().flatMap(net.minecraft.core.HolderSet::stream).limit(2).toList();
+        // Do not guess between incompatible datapack seed mappings.
+        return seeds.size() == 1 ? new ItemStack(seeds.getFirst().value()) : ItemStack.EMPTY;
+    }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         int appearance = state.getValue(APPEARANCE);
         if (appearance >= 96 && appearance <= 106) return Block.box(0, 0, 0, 16, Math.min(1, .5 + (appearance - 96) * .1) * 16, 16);

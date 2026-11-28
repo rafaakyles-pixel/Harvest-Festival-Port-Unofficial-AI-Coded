@@ -15,7 +15,7 @@ Histórico não faz parte da leitura inicial. Regras de manutenção na seção 
 
 ## Consulta por sistema
 
-21-B e 21-C aceitas globalmente, sem ampliar cobertura dedicada/multiplayer. Suporte/seleção implementados na C.1, incluindo extensão solicitada de queda por decay das folhas frutíferas; remoção sazonal permanece sem drop por decisão do responsável. Validação real pendente; cópia pelo botão central permanece em C.2 (árvores) e D.1 (sementes dos cultivos), com regressão em E. Ordem e critérios em [STATUS](STATUS.md#distribuição-dos-ajustes-solicitados-em-25112026); fontes e APIs da C.1 em [Árvores](porting/arvores-frutiferas.md#suporte-e-seleção-dos-frutos--fatia-21-c1).
+20, 21-A/B/C/C.1 aceitas globalmente, incluindo decay, sem ampliar cobertura dedicada/multiplayer; remoção sazonal sem drop. C.2 implementada para aceite; pedido adicional de 28/11/2026 autorizou toras vanilla nas duas posições maduras, conversão conservadora de saves e farinha nas posições originais vinculadas. Produtor/schema persistido preservados; definição passa a exigir `mature_trunk`. Matriz, divergências, APIs e limites em [Árvores](porting/arvores-frutiferas.md). Na mesma solicitação foi antecipada a implementação de cópia dos cultivos/D.1, também pendente de aceite, em [Cultivos](porting/cultivos.md#cópia-dos-cultivos--antecipação-da-21-d1). D/camas e E continuam pendentes; critérios em [STATUS](STATUS.md). NPCs seguem adiados até fechamento agrícola e aceites.
 
 Leia o documento correspondente antes de alterar o sistema ou implementar um consumidor de seu contrato.
 As APIs verificadas e os formatos persistidos ficam nesses documentos, junto às limitações da verificação.

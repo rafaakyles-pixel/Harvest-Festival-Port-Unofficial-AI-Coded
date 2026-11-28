@@ -24,6 +24,9 @@ import harvestfestival.tools.SickleItem;
 /** Visual upper half only. All crop counters and loot belong to the base. */
 public final class CropTopBlock extends Block {
     public static final IntegerProperty STAGE = IntegerProperty.create("stage", 6, 11);
+    @Override public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
+        return CropBlock.pickSeed(state, pos, true, level::getBlockEntity);
+    }
     public CropTopBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(STAGE, 6).setValue(CropBlock.WITHERED, false));

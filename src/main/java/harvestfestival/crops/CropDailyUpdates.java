@@ -81,7 +81,7 @@ public final class CropDailyUpdates {
                 var pos = chunk.getPos();
                 if (MIGRATION_PENDING.contains(chunk) && level.getChunkSource().getChunkNow(pos.x(), pos.z()) == chunk) {
                     migrate(level, chunk);
-                    TreeProducers.get(level).importChunk(level, chunk);
+                    if (!TreeProducers.get(level).importChunk(level, chunk)) continue;
                     OrchardDaily.refresh(new OrchardDaily.Work(level, chunk), harvestfestival.calendar.WorldCalendar.get(level.getServer()).season());
                     MIGRATION_PENDING.remove(chunk);
                 }

@@ -49,6 +49,7 @@ public final class OrchardContent {
     public static final Supplier<BlockEntityType<SprinklerBlockEntity>> SPRINKLER_ENTITY = ENTITIES.register("sprinkler", () -> new BlockEntityType<>(SprinklerBlockEntity::new, OLD.get(), IRON.get()));
     public static void register(IEventBus bus) {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FruitSupport::tick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(TreeProducers::bonemeal);
         OrchardSync.register(bus);
         BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus);
         bus.addListener(OrchardContent::capabilities);

@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Tree thresholds are absolute stages; no crop water or harvest counters are shared. */
 public record TreeDefinition(int sapling, int juvenile, int maturity, int maximum, int regrow,
-        int radius, String season, int offsetX, int offsetZ, List<Cell> template) {
+        int radius, String season, int offsetX, int offsetZ, List<Cell> template, BlockState matureTrunk) {
     public record Cell(BlockPos pos, BlockState state) {
         public static final Codec<Cell> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockPos.CODEC.fieldOf("pos").forGetter(Cell::pos),
@@ -25,7 +25,9 @@ public record TreeDefinition(int sapling, int juvenile, int maturity, int maximu
             Codec.STRING.fieldOf("season").forGetter(TreeDefinition::season),
             Codec.intRange(-16, 16).fieldOf("offset_x").forGetter(TreeDefinition::offsetX),
             Codec.intRange(-16, 16).fieldOf("offset_z").forGetter(TreeDefinition::offsetZ),
-            Cell.CODEC.listOf().fieldOf("template").forGetter(TreeDefinition::template)).apply(i, TreeDefinition::new));
+            Cell.CODEC.listOf().fieldOf("template").forGetter(TreeDefinition::template),
+            BlockState.CODEC.fieldOf("mature_trunk")
+                    .forGetter(TreeDefinition::matureTrunk)).apply(i, TreeDefinition::new));
     public TreeDefinition {
         if (!(sapling < juvenile && juvenile < maturity && maturity < regrow && regrow < maximum)
                 || template.isEmpty() || template.size() > 4096) throw new IllegalArgumentException("invalid tree thresholds/template");

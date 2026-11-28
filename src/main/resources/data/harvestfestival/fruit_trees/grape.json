@@ -8,6 +8,7 @@
   "season": "autumn",
   "offset_x": -3,
   "offset_z": -4,
+  "mature_trunk": { "Name": "minecraft:oak_log", "Properties": { "axis": "y" } },
   "template": [
     {
       "pos": [

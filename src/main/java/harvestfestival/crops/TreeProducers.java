@@ -56,6 +56,32 @@ public final class TreeProducers extends SavedData {
     final Map<String, Producer> trees = new LinkedHashMap<>();
     private final Map<BlockPos, String> owners = new HashMap<>();
     private final Set<BlockPos> pending = new HashSet<>();
+    private final Set<BlockPos> conversions = new HashSet<>();
+    boolean converting(BlockPos pos) { return conversions.contains(pos); }
+
+    /** Only an explicit maturation/migration may replace the two HF representations without cutting their links. */
+    boolean convert(Producer p, Map<BlockPos, BlockState> plan, java.util.function.BooleanSupplier write,
+            java.util.function.Function<BlockPos, BlockState> stateAt) {
+        if (trees.get(p.id) != p) return false;
+        var positions = plan.keySet().stream().filter(pos -> pos.equals(p.origin) || pos.equals(p.origin.above())).toList();
+        if (positions.stream().anyMatch(conversions::contains)) return false;
+        conversions.addAll(positions);
+        boolean success = false;
+        try {
+            success = write.getAsBoolean();
+            if (success) for (var pos : positions) {
+                if (stateAt.apply(pos).equals(plan.get(pos))) bind(p, pos, plan.get(pos));
+            }
+            return success;
+        } finally {
+            conversions.removeAll(positions);
+            for (var pos : positions) {
+                pending.remove(pos);
+                var owner = at(pos);
+                if (owner != null) changed(pos, owner.trunks.get(pos), stateAt.apply(pos), false);
+            }
+        }
+    }
     TreeProducers(List<Producer> entries) {
         for (var p : entries) {
             // Conflicting persisted identities fail closed, never multiply producers.
@@ -116,7 +142,7 @@ public final class TreeProducers extends SavedData {
     }
     void changed(BlockPos pos, BlockState before, BlockState after, boolean tentative) {
         if (before.is(after.getBlock()) || !owners.containsKey(pos)) return;
-        if (tentative) { pending.add(pos.immutable()); return; }
+        if (tentative || converting(pos)) { pending.add(pos.immutable()); return; }
         if (before.is(net.minecraft.tags.BlockTags.LOGS) && after.is(net.minecraft.tags.BlockTags.LOGS)) {
             bind(trees.get(owners.get(pos)), pos, after); return;
         }
@@ -190,8 +216,13 @@ public final class TreeProducers extends SavedData {
             tree.mark(p.lastCycle); tree.stage(p.stage);
         }
     }
-    public void importChunk(ServerLevel level, LevelChunk chunk) {
+    public boolean importChunk(ServerLevel level, LevelChunk chunk) {
+        if (level.captureBlockSnapshots || level.restoringBlockSnapshots || !level.capturedBlockSnapshots.isEmpty()) return false;
         for (var entity : new ArrayList<>(chunk.getBlockEntities().values())) if (entity instanceof TreeBlockEntity tree) attach(level, tree);
+        boolean done = true;
+        for (var p : List.copyOf(trees.values())) if (p.mature && chunk.getPos().x() == p.origin.getX() >> 4
+                && chunk.getPos().z() == p.origin.getZ() >> 4) done &= TreeGrowth.convertMature(level, this, p);
+        return done;
     }
     // Original base/top random callbacks remain physical while present. Missing callbacks
     // use the exact original coordinates sampled by ServerLevel, never every remaining log.
@@ -199,7 +230,7 @@ public final class TreeProducers extends SavedData {
         if (TreeDefinitions.INSTANCE.settings().daily()) return false;
         for (var p : trees.values()) if (p.mature && chunk.getPos().x() == p.origin.getX() >> 4 && chunk.getPos().z() == p.origin.getZ() >> 4)
             for (var pos : new BlockPos[]{p.origin, p.origin.above()})
-                if (!p.id.equals(owners.get(pos)) && chunk.getSectionIndex(pos.getY()) == sectionIndex) return true;
+                if (!physicalCallback(p, pos) && chunk.getSectionIndex(pos.getY()) == sectionIndex) return true;
         return false;
     }
     public void randomAt(ServerLevel level, BlockPos pos) {
@@ -208,7 +239,30 @@ public final class TreeProducers extends SavedData {
     }
     List<Producer> virtualAt(BlockPos pos) {
         return trees.values().stream().filter(p -> p.mature && (pos.equals(p.origin) || pos.equals(p.origin.above()))
-                && !p.id.equals(owners.get(pos))).toList();
+                && !physicalCallback(p, pos)).toList();
+    }
+    private boolean physicalCallback(Producer p, BlockPos pos) {
+        var state = p.trunks.get(pos);
+        return p.id.equals(owners.get(pos)) && state != null
+                && (state.getBlock() instanceof TreeBlock || state.getBlock() instanceof TreeTopBlock);
+    }
+    Producer bonemealTarget(BlockPos pos) {
+        var p = at(pos);
+        var definition = p == null ? null : TreeDefinitions.INSTANCE.get(p.species);
+        return p != null && p.mature && (pos.equals(p.origin) || pos.equals(p.origin.above()))
+                && definition != null && p.stage < definition.maximum() ? p : null;
+    }
+    public static void bonemeal(net.neoforged.neoforge.event.entity.player.BonemealEvent event) {
+        if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)
+                || !TreeDefinitions.INSTANCE.settings().bonemeal() || !event.getState().is(net.minecraft.tags.BlockTags.LOGS)
+                || level.captureBlockSnapshots || level.restoringBlockSnapshots) return;
+        var data = get(level);
+        var p = data.bonemealTarget(event.getPos());
+        if (p == null) return;
+        data.grow(level, p, CropDailyUpdates.seasonForDimension(level.dimension(),
+                harvestfestival.calendar.WorldCalendar.get(level.getServer()).season()));
+        event.getStack().shrink(1);
+        event.setSuccessful(true);
     }
     void random(ServerLevel level, Producer p, BlockPos physical) {
         if (level.getMaxLocalRawBrightness(physical.above()) >= 9 && level.getRandom().nextInt(20) == 0)

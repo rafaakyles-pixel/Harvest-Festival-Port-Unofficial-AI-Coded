@@ -12,6 +12,10 @@ import net.minecraft.world.phys.shapes.*;
 
 public final class TreeTopBlock extends Block implements BonemealableBlock {
     private final String species;
+    @Override public net.minecraft.world.item.ItemStack getCloneItemStack(LevelReader level, BlockPos pos,
+            BlockState state, boolean includeData, Player player) {
+        return new net.minecraft.world.item.ItemStack(OrchardContent.TREES.get(species).seed().get());
+    }
     public TreeTopBlock(String species, Properties properties) { super(properties); this.species = species; registerDefaultState(stateDefinition.any().setValue(TreeBlock.APPEARANCE, 2)); }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(TreeBlock.APPEARANCE); }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return TreeBlock.shape(state.getValue(TreeBlock.APPEARANCE), true); }
@@ -24,7 +28,9 @@ public final class TreeTopBlock extends Block implements BonemealableBlock {
         return TreeBlock.juvenile(state) && direction == Direction.DOWN && !other.is(OrchardContent.TREES.get(species).base().get()) ? Blocks.AIR.defaultBlockState() : state;
     }
     @Override protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
-        if (!TreeBlock.juvenile(state) || !TreeGrowth.available(level, pos.below())) return;
+        if (!TreeBlock.juvenile(state)) return;
+        if (TreeProducers.get(level).converting(pos)) return;
+        if (!TreeGrowth.available(level, pos.below())) return;
         var other = level.getBlockState(pos.below());
         if (other.is(OrchardContent.TREES.get(species).base().get()) && TreeBlock.juvenile(other)) level.removeBlock(pos.below(), false);
     }

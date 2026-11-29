@@ -15,7 +15,7 @@ Histórico não faz parte da leitura inicial. Regras de manutenção na seção 
 
 ## Consulta por sistema
 
-20, 21-A/B/C/C.1 aceitas globalmente, incluindo decay, sem ampliar cobertura dedicada/multiplayer; remoção sazonal sem drop. C.2 implementada para aceite; pedido adicional de 28/11/2026 autorizou toras vanilla nas duas posições maduras, conversão conservadora de saves e farinha nas posições originais vinculadas. Produtor/schema persistido preservados; definição passa a exigir `mature_trunk`. Matriz, divergências, APIs e limites em [Árvores](porting/arvores-frutiferas.md). Na mesma solicitação foi antecipada a implementação de cópia dos cultivos/D.1, também pendente de aceite, em [Cultivos](porting/cultivos.md#cópia-dos-cultivos--antecipação-da-21-d1). D/camas e E continuam pendentes; critérios em [STATUS](STATUS.md). NPCs seguem adiados até fechamento agrícola e aceites.
+20, 21-A/B/C/C.1/C.2 aceitas globalmente, incluindo decay, sem ampliar cobertura dedicada/multiplayer; remoção sazonal sem drop. No pedido da D, o responsável aprovou também toras vanilla maduras, conversão conservadora de saves e farinha nas posições originais vinculadas, além da cópia dos 20 cultivos atuais/D.1 antecipada. Nenhum teste individual adicional foi relatado. Contratos em [Árvores](porting/arvores-frutiferas.md) e [Cultivos](porting/cultivos.md#cópia-dos-cultivos--antecipação-da-21-d1). D/camas completamente validada e aprovada pelo responsável, com contrato em [Ferramentas](porting/ferramentas.md#memória-individual-de-camas--fatia-21-d); depois E e complementos agrícolas conforme dependências, sem encerrar cenário 8. NPCs seguem adiados até fechamento agrícola e aceites; critérios em [STATUS](STATUS.md).
 
 Leia o documento correspondente antes de alterar o sistema ou implementar um consumidor de seu contrato.
 As APIs verificadas e os formatos persistidos ficam nesses documentos, junto às limitações da verificação.
@@ -122,6 +122,8 @@ Direções arquiteturais não são aprovação de APIs concretas. Verificações
 
 - Fatia 14: `harvestfestival.tools.mixin.PlayerSleepAccessor`, autorizado explicitamente pelo responsável, escreve somente `Player.sleepCounter` no desmaio com sono instantâneo. Fonte exata 26.2.0.93 não expõe setter/evento equivalente; decisão coletiva de sono continua no motor. Aplicação à classe transformada testada; aceite global da fatia 14 informado pelo responsável em 15/11/2026, sem detalhamento individual do sono. Contrato em [Ferramentas](porting/ferramentas.md).
 
+- Memória de camas: `tools.mixin.BedMemoryMixin` envolve a chamada de `ServerPlayer.setRespawnPosition` na lambda de `startSleepInBed`, para identificar origem por cama e registrar somente atribuição aceita. Eventos exatos 26.2.0.93 não oferecem conjuntamente origem e confirmação posterior ao cancelamento; polling perde alterações intermediárias. Captura por tag, persistência individual e adaptações no [contrato](porting/ferramentas.md#memória-individual-de-camas--fatia-21-d).
+
 ## Histórico e manutenção
 
 - [Índice dos registros preservados](archive/README.md): texto anterior integral, dividido por assunto/fatia; propostas antigas não prevalecem sobre decisões posteriores.
@@ -130,4 +132,4 @@ Direções arquiteturais não são aprovação de APIs concretas. Verificações
 - Não acrescentar resumos por fatia, listas globais de APIs ou logs de build. A meta é manter esta entrada estável durante a portagem.
 
 
-Memória de camas por dimensão mantida pendente pelo responsável na fatia 14; o port usa somente RespawnConfig correspondente à dimensão destino e fallback quando ausente. Limites, dados de esforço/sono e APIs em [Ferramentas](porting/ferramentas.md).
+Memória de camas por dimensão implementada na 21-D, sucedendo o adiamento da fatia 14: somente camas, sem importar RespawnConfig, conforme decisões do responsável. Retorno condicionado à dimensão permitida e fallback original preservados; limites, persistência, adaptações e APIs em [Ferramentas](porting/ferramentas.md#memória-individual-de-camas--fatia-21-d).

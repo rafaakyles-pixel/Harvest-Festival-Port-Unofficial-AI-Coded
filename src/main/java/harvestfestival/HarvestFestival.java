@@ -48,6 +48,7 @@ public final class HarvestFestival {
         ToolContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(ToolActionRules::register);
         PlayerGold.register(modBus);
+        harvestfestival.player.PlayerBedMemory.register(modBus);
         PlayerBirthday.register(modBus);
         NeoForge.EVENT_BUS.addListener(NpcBirthdays::register);
         NeoForge.EVENT_BUS.addListener(BirthdayCommands::register);

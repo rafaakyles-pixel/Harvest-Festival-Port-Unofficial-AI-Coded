@@ -2,6 +2,8 @@
 
 Consultar para dados do jogador, sincronização e aniversários. Cenário 8 não executado; mensagens administrativas não comprovam espelho cliente. Histórico em [arquivo](../archive/README.md).
 
+Na 21-D, `harvestfestival:bed_memory` acrescenta memória individual de camas exclusivamente no servidor, serializada em `points` (dimensão → três coordenadas), imutável e preservada por `copyOnDeath()`. O ciclo normal de salvamento conserva reconexão/reinício; não altera ouro/aniversário/remessas nem o respawn vanilla. Por decisão do responsável, saves existentes começam sem entradas e não importam RespawnConfig. Origem por cama, momento da captura, substituição, ausência de remoção automática, matriz dimensional, APIs e limites no [contrato de esforço/sono](ferramentas.md#memória-individual-de-camas--fatia-21-d).
+
 ### Comportamento e limites da fatia
 
 - Referências consultadas: `player/stats/Stats`, `StatsServer`, `PlayerLoader` e `player/command/HFCommandGold`. Saldo inicial zero, armazenamento `long`, valores negativos permitidos e soma com overflow de 64 bits preservados, sem teto ou clamp adicional.

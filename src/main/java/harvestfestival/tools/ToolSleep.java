@@ -72,10 +72,8 @@ public final class ToolSleep {
         }
         ServerLevel destination = player.level().dimensionTypeRegistration().is(RESPAWN)
                 ? player.level() : player.level().getServer().overworld();
-        var spawn = player.getRespawnConfig();
-        // Per-dimension memory explicitly deferred. Never use another dimension's stored coordinates here.
-        BlockPos pos = spawn != null && spawn.respawnData().dimension().equals(destination.dimension())
-                ? spawn.respawnData().pos() : randomSpawn(destination);
+        BlockPos pos = harvestfestival.player.PlayerBedMemory.destination(player, destination.dimension(),
+                () -> randomSpawn(destination));
         if (!player.teleportTo(destination, pos.getX(), pos.getY(), pos.getZ(), Set.of(), player.getYRot(), player.getXRot(), false)) return;
         player.startSleepInBed(pos);
         if (rule.instantSleep()) ((PlayerSleepAccessor) player).harvestfestival$setSleepCounter(100);

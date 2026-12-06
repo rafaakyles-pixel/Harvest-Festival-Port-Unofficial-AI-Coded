@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_0"
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_1"
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_2"
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_0",
+        "y": 90
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_1",
+        "y": 90
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_2",
+        "y": 90
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_0",
+        "y": 180
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_1",
+        "y": 180
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_2",
+        "y": 180
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_0",
+        "y": 270
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_1",
+        "y": 270
+      },
+      {
+        "model": "harvestfestival:block/gathering/branch_medium_2",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "harvestfestival:block/weed"
+  },
+  "parent": "minecraft:item/generated"
+}

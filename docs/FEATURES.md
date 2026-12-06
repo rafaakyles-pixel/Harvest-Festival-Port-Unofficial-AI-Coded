@@ -143,6 +143,8 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 
 ## NPCs e relações (`npcs`, `player.relationships`)
 
+Planejamento em 05/12/2026: fatia 23 testada e aprovada pelo responsável; primeira entrega da 24 implementa um exemplar administrativo persistente de Jamie, conforme [NPCs](porting/npcs.md), sem declarar o sistema NPC completo; aceite manual da 24 pendente. Pacotes npcs/npcs.client e simplificações de cidade, interação, IA e dano aprovados explicitamente pelo responsável na resposta «Aprovado». Sequência aprovada 24 → **25 obrigatória: foice nas ervas daninhas HF** → 26, continuação de NPCs a delimitar. A 25 não abrange flores, folhas nem vegetação vanilla; coleta diária geral, ferramentas especiais madeira/pedra e 19-B permanecem adiadas. Esta sequência sucede previsões históricas de início na 21/22/23, sem apagar seus registros.
+
 - [ ] Cadastro de habitantes, deusa, construtor, minerador, comerciantes e visitantes de festivais — `HFNPCs`, `NPC`, `EntityNPC`, `EntityNPCHuman`, `EntityNPCVillager`, `EntityNPCBuilder`, `EntityNPCMiner`, `EntityNPCGoddess`, `EntityNPCShopkeeper`, `NPCHolidayStore`, `NPCHolidayStoreSpecial`.
 - [ ] Rotinas por hora/local/dia, movimento, construção e interrupção para conversa — `HFSchedules`, `Schedule`, `ScheduleBuilder`, `EntityAISchedule`, `EntityAIPathing`, `EntityAITalkingTo`, `EntityAIBuild`.
 - [ ] Diálogo contextual por tempo, clima, localização, festival e progressão; escolhas e scripts — `GreetingTime`, `GreetingWeather`, `GreetingLocation`, `GreetingFestival`, `GreetingBeforeQuest`, `GreetingCarpenter`, `GreetingPriestBlessing`, `GreetingFlowerBuyer`, `Script`, `HFScript`, `TaskList`, `TaskSpeech`, `TaskMove`, `TaskWait`.

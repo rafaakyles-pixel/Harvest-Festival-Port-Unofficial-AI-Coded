@@ -39,13 +39,13 @@ class SickleTest {
             assertEquals(1,stack.getCount());
         }
     }
-    @Test void creativeAndDisabledHungerStillLevelButNeverDamageOrExhaust() throws Exception {
+    @Test void creativeDoesNotLevelAndDisabledHungerStillLevelsWithoutDamageOrExhaustion() throws Exception {
         try (var fixture = new CropTestSupport(directory)) {
             for(boolean creative:new boolean[]{false,true}) {
                 var stack=new ItemStack(ToolContent.SICKLE.get());
                 var rule=new SickleRules.Rule(creative,27);
                 for(int i=0;i<300;i++) assertTrue(SickleItem.performTask(stack,creative,rule,x->fail("no damage"),x->fail("no exhaustion")));
-                assertEquals(100,SickleState.get(stack).level()); assertEquals(0,stack.getDamageValue());
+                assertEquals(creative ? 0 : 100,SickleState.get(stack).level()); assertEquals(0,stack.getDamageValue());
             }
         }
     }

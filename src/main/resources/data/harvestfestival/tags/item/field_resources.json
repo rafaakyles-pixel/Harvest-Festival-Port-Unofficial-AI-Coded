@@ -1,0 +1,17 @@
+{
+  "values": [
+    "harvestfestival:branch_small",
+    "harvestfestival:branch_medium",
+    "harvestfestival:branch_large",
+    "harvestfestival:stump_small",
+    "harvestfestival:stump_medium",
+    "harvestfestival:stump_large",
+    "harvestfestival:stone_small",
+    "harvestfestival:stone_medium",
+    "harvestfestival:stone_large",
+    "harvestfestival:boulder_small",
+    "harvestfestival:boulder_medium",
+    "harvestfestival:boulder_large",
+    "harvestfestival:weed"
+  ]
+}

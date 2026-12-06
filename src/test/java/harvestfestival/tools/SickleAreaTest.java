@@ -137,12 +137,11 @@ class SickleAreaTest {
         }
     }
 
-    @Test void creativeNonCropAnchorAndMissingRulesNeverStartExtraCuts() throws Exception {
+    @Test void nonCropAnchorAndMissingRulesNeverStartExtraCuts() throws Exception {
         try(var fixture=new CropTestSupport(directory)) {
             var stack=chargedCopper();var f=new Field(stack);f.plant(new BlockPos(-1,0,0),"cucumber",10,false);
             assertEquals(0,SickleArea.perform(BlockPos.ZERO,Direction.SOUTH,stack,false,f,()->fail("no anchor")));
             f.plant(BlockPos.ZERO,"cucumber",10,false);
-            assertEquals(0,SickleArea.perform(BlockPos.ZERO,Direction.SOUTH,stack,true,f,()->fail("creative")));
             assertEquals(0,SickleArea.perform(BlockPos.ZERO,Direction.SOUTH,stack,false,f,()->f.task(null)));
             assertEquals(2,f.plants.size());assertEquals(0,stack.getDamageValue());assertEquals(0,SickleState.get(stack).level());
         }

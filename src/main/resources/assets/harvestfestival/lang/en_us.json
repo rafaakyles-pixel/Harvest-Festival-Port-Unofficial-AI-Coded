@@ -1,4 +1,5 @@
 {
+  "entity.harvestfestival.jamie": "Mayor Jeimmi",
   "commands.harvestfestival.weather.invalid": "Invalid weather: use sunny, rain, typhoon, snow or blizzard.",
   "commands.harvestfestival.weather.set": "Today's weather set to: %s",
   "commands.harvestfestival.weather.report": "Today: %s; recent non-sunny: %s; current rain/storm: %s/%s; target percentages: %s/%s; forecast: %s",
@@ -128,5 +129,18 @@
   "block.harvestfestival.grape_tree_top": "Grape tree top",
   "block.harvestfestival.grape_leaves": "Grape leaves",
   "block.harvestfestival.grape_fruit": "Grape fruit",
-  "block.harvestfestival.iron_sprinkler": "Iron Sprinkler"
+  "block.harvestfestival.iron_sprinkler": "Iron Sprinkler",
+  "block.harvestfestival.branch_small": "Branch Small",
+  "block.harvestfestival.branch_medium": "Branch Medium",
+  "block.harvestfestival.branch_large": "Branch Large",
+  "block.harvestfestival.stump_small": "Stump Small",
+  "block.harvestfestival.stump_medium": "Stump Medium",
+  "block.harvestfestival.stump_large": "Stump Large",
+  "block.harvestfestival.stone_small": "Stone Small",
+  "block.harvestfestival.stone_medium": "Stone Medium",
+  "block.harvestfestival.stone_large": "Stone Large",
+  "block.harvestfestival.boulder_small": "Boulder Small",
+  "block.harvestfestival.boulder_medium": "Boulder Medium",
+  "block.harvestfestival.boulder_large": "Boulder Large",
+  "block.harvestfestival.weed": "Weed"
 }

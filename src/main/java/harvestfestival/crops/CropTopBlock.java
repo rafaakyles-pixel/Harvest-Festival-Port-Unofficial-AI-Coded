@@ -51,6 +51,13 @@ public final class CropTopBlock extends Block {
     }
     @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
             ItemStack tool, boolean willHarvest, FluidState fluid) {
+        if (level instanceof ServerLevel server)
+            return harvestfestival.tools.SickleArea.creativeBreak(server, pos, player, tool,
+                    () -> removeByPlayer(state, level, pos, player, tool, willHarvest, fluid));
+        return removeByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+    }
+    private boolean removeByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+            ItemStack tool, boolean willHarvest, FluidState fluid) {
         if (level instanceof ServerLevel server) {
             if (!CropPair.permitted(server, pos, player, tool)) return false;
             var base = pos.below();

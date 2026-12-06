@@ -1,337 +1,345 @@
 {
   "variants": {
-    "appearance=107": {"model":"harvestfestival:block/tutorial_turnip_1"},
-    "appearance=108": {"model":"harvestfestival:block/tutorial_turnip_2"},
-    "appearance=109": {"model":"harvestfestival:block/tutorial_turnip_3"},
-
-    "appearance=0": {
+    "appearance=107,withered=false": {
+      "model": "harvestfestival:block/tutorial_turnip_1"
+    },
+    "appearance=108,withered=false": {
+      "model": "harvestfestival:block/tutorial_turnip_2"
+    },
+    "appearance=109,withered=false": {
+      "model": "harvestfestival:block/tutorial_turnip_3"
+    },
+    "appearance=0,withered=false": {
       "model": "harvestfestival:block/crop_small"
     },
-    "appearance=1": {
+    "appearance=1,withered=false": {
       "model": "harvestfestival:block/crop_growing"
     },
-    "appearance=2": {
+    "appearance=2,withered=false": {
       "model": "harvestfestival:block/crop_mature"
     },
-    "appearance=3": {
+    "appearance=3,withered=false": {
       "model": "harvestfestival:block/crop_withered"
     },
-    "appearance=4": {
+    "appearance=4,withered=false": {
       "model": "harvestfestival:block/turnip_1"
     },
-    "appearance=5": {
+    "appearance=5,withered=false": {
       "model": "harvestfestival:block/turnip_2"
     },
-    "appearance=6": {
+    "appearance=6,withered=false": {
       "model": "harvestfestival:block/turnip_3"
     },
-    "appearance=7": {
+    "appearance=7,withered=false": {
       "model": "harvestfestival:block/cucumber_1"
     },
-    "appearance=8": {
+    "appearance=8,withered=false": {
       "model": "harvestfestival:block/cucumber_2"
     },
-    "appearance=9": {
+    "appearance=9,withered=false": {
       "model": "harvestfestival:block/cucumber_3"
     },
-    "appearance=10": {
+    "appearance=10,withered=false": {
       "model": "harvestfestival:block/cucumber_4"
     },
-    "appearance=11": {
+    "appearance=11,withered=false": {
       "model": "minecraft:block/wheat_stage0"
     },
-    "appearance=12": {
+    "appearance=12,withered=false": {
       "model": "minecraft:block/wheat_stage1"
     },
-    "appearance=13": {
+    "appearance=13,withered=false": {
       "model": "minecraft:block/wheat_stage2"
     },
-    "appearance=14": {
+    "appearance=14,withered=false": {
       "model": "minecraft:block/wheat_stage3"
     },
-    "appearance=15": {
+    "appearance=15,withered=false": {
       "model": "minecraft:block/wheat_stage4"
     },
-    "appearance=16": {
+    "appearance=16,withered=false": {
       "model": "minecraft:block/wheat_stage5"
     },
-    "appearance=17": {
+    "appearance=17,withered=false": {
       "model": "minecraft:block/wheat_stage6"
     },
-    "appearance=18": {
+    "appearance=18,withered=false": {
       "model": "minecraft:block/wheat_stage7"
     },
-    "appearance=19": {
+    "appearance=19,withered=false": {
       "model": "harvestfestival:block/onion_1"
     },
-    "appearance=20": {
+    "appearance=20,withered=false": {
       "model": "harvestfestival:block/onion_2"
     },
-    "appearance=21": {
+    "appearance=21,withered=false": {
       "model": "harvestfestival:block/onion_3"
     },
-    "appearance=22": {
+    "appearance=22,withered=false": {
       "model": "harvestfestival:block/spinach_1"
     },
-    "appearance=23": {
+    "appearance=23,withered=false": {
       "model": "harvestfestival:block/spinach_2"
     },
-    "appearance=24": {
+    "appearance=24,withered=false": {
       "model": "harvestfestival:block/spinach_3"
     },
-    "appearance=25": {
+    "appearance=25,withered=false": {
       "model": "minecraft:block/carrots_stage0"
     },
-    "appearance=26": {
+    "appearance=26,withered=false": {
       "model": "minecraft:block/carrots_stage1"
     },
-    "appearance=27": {
+    "appearance=27,withered=false": {
       "model": "minecraft:block/carrots_stage2"
     },
-    "appearance=28": {
+    "appearance=28,withered=false": {
       "model": "minecraft:block/carrots_stage3"
     },
-    "appearance=29": {
+    "appearance=29,withered=false": {
       "model": "minecraft:block/beetroots_stage0"
     },
-    "appearance=30": {
+    "appearance=30,withered=false": {
       "model": "minecraft:block/beetroots_stage1"
     },
-    "appearance=31": {
+    "appearance=31,withered=false": {
       "model": "minecraft:block/beetroots_stage2"
     },
-    "appearance=32": {
+    "appearance=32,withered=false": {
       "model": "minecraft:block/beetroots_stage3"
     },
-    "appearance=33": {
+    "appearance=33,withered=false": {
       "model": "minecraft:block/potatoes_stage0"
     },
-    "appearance=34": {
+    "appearance=34,withered=false": {
       "model": "minecraft:block/potatoes_stage1"
     },
-    "appearance=35": {
+    "appearance=35,withered=false": {
       "model": "minecraft:block/potatoes_stage2"
     },
-    "appearance=36": {
+    "appearance=36,withered=false": {
       "model": "minecraft:block/potatoes_stage3"
     },
-    "appearance=37": {
+    "appearance=37,withered=false": {
       "model": "harvestfestival:block/strawberry_1"
     },
-    "appearance=38": {
+    "appearance=38,withered=false": {
       "model": "harvestfestival:block/strawberry_2"
     },
-    "appearance=39": {
+    "appearance=39,withered=false": {
       "model": "harvestfestival:block/strawberry_3"
     },
-    "appearance=40": {
+    "appearance=40,withered=false": {
       "model": "harvestfestival:block/strawberry_4"
     },
-    "appearance=41": {
+    "appearance=41,withered=false": {
       "model": "harvestfestival:block/tomato_1"
     },
-    "appearance=42": {
+    "appearance=42,withered=false": {
       "model": "harvestfestival:block/tomato_2"
     },
-    "appearance=43": {
+    "appearance=43,withered=false": {
       "model": "harvestfestival:block/tomato_3"
     },
-    "appearance=44": {
+    "appearance=44,withered=false": {
       "model": "harvestfestival:block/tomato_4"
     },
-    "appearance=45": {
+    "appearance=45,withered=false": {
       "model": "harvestfestival:block/tomato_5"
     },
-    "appearance=46": {
+    "appearance=46,withered=false": {
       "model": "harvestfestival:block/eggplant_1"
     },
-    "appearance=47": {
+    "appearance=47,withered=false": {
       "model": "harvestfestival:block/eggplant_2"
     },
-    "appearance=48": {
+    "appearance=48,withered=false": {
       "model": "harvestfestival:block/eggplant_3"
     },
-    "appearance=49": {
+    "appearance=49,withered=false": {
       "model": "harvestfestival:block/eggplant_4"
     },
-    "appearance=50": {
+    "appearance=50,withered=false": {
       "model": "harvestfestival:block/cabbage_1"
     },
-    "appearance=51": {
+    "appearance=51,withered=false": {
       "model": "harvestfestival:block/cabbage_2"
     },
-    "appearance=52": {
+    "appearance=52,withered=false": {
       "model": "harvestfestival:block/cabbage_3"
     },
-    "appearance=53": {
+    "appearance=53,withered=false": {
       "model": "harvestfestival:block/cabbage_4"
     },
-    "appearance=54": {
+    "appearance=54,withered=false": {
       "model": "harvestfestival:block/pineapple_1"
     },
-    "appearance=55": {
+    "appearance=55,withered=false": {
       "model": "harvestfestival:block/pineapple_2"
     },
-    "appearance=56": {
+    "appearance=56,withered=false": {
       "model": "harvestfestival:block/pineapple_3"
     },
-    "appearance=57": {
+    "appearance=57,withered=false": {
       "model": "harvestfestival:block/pineapple_4"
     },
-    "appearance=58": {
+    "appearance=58,withered=false": {
       "model": "harvestfestival:block/pineapple_5"
     },
-    "appearance=59": {
+    "appearance=59,withered=false": {
       "model": "harvestfestival:block/corn_1"
     },
-    "appearance=60": {
+    "appearance=60,withered=false": {
       "model": "harvestfestival:block/corn_2"
     },
-    "appearance=61": {
+    "appearance=61,withered=false": {
       "model": "harvestfestival:block/corn_3"
     },
-    "appearance=62": {
+    "appearance=62,withered=false": {
       "model": "harvestfestival:block/corn_4"
     },
-    "appearance=63": {
+    "appearance=63,withered=false": {
       "model": "harvestfestival:block/corn_5"
     },
-    "appearance=64": {
+    "appearance=64,withered=false": {
       "model": "harvestfestival:block/sweet_potato_1"
     },
-    "appearance=65": {
+    "appearance=65,withered=false": {
       "model": "harvestfestival:block/sweet_potato_2"
     },
-    "appearance=66": {
+    "appearance=66,withered=false": {
       "model": "harvestfestival:block/sweet_potato_3"
     },
-    "appearance=67": {
+    "appearance=67,withered=false": {
       "model": "harvestfestival:block/green_pepper_1"
     },
-    "appearance=68": {
+    "appearance=68,withered=false": {
       "model": "harvestfestival:block/green_pepper_2"
     },
-    "appearance=69": {
+    "appearance=69,withered=false": {
       "model": "harvestfestival:block/green_pepper_3"
     },
-    "appearance=70": {
+    "appearance=70,withered=false": {
       "model": "harvestfestival:block/green_pepper_4"
     },
-    "appearance=71": {
+    "appearance=71,withered=false": {
       "model": "harvestfestival:block/green_pepper_5"
     },
-    "appearance=72": {
+    "appearance=72,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_0"
     },
-    "appearance=73": {
+    "appearance=73,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_1"
     },
-    "appearance=74": {
+    "appearance=74,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_2"
     },
-    "appearance=75": {
+    "appearance=75,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_3"
     },
-    "appearance=76": {
+    "appearance=76,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_4"
     },
-    "appearance=77": {
+    "appearance=77,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_5"
     },
-    "appearance=78": {
+    "appearance=78,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_6"
     },
-    "appearance=79": {
+    "appearance=79,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_7"
     },
-    "appearance=80": {
+    "appearance=80,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_attached",
       "y": 90
     },
-    "appearance=81": {
+    "appearance=81,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_attached",
       "y": 180
     },
-    "appearance=82": {
+    "appearance=82,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_attached",
       "y": 270
     },
-    "appearance=83": {
+    "appearance=83,withered=false": {
       "model": "harvestfestival:block/watermelon_stem_attached",
       "y": 0
     },
-    "appearance=84": {
+    "appearance=84,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_0"
     },
-    "appearance=85": {
+    "appearance=85,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_1"
     },
-    "appearance=86": {
+    "appearance=86,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_2"
     },
-    "appearance=87": {
+    "appearance=87,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_3"
     },
-    "appearance=88": {
+    "appearance=88,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_4"
     },
-    "appearance=89": {
+    "appearance=89,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_5"
     },
-    "appearance=90": {
+    "appearance=90,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_6"
     },
-    "appearance=91": {
+    "appearance=91,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_7"
     },
-    "appearance=92": {
+    "appearance=92,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_attached",
       "y": 90
     },
-    "appearance=93": {
+    "appearance=93,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_attached",
       "y": 180
     },
-    "appearance=94": {
+    "appearance=94,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_attached",
       "y": 270
     },
-    "appearance=95": {
+    "appearance=95,withered=false": {
       "model": "harvestfestival:block/pumpkin_stem_attached",
       "y": 0
     },
-    "appearance=96": {
+    "appearance=96,withered=false": {
       "model": "harvestfestival:block/grass_bottom_1"
     },
-    "appearance=97": {
+    "appearance=97,withered=false": {
       "model": "harvestfestival:block/grass_bottom_2"
     },
-    "appearance=98": {
+    "appearance=98,withered=false": {
       "model": "harvestfestival:block/grass_bottom_3"
     },
-    "appearance=99": {
+    "appearance=99,withered=false": {
       "model": "harvestfestival:block/grass_bottom_4"
     },
-    "appearance=100": {
+    "appearance=100,withered=false": {
       "model": "harvestfestival:block/grass_bottom_5"
     },
-    "appearance=101": {
+    "appearance=101,withered=false": {
       "model": "harvestfestival:block/grass_bottom_6"
     },
-    "appearance=102": {
+    "appearance=102,withered=false": {
       "model": "harvestfestival:block/grass_bottom_7"
     },
-    "appearance=103": {
+    "appearance=103,withered=false": {
       "model": "harvestfestival:block/grass_bottom_8"
     },
-    "appearance=104": {
+    "appearance=104,withered=false": {
       "model": "harvestfestival:block/grass_bottom_9"
     },
-    "appearance=105": {
+    "appearance=105,withered=false": {
       "model": "harvestfestival:block/grass_bottom_10"
     },
-    "appearance=106": {
+    "appearance=106,withered=false": {
       "model": "harvestfestival:block/grass_bottom_11"
+    },
+    "withered=true": {
+      "model": "harvestfestival:block/crop_withered"
     }
   }
 }

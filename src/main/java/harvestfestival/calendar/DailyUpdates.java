@@ -20,7 +20,7 @@ public final class DailyUpdates {
 
     public static void afterTick(ServerTickEvent.Post event) {
         var tracker = TRACKERS.get(event.getServer());
-        if (tracker == null) return;
+        if (tracker == null || ClockRules.blocked(event.getServer())) return;
         tracker.finish(WorldCalendar.ticks(event.getServer())).ifPresent(change -> {
             long cycle = event.getServer().overworld().getDataStorage().computeIfAbsent(DailyCycleData.TYPE).next();
             NeoForge.EVENT_BUS.post(new NewDayEvent(event.getServer(), change.previous(), change.current(), cycle));
@@ -35,5 +35,6 @@ public final class DailyUpdates {
 
     public static void stopped(ServerStoppedEvent event) {
         TRACKERS.remove(event.getServer());
+        ClockRules.INSTANCE.reset();
     }
 }

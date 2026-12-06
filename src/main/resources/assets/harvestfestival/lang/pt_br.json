@@ -1,4 +1,5 @@
 {
+  "entity.harvestfestival.jamie": "Mayor Jeimmi",
   "commands.harvestfestival.weather.invalid": "Clima inválido: use sunny, rain, typhoon, snow ou blizzard.",
   "commands.harvestfestival.weather.set": "Clima de hoje definido: %s",
   "commands.harvestfestival.weather.report": "Hoje: %s; último não ensolarado: %s; intensidade atual (chuva/tempestade): %s/%s; alvos percentuais: %s/%s; previsão: %s",
@@ -128,5 +129,18 @@
   "block.harvestfestival.grape_tree_top": "Topo de Uva",
   "block.harvestfestival.grape_leaves": "Folhas de Uva",
   "block.harvestfestival.grape_fruit": "Uva",
-  "block.harvestfestival.iron_sprinkler": "Aspersor de ferro"
+  "block.harvestfestival.iron_sprinkler": "Aspersor de ferro",
+  "block.harvestfestival.branch_small": "Galho pequeno",
+  "block.harvestfestival.branch_medium": "Galho médio",
+  "block.harvestfestival.branch_large": "Galho grande",
+  "block.harvestfestival.stump_small": "Toco pequeno",
+  "block.harvestfestival.stump_medium": "Toco médio",
+  "block.harvestfestival.stump_large": "Toco grande",
+  "block.harvestfestival.stone_small": "Pedra pequena",
+  "block.harvestfestival.stone_medium": "Pedra média",
+  "block.harvestfestival.stone_large": "Pedra grande",
+  "block.harvestfestival.boulder_small": "Rochedo pequeno",
+  "block.harvestfestival.boulder_medium": "Rochedo médio",
+  "block.harvestfestival.boulder_large": "Rochedo grande",
+  "block.harvestfestival.weed": "Erva daninha"
 }

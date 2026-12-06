@@ -27,6 +27,8 @@ public final class HarvestFestival {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public HarvestFestival(IEventBus modBus) {
+        harvestfestival.npcs.NpcContent.register(modBus);
+        harvestfestival.crops.FieldResources.register(modBus);
         harvestfestival.crops.OrchardContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.crops.TreeDefinitions::register);
         harvestfestival.crops.VanillaCropPolicy.register(modBus);
@@ -39,6 +41,9 @@ public final class HarvestFestival {
         CropContent.register(modBus);
         harvestfestival.crops.AgriculturalRain.register();
         NeoForge.EVENT_BUS.addListener(CropDefinitions::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.crops.CropDeathRules::register);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) ->
+                harvestfestival.crops.CropDeathRules.INSTANCE.reset());
         NeoForge.EVENT_BUS.addListener(CropDailyUpdates::loaded);
         NeoForge.EVENT_BUS.addListener(CropDailyUpdates::read);
         NeoForge.EVENT_BUS.addListener(CropDailyUpdates::unloaded);
@@ -47,6 +52,9 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(CropDailyUpdates::migrateLoaded);
         ToolContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(ToolActionRules::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.tools.MoistureRules::register);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) ->
+                harvestfestival.tools.MoistureRules.INSTANCE.reset());
         PlayerGold.register(modBus);
         harvestfestival.player.PlayerBedMemory.register(modBus);
         PlayerBirthday.register(modBus);
@@ -58,6 +66,7 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(ShippingPrices::register);
         NeoForge.EVENT_BUS.addListener(PlayerShipping::newDay);
         NeoForge.EVENT_BUS.addListener(DailyUpdates::beforeTick);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.ClockRules::register);
         NeoForge.EVENT_BUS.addListener(DailyUpdates::afterTick);
         NeoForge.EVENT_BUS.addListener(DailyUpdates::stopped);
         harvestfestival.calendar.DailyWeather.register(modBus);

@@ -57,7 +57,52 @@ public final class TreeProducers extends SavedData {
     private final Map<BlockPos, String> owners = new HashMap<>();
     private final Set<BlockPos> pending = new HashSet<>();
     private final Set<BlockPos> conversions = new HashSet<>();
-    boolean converting(BlockPos pos) { return conversions.contains(pos); }
+    private final List<CapturedGrowth> capturedGrowth = new ArrayList<>();
+    boolean converting(BlockPos pos) {
+        return conversions.contains(pos) || capturedGrowth.stream().anyMatch(g -> g.before.containsKey(pos) || g.producer.trunks.containsKey(pos));
+    }
+
+    /** NeoForge decides placement cancellation after Item.useOn returns. Keep identity provisional until then. */
+    static final class CapturedGrowth {
+        final Producer producer;
+        final int stage;
+        final boolean mature;
+        final Map<BlockPos, BlockState> before;
+        final Map<BlockPos, BlockState> expected = new LinkedHashMap<>();
+        CapturedGrowth(Producer producer) {
+            this.producer = producer; stage = producer.stage; mature = producer.mature;
+            before = new LinkedHashMap<>(producer.trunks);
+        }
+    }
+    CapturedGrowth beginCaptured(Producer producer) {
+        var growth = new CapturedGrowth(producer);
+        capturedGrowth.add(growth);
+        return growth;
+    }
+    void finishCaptured(CapturedGrowth growth, java.util.function.Function<BlockPos, BlockState> stateAt) {
+        capturedGrowth.remove(growth);
+        if (growth.expected.entrySet().stream().allMatch(e -> stateAt.apply(e.getKey()).equals(e.getValue()))) return;
+        var p = growth.producer;
+        owners.entrySet().removeIf(e -> e.getValue().equals(p.id));
+        p.trunks.clear(); p.trunks.putAll(growth.before);
+        p.stage = growth.stage; p.mature = growth.mature;
+        trees.put(p.id, p);
+        p.trunks.keySet().forEach(pos -> owners.put(pos, p.id));
+        setDirty();
+    }
+    private void settleCaptured(ServerLevel level) {
+        for (var growth : List.copyOf(capturedGrowth)) {
+            finishCaptured(growth, level::getBlockState);
+            sync(level, growth.producer);
+            for (var pos : growth.expected.keySet()) level.updateNeighborsAt(pos, level.getBlockState(pos).getBlock());
+        }
+    }
+    public static void afterTick(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            var data = ACTIVE.get(level);
+            if (data != null) data.settleCaptured(level);
+        }
+    }
 
     /** Only an explicit maturation/migration may replace the two HF representations without cutting their links. */
     boolean convert(Producer p, Map<BlockPos, BlockState> plan, java.util.function.BooleanSupplier write,
@@ -160,6 +205,7 @@ public final class TreeProducers extends SavedData {
         reconcile(pos -> TreeGrowth.available(level, pos), level::getBlockState);
     }
     public void settlePending(ServerLevel level) {
+        settleCaptured(level);
         if (!pending.isEmpty()) reconcile(level);
     }
     void reconcile(java.util.function.Predicate<BlockPos> loaded, java.util.function.Function<BlockPos, BlockState> stateAt) {
@@ -187,6 +233,20 @@ public final class TreeProducers extends SavedData {
         }
     }
     void grow(ServerLevel level, Producer p, Season season) {
+        // A second use may arrive before the next tick; settle the preceding completed use first.
+        settleCaptured(level);
+        if (!level.captureBlockSnapshots) { growNow(level, p, season); return; }
+        var growth = beginCaptured(p);
+        int firstSnapshot = level.capturedBlockSnapshots.size();
+        try { growNow(level, p, season); }
+        finally {
+            for (int i = firstSnapshot; i < level.capturedBlockSnapshots.size(); i++) {
+                var pos = level.capturedBlockSnapshots.get(i).getPos().immutable();
+                growth.expected.put(pos, level.getBlockState(pos));
+            }
+        }
+    }
+    private void growNow(ServerLevel level, Producer p, Season season) {
         if (!trees.containsKey(p.id) || !TreeGrowth.available(level, p.origin)) return;
         // The mutation hook removes links immediately. Only this tree needs a load check here.
         for (var entry : List.copyOf(p.trunks.entrySet())) if (TreeGrowth.available(level, entry.getKey()))
@@ -255,7 +315,7 @@ public final class TreeProducers extends SavedData {
     public static void bonemeal(net.neoforged.neoforge.event.entity.player.BonemealEvent event) {
         if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)
                 || !TreeDefinitions.INSTANCE.settings().bonemeal() || !event.getState().is(net.minecraft.tags.BlockTags.LOGS)
-                || level.captureBlockSnapshots || level.restoringBlockSnapshots) return;
+                || level.restoringBlockSnapshots) return;
         var data = get(level);
         var p = data.bonemealTarget(event.getPos());
         if (p == null) return;

@@ -31,6 +31,7 @@ public final class CropGrowth {
         return true;
     }
     static void advance(ServerLevel level, CropBlockEntity entity, CropDefinition definition, CropState next) {
+        if (CropDeath.replace(level, entity, definition, next)) return;
         var pos = entity.getBlockPos();
         apply(entity, definition, next, new Target() {
             public boolean replaceWithFruit() {

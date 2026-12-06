@@ -89,9 +89,10 @@ public final class SickleItem extends Item {
     public static boolean performTask(ItemStack stack, boolean creative, SickleRules.Rule rule,
             IntUnaryOperator durabilityChange, Consumer<Float> exhaustion) {
         if (!canUse(stack) || rule == null) return false;
+        if (creative) return true;
         var tier = ((SickleItem)stack.getItem()).tier;
         stack.set(ToolContent.SICKLE_STATE.get(), SickleState.get(stack).advance(tier));
-        if (creative || !rule.consumeHunger()) return true;
+        if (!rule.consumeHunger()) return true;
         exhaustion.accept(rule.exhaustion(tier));
         // Modern hurtAndBreak removes at >= max; original stops at max and retains the broken tool.
         stack.setDamageValue(Math.min(tier.durability(), stack.getDamageValue() + Math.max(0, durabilityChange.applyAsInt(1))));

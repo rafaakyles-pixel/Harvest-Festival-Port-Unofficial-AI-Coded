@@ -1,22 +1,25 @@
 {
   "variants": {
-    "stage=6": {
+    "stage=6,withered=false": {
       "model": "harvestfestival:block/grass_top_1"
     },
-    "stage=7": {
+    "stage=7,withered=false": {
       "model": "harvestfestival:block/grass_top_2"
     },
-    "stage=8": {
+    "stage=8,withered=false": {
       "model": "harvestfestival:block/grass_top_3"
     },
-    "stage=9": {
+    "stage=9,withered=false": {
       "model": "harvestfestival:block/grass_top_4"
     },
-    "stage=10": {
+    "stage=10,withered=false": {
       "model": "harvestfestival:block/grass_top_5"
     },
-    "stage=11": {
+    "stage=11,withered=false": {
       "model": "harvestfestival:block/grass_top_6"
+    },
+    "withered=true": {
+      "model": "harvestfestival:block/crop_withered"
     }
   }
 }

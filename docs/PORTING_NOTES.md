@@ -23,6 +23,7 @@ Não há tabela global acumulativa nem diário de fatias neste arquivo.
 
 | Quando consultar | Contrato vigente |
 | --- | --- |
+| Início de NPCs: recorte da 24 implementado, nomes originais em inglês em todos os idiomas (também nas próximas fatias), identidade, renderização e limites de validação | [NPCs](porting/npcs.md) |
 | Ouro, attachments, sincronização, aniversários do jogador/NPCs | [Jogador](porting/jogador.md) |
 | Relógio, datas, clima diário/previsão, virada do dia, qualquer consumidor de `NewDayEvent` | [Calendário](porting/calendario.md) |
 | Caixa, fila, preços por item/tag, venda e pagamento | [Remessas](porting/remessas.md) |
@@ -54,12 +55,15 @@ Aceites globais das fatias 15, 16, 17, 18 e 19-A registrados em [STATUS](STATUS.
 
 ## Validação e pendências obrigatórias
 
+Os registros de aceites anteriores abaixo preservam sua cobertura na época. Menções históricas a cenário8/dedicado pendentes são sucedidas pela matriz final da 21-E, sem ampliar as variantes efetivamente exercitadas.
+
 - Fase 2 encerrada pelo responsável em 08/11/2026 com ressalva do cenário 8; Fase 3 autorizada.
 - Cenários 1–7 e 9 aceitos conforme cobertura e limitações registradas na [fatia 8](archive/fatia-08-validacao-integrada.md).
 - Isso não atribui execução a variantes não observadas, incluindo variantes mutadoras de permissões e repetições adicionais de testes de datapack.
-- **Cenário 8 NÃO EXECUTADO:** inspecionar ouro/aniversário no cliente do titular, isolamento entre jogadores, atualização, limpeza e reconexão.
+- **Cenário 8 encerrado na 21-E após correção:** inspeção real nos dois clientes comprovou titular, isolamento, atualização, limpeza, reinício/reconexão, troca dimensional e renascimento exercitados. Correção do envio inicial sem filtro do NeoForge 26.2.0.93 no [contrato do jogador](porting/jogador.md); evidência no registro da E, sem ampliar cobertura dos demais sistemas.
 - Essa obrigação **já integra o aceite do complemento visual do regador**. Barra/tooltip de água, mensagens administrativas e testes de codec não comprovam espelho de ouro/aniversário.
 - Roteiro existente: seção “Roteiro integrado completo” da [fatia 8](archive/fatia-08-validacao-integrada.md). Não criar documento vazio nem adiar a obrigação para outra interface.
+- Regressão dedicada atual: [fatia 21-E](archive/fatia-21-e-validacao-integrada.md), concluída em 03/12 por amostras conforme orientação do responsável, com matriz, evidências e limites separados por cenário. Correções de sincronização inicial e farinha revalidadas; contrato da farinha em [Árvores](porting/arvores-frutiferas.md). Inspeção de attachments executada por depurador local, sem HUD; usar `--init-script src/test/validation/21e-debug.init.gradle` nos dois runs e portas loopback 5005/5006. Pausas prolongadas causam timeout; retomar imediatamente após cada leitura.
 - A pendência não autoriza antecipar HUD de ouro/aniversário ou calendário visual.
 - Fatia 9 aceita em single player em 09/11/2026, sem relato individual por passo; dedicado/multiplayer continuam pendentes.
 - Indicadores do regador confirmados funcionais pelo responsável nesta solicitação em 14/11/2026. Substitui a pendência visual dos registros anteriores; não encerra cenário 8 nem dedicado/multiplayer.
@@ -69,6 +73,8 @@ Aceites globais das fatias 15, 16, 17, 18 e 19-A registrados em [STATUS](STATUS.
 - Fatia 12 e correções aceitas globalmente pelo responsável em 14/11/2026 («Confirmado a fatia»), sem ampliar cobertura individual, dedicado/multiplayer, cenário 8 ou indicadores do regador. Contrato em [Cultivos](porting/cultivos.md).
 
 ## Ambiente consolidado
+
+Preferência expressa do responsável em 05/12/2026: não controlar aplicativos nem realizar testes manuais no PC sem solicitação explícita. Leituras, alterações documentais e build foram autorizados nesta tarefa de planejamento. Essa autorização não inclui runClient, servidor de jogo ou sessões manuais; não atribuir ao agente os testes/aceites informados pelo responsável.
 
 Na raiz `C:\dev\harvest-festival-port`, em PowerShell; variáveis somente do processo:
 
@@ -91,6 +97,12 @@ $env:TMP = $env:TEMP
 - Nenhuma configuração global alterada. Incidentes e procedimentos anteriores permanecem no [histórico](archive/README.md).
 
 ## Equivalências e limites de verificação
+
+- Fatia 23 testada e aprovada pelo responsável em 05/12/2026, sem execução manual atribuída ao agente. Plano da 24 aprovado explicitamente pelo responsável em [NPCs](porting/npcs.md), incluindo pacotes npcs/npcs.client e simplificações; recorte implementado, APIs exatas verificadas no contrato e aceite manual pendente. Pendência obrigatória: 25 para foice nas ervas HF, antes da expansão de NPCs na 26, com lacunas de herança e critérios em [Ferramentas](porting/ferramentas.md#fatia-25-proposta--foice-nas-ervas-daninhas-hf). Não inclui flores/folhas/vegetação vanilla; coleta diária geral, ferramentas especiais madeira/pedra e 19-B adiadas.
+
+- Fatia 23: pesos de morte configuráveis e apresentação murcha em [Cultivos](porting/cultivos.md#fatia-23--pesos-da-morte-e-apresentação-murcha); área criativa sem custos/nível em [Ferramentas](porting/ferramentas.md#fatia-23--área-da-foice-no-criativo). Divergências autorizadas, sem mixin/pacote novo ou migração de mortos. Recorte inicial de NPCs implementado na 24, com aceite manual pendente no contrato próprio; coleta diária geral, ferramentas especiais de madeira/pedra e 19-B continuam adiadas.
+
+- Servidor vazio e umidade configurável: contratos vigentes em [Calendário](porting/calendario.md#servidor-vazio--fatia-22-a) e [Ferramentas](porting/ferramentas.md#controle-de-umidade--fatia-22-c). `tools.mixin.EmptyServerClockMixin` cancela `ServerClockManager.tick` somente pela opção/vazio, sem evento equivalente; pausa automática moderna permanece independente. Substituição na morte e 13 recursos autorizados com coleta normal em [Cultivos](porting/cultivos.md#esclarecimentos-após-o-aceite--12112026); conversão especial por machados/martelos HF continua no sistema dessas ferramentas.
 
 | Original 1.12.2 | Direção de portagem |
 | --- | --- |

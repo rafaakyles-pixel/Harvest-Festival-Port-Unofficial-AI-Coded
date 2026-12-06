@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "harvestfestival:block/gathering/boulder_medium_0"
+      },
+      {
+        "model": "harvestfestival:block/gathering/boulder_medium_1"
+      },
+      {
+        "model": "harvestfestival:block/gathering/boulder_medium_2"
+      }
+    ]
+  }
+}

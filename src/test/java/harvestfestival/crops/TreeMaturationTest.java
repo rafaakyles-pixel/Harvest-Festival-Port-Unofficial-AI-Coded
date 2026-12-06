@@ -72,6 +72,58 @@ class TreeMaturationTest {
             }
         }
     }
+    @Test void capturedMaturationCommitsOneProducerAfterPlacementAcceptance() throws Exception {
+        capturedMaturation(false);
+    }
+    @Test void canceledCapturedMaturationRestoresStageAndOriginalLinks() throws Exception {
+        capturedMaturation(true);
+    }
+    private void capturedMaturation(boolean canceled) throws Exception {
+        try (var fixture = new CropTestSupport(directory)) {
+            for (var species : OrchardContent.TREES.keySet()) {
+                var definition = TreeDefinitions.INSTANCE.get(species);
+                var p = TreeProducersTest.mature(species, definition.maturity() - 1);
+                p.mature = false;
+                p.trunks.keySet().removeIf(pos -> !pos.equals(ROOT) && !pos.equals(ROOT.above()));
+                var data = new TreeProducers(List.of(p));
+                var world = new World(data); world.blocks.putAll(p.trunks);
+                var before = Map.copyOf(world.blocks);
+                var growth = data.beginCaptured(p);
+                var plan = TreeGrowth.matureTemplate(definition, ROOT, Rotation.NONE);
+                assertTrue(data.convert(p, plan, () -> TreeGrowth.place(plan, world), world::get));
+                data.matured(p, plan, pos -> true, world::get);
+                p.stage++;
+                growth.expected.putAll(plan);
+                assertTrue(data.converting(ROOT));
+                if (canceled) {
+                    // Model NeoForge restoring block snapshots after Item.useOn has returned.
+                    var positions = new HashSet<>(world.blocks.keySet()); positions.addAll(before.keySet());
+                    for (var pos : positions) world.set(pos, before.getOrDefault(pos, Blocks.AIR.defaultBlockState()));
+                }
+                data.finishCaptured(growth, world::get);
+                data.reconcile(pos -> true, world::get);
+                assertEquals(1, data.trees.size()); assertSame(p, data.at(ROOT));
+                assertEquals(50, p.lastCycle);
+                assertEquals(canceled ? definition.maturity()-1 : definition.maturity(), p.stage);
+                assertEquals(!canceled, p.mature);
+                if (canceled) assertEquals(before, p.trunks);
+                else assertTrue(p.trunks.size() > before.size());
+                assertFalse(data.converting(ROOT));
+            }
+        }
+    }
+    @Test void canceledFruitPlacementRestoresMatureGrowthCounter() throws Exception {
+        try (var fixture = new CropTestSupport(directory)) {
+            var p = TreeProducersTest.mature("peach", 39);
+            var data = new TreeProducers(List.of(p));
+            var growth = data.beginCaptured(p);
+            p.stage = 37;
+            growth.expected.put(ROOT.east(), OrchardContent.TREES.get("peach").fruit().get().defaultBlockState());
+            data.finishCaptured(growth, pos -> Blocks.AIR.defaultBlockState());
+            assertEquals(39, p.stage); assertTrue(p.mature);
+            assertSame(p, data.at(ROOT)); assertEquals(1, data.trees.size());
+        }
+    }
     @Test void legacyConversionOnlyTouchesPresentOwnedMaturePartsAndIsIdempotent() throws Exception {
         try (var fixture = new CropTestSupport(directory)) {
             for (var species : OrchardContent.TREES.keySet()) {

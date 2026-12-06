@@ -7,6 +7,9 @@ import harvestfestival.calendar.CalendarDate;
 import java.time.DayOfWeek;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Predicate;
+import net.minecraft.resources.Identifier;
 
 /** Data-driven weekly opening schedule for a shop using HF time of day (0..24000). */
 public record ShopHours(List<OpeningWindow> windows) {
@@ -39,25 +42,38 @@ public record ShopHours(List<OpeningWindow> windows) {
 
     /** Matches original CalendarHelper.isBetween: inclusive [open, close] on normalized 0..23999 time. */
     public boolean isOpen(DayOfWeek weekday, long timeOfDay) {
+        return isOpen(weekday, timeOfDay, id -> false);
+    }
+
+    public boolean isOpen(DayOfWeek weekday, long timeOfDay, Predicate<Identifier> completedQuests) {
         long normalized = Math.floorMod(timeOfDay, CalendarDate.TICKS_PER_DAY);
         for (OpeningWindow window : windows) {
-            if (window.weekday() == weekday && normalized >= window.open() && normalized <= window.close()) {
+            if (window.weekday() == weekday
+                    && normalized >= window.open()
+                    && normalized <= window.close()
+                    && window.isUnlocked(completedQuests)) {
                 return true;
             }
         }
         return false;
     }
 
-    public record OpeningWindow(DayOfWeek weekday, int open, int close) {
+    public record OpeningWindow(DayOfWeek weekday, int open, int close, Optional<Identifier> requiresQuest) {
+        public OpeningWindow(DayOfWeek weekday, int open, int close) {
+            this(weekday, open, close, Optional.empty());
+        }
+
         public static final Codec<OpeningWindow> CODEC = RecordCodecBuilder.<RawWindow>create(i -> i.group(
                 WEEKDAY_CODEC.fieldOf("weekday").forGetter(RawWindow::weekday),
                 Codec.intRange(0, (int) CalendarDate.TICKS_PER_DAY).fieldOf("open").forGetter(RawWindow::open),
-                Codec.intRange(0, (int) CalendarDate.TICKS_PER_DAY).fieldOf("close").forGetter(RawWindow::close)
+                Codec.intRange(0, (int) CalendarDate.TICKS_PER_DAY).fieldOf("close").forGetter(RawWindow::close),
+                Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(RawWindow::requiresQuest)
         ).apply(i, RawWindow::new)).flatXmap(
                 raw -> raw.open() > raw.close()
                         ? DataResult.error(() -> "Opening time " + raw.open() + " cannot exceed closing time " + raw.close())
-                        : DataResult.success(new OpeningWindow(raw.weekday(), raw.open(), raw.close())),
-                window -> DataResult.success(new RawWindow(window.weekday(), window.open(), window.close()))
+                        : DataResult.success(new OpeningWindow(raw.weekday(), raw.open(), raw.close(), raw.requiresQuest())),
+                window -> DataResult.success(new RawWindow(
+                        window.weekday(), window.open(), window.close(), window.requiresQuest()))
         );
 
         public OpeningWindow {
@@ -70,8 +86,15 @@ public record ShopHours(List<OpeningWindow> windows) {
             if (open > close) {
                 throw new IllegalArgumentException("Opening time " + open + " cannot exceed closing time " + close);
             }
+            if (requiresQuest == null) {
+                requiresQuest = Optional.empty();
+            }
         }
 
-        private record RawWindow(DayOfWeek weekday, int open, int close) {}
+        public boolean isUnlocked(Predicate<Identifier> completedQuests) {
+            return requiresQuest.isEmpty() || completedQuests.test(requiresQuest.get());
+        }
+
+        private record RawWindow(DayOfWeek weekday, int open, int close, Optional<Identifier> requiresQuest) {}
     }
 }

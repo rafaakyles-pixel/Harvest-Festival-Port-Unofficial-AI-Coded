@@ -43,8 +43,8 @@
     { "key": "harvestfestival.npc.jenni.gift.terrible", "type": "gift" },
     { "key": "harvestfestival.npc.jenni.marriage.reject", "type": "marriage", "requires_system": "marriage" },
     { "key": "harvestfestival.npc.jenni.marriage.accept", "type": "marriage", "requires_system": "marriage" },
-    { "key": "harvestfestival.npc.jenni.shop", "type": "shop" },
-    { "key": "harvestfestival.npc.jenni.shop.wednesday", "type": "shop", "requires_system": "quests" },
+    { "key": "harvestfestival.npc.jenni.shop", "type": "shop", "requires_not_quest": "harvestfestival:open_wednesdays" },
+    { "key": "harvestfestival.npc.jenni.shop.wednesday", "type": "shop", "requires_quest": "harvestfestival:open_wednesdays" },
     { "key": "harvestfestival.quest.tutorial.upgrading.reminder.blacksmith.jenni", "type": "quest", "requires_system": "quests" }
   ],
   "schedule": {

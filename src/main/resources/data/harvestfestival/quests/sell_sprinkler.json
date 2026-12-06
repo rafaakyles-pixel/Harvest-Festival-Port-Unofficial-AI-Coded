@@ -1,0 +1,22 @@
+{
+  "id": "harvestfestival:sell_sprinkler",
+  "npc": "harvestfestival:yulif",
+  "requires_quests": [
+    "harvestfestival:meet_yulif"
+  ],
+  "min_relationship": 15000,
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.sell_sprinkler.complete"
+  },
+  "reward": {
+    "items": [
+      {
+        "item": "harvestfestival:iron_sprinkler",
+        "count": 1
+      }
+    ]
+  }
+}

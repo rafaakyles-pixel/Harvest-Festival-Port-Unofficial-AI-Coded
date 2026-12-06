@@ -319,7 +319,11 @@ class NpcRegistryTest {
                         "",
                         -1,
                         true,
-                        false
+                        false,
+                        "",
+                        "",
+                        "",
+                        ""
                 ),
                 new OpenNpcChatPayload(
                         7,
@@ -334,7 +338,11 @@ class NpcRegistryTest {
                         "harvestfestival.npc.goddess.weather.rain1",
                         -1,
                         false,
-                        false
+                        false,
+                        "",
+                        "",
+                        "",
+                        ""
                 ),
                 new OpenNpcChatPayload(
                         99,
@@ -349,13 +357,17 @@ class NpcRegistryTest {
                         "harvestfestival.npc.tiberius.time",
                         4,
                         true,
-                        true
+                        true,
+                        "",
+                        "",
+                        "",
+                        ""
                 ),
                 new OpenNpcChatPayload(
                         105,
                         "harvestfestival:jenni",
                         "harvestfestival.npc.jenni.name",
-                        "harvestfestival:textures/entity/jenni.png",
+                        "harvestfestival.textures/entity/jenni.png",
                         "harvestfestival.npc.jenni.greeting1",
                         1500L,
                         "Steve",
@@ -364,11 +376,43 @@ class NpcRegistryTest {
                         "harvestfestival.npc.jenni.shop",
                         -1,
                         true,
-                        true
+                        true,
+                        "harvestfestival:open_wednesdays",
+                        "harvestfestival.npc.tooltip.quest.talk",
+                        "harvestfestival.quest.open_wednesdays.title",
+                        ""
+                ),
+                new OpenNpcChatPayload(
+                        106,
+                        "harvestfestival:katlin",
+                        "harvestfestival.npc.katlin.name",
+                        "harvestfestival:textures/entity/katlin.png",
+                        "harvestfestival.npc.katlin.greeting1",
+                        200L,
+                        "Steve",
+                        0,
+                        "",
+                        "",
+                        -1,
+                        true,
+                        false,
+                        "harvestfestival:deliver_turnips",
+                        "harvestfestival.npc.tooltip.quest.talk",
+                        "harvestfestival.quest.deliver_turnips.title",
+                        "harvestfestival.quest.deliver_turnips.start"
                 )
         );
         var buffer = Unpooled.buffer();
         try {
+            assertFalse(payloads.get(0).hasQuestButton());
+            assertFalse(payloads.get(0).hasQuestTitle());
+            assertFalse(payloads.get(0).hasQuestPreview());
+            assertTrue(payloads.get(3).hasQuestButton());
+            assertTrue(payloads.get(3).hasQuestTitle());
+            assertFalse(payloads.get(3).hasQuestPreview());
+            assertTrue(payloads.get(4).hasQuestButton());
+            assertTrue(payloads.get(4).hasQuestTitle());
+            assertTrue(payloads.get(4).hasQuestPreview());
             for (OpenNpcChatPayload payload : payloads) {
                 OpenNpcChatPayload.STREAM_CODEC.encode(buffer, payload);
                 assertEquals(payload, OpenNpcChatPayload.STREAM_CODEC.decode(buffer));
@@ -447,6 +491,41 @@ class NpcRegistryTest {
                     NpcRegistry.selectShopDialogue(def),
                     "Expected active .shop dialogue for " + shopNpc);
         }
+    }
+
+    @Test
+    void questConditionedDialoguesFilterGreetingsAndSwitchJenniShopDialogue() throws Exception {
+        Identifier wednesdayQuest = Identifier.parse("harvestfestival:open_wednesdays");
+        var npc = new NpcDefinition(
+                Identifier.parse("harvestfestival:test_quest_npc"),
+                NpcDefinition.Age.ADULT,
+                1.0F,
+                0.0F,
+                Optional.empty(),
+                false,
+                Identifier.parse("harvestfestival:textures/entity/jenni.png"),
+                List.of(
+                        new NpcDefinition.DialogueEntry("greeting.before", "greeting", Optional.empty(), Optional.empty(),
+                                Optional.empty(), Optional.of(wednesdayQuest)),
+                        new NpcDefinition.DialogueEntry("greeting.after", "greeting", Optional.empty(), Optional.empty(),
+                                Optional.of(wednesdayQuest), Optional.empty())
+                )
+        );
+        RandomSource random = RandomSource.create(7L);
+        assertEquals(Optional.of("greeting.before"), NpcRegistry.selectGreeting(npc, random, q -> false));
+        assertEquals(Optional.of("greeting.after"), NpcRegistry.selectGreeting(npc, random, wednesdayQuest::equals));
+
+        byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/jenni.json");
+        NpcDefinition jenni = NpcRegistry.read(
+                Map.of(Identifier.parse("harvestfestival:npcs/harvestfestival/jenni.json"),
+                        new Resource(null, () -> new ByteArrayInputStream(bytes))),
+                msg -> fail("Unexpected warning: " + msg))
+                .get(Identifier.parse("harvestfestival:jenni"));
+        assertNotNull(jenni);
+        assertEquals(Optional.of("harvestfestival.npc.jenni.shop"),
+                NpcRegistry.selectShopDialogue(jenni, q -> false));
+        assertEquals(Optional.of("harvestfestival.npc.jenni.shop.wednesday"),
+                NpcRegistry.selectShopDialogue(jenni, wednesdayQuest::equals));
     }
 
     @Test

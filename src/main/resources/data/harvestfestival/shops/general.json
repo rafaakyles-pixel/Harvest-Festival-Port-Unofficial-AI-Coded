@@ -5,6 +5,7 @@
   "hours": [
     { "weekday": "monday", "open": 9000, "close": 17000 },
     { "weekday": "tuesday", "open": 9000, "close": 17000 },
+    { "weekday": "wednesday", "open": 9000, "close": 17000, "requires_quest": "harvestfestival:open_wednesdays" },
     { "weekday": "thursday", "open": 9000, "close": 17000 },
     { "weekday": "friday", "open": 9000, "close": 17000 },
     { "weekday": "saturday", "open": 11000, "close": 15000 }

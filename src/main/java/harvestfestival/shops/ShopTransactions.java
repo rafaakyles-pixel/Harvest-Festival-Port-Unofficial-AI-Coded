@@ -4,8 +4,10 @@ import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.npcs.HfNpcEntity;
 import harvestfestival.player.PlayerGold;
+import harvestfestival.quests.PlayerQuests;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -28,6 +30,7 @@ public final class ShopTransactions {
         INVALID_QUANTITY,
         SHOP_CLOSED,
         OUT_OF_SEASON,
+        QUEST_REQUIRED,
         OUT_OF_STOCK,
         INSUFFICIENT_GOLD,
         OVERFLOW,
@@ -49,14 +52,29 @@ public final class ShopTransactions {
             int purchasedToday,
             long playerGold,
             int quantity) {
+        return validatePurchase(shop, listing, date, timeOfDay, purchasedToday, playerGold, quantity, id -> false);
+    }
+
+    public static PurchaseCheck validatePurchase(
+            ShopDefinition shop,
+            ShopListing listing,
+            CalendarDate date,
+            long timeOfDay,
+            int purchasedToday,
+            long playerGold,
+            int quantity,
+            Predicate<Identifier> completedQuests) {
         if (quantity < 1 || quantity > MAX_PURCHASE_QUANTITY) {
             return new PurchaseCheck(RejectionReason.INVALID_QUANTITY, 0L);
         }
-        if (!shop.hours().isOpen(date.weekday(), timeOfDay)) {
+        if (!shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
             return new PurchaseCheck(RejectionReason.SHOP_CLOSED, 0L);
         }
         if (!listing.isAvailableIn(date.season())) {
             return new PurchaseCheck(RejectionReason.OUT_OF_SEASON, 0L);
+        }
+        if (!listing.isUnlocked(completedQuests)) {
+            return new PurchaseCheck(RejectionReason.QUEST_REQUIRED, 0L);
         }
         if (listing.hasStockLimit()) {
             int remaining = listing.remainingStock(purchasedToday);
@@ -97,10 +115,11 @@ public final class ShopTransactions {
         ShopDefinition shop = shopOpt.get();
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
-        if (!shop.hours().isOpen(date.weekday(), timeOfDay)) {
+        Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
+        if (!shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
             return;
         }
-        sendOpenShopSnapshot(player, npc, server, shop, date);
+        sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
     }
 
     public static void handlePurchase(ServerPlayer player, PurchaseShopItemPayload payload) {
@@ -122,18 +141,19 @@ public final class ShopTransactions {
         }
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
+        Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
         var listingOpt = shop.findListing(payload.listingId());
         if (listingOpt.isEmpty()) {
-            if (shop.hours().isOpen(date.weekday(), timeOfDay)) {
-                sendOpenShopSnapshot(player, npc, server, shop, date);
+            if (shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
+                sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
             }
             return;
         }
         ShopListing listing = listingOpt.get();
         Item item = BuiltInRegistries.ITEM.getOptional(listing.item()).orElse(Items.AIR);
         if (item == Items.AIR) {
-            if (shop.hours().isOpen(date.weekday(), timeOfDay)) {
-                sendOpenShopSnapshot(player, npc, server, shop, date);
+            if (shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
+                sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
             }
             return;
         }
@@ -147,10 +167,11 @@ public final class ShopTransactions {
                 timeOfDay,
                 purchasedToday,
                 PlayerGold.get(player),
-                payload.quantity());
+                payload.quantity(),
+                completedQuests);
         if (!check.isAllowed()) {
-            if (shop.hours().isOpen(date.weekday(), timeOfDay)) {
-                sendOpenShopSnapshot(player, npc, server, shop, date);
+            if (shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
+                sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
             }
             return;
         }
@@ -163,7 +184,7 @@ public final class ShopTransactions {
             PlayerGold.add(player, -check.totalCost());
         }
         deliverItems(player, item, totalItems);
-        sendOpenShopSnapshot(player, npc, server, shop, date);
+        sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
     }
 
     private static HfNpcEntity resolveReachableNpc(ServerPlayer player, int entityId) {
@@ -198,10 +219,11 @@ public final class ShopTransactions {
             HfNpcEntity npc,
             MinecraftServer server,
             ShopDefinition shop,
-            CalendarDate date) {
+            CalendarDate date,
+            Predicate<Identifier> completedQuests) {
         ShopStockData stockData = ShopStockData.get(server.overworld());
         List<ShopOfferSnapshot> offers = new ArrayList<>();
-        for (ShopListing listing : shop.listingsForSeason(date.season())) {
+        for (ShopListing listing : shop.listingsFor(date.season(), completedQuests)) {
             Item item = BuiltInRegistries.ITEM.getOptional(listing.item()).orElse(Items.AIR);
             if (item == Items.AIR) {
                 continue;

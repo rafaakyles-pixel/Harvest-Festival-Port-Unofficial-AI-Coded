@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.resources.Identifier;
 
 /** Data-driven NPC definition and dialogue catalog entry. */
@@ -66,17 +67,43 @@ public record NpcDefinition(
             String key,
             String type,
             Optional<String> weather,
-            Optional<String> requiresSystem
+            Optional<String> requiresSystem,
+            Optional<Identifier> requiresQuest,
+            Optional<Identifier> requiresNotQuest
     ) {
+        public DialogueEntry(
+                String key,
+                String type,
+                Optional<String> weather,
+                Optional<String> requiresSystem) {
+            this(key, type, weather, requiresSystem, Optional.empty(), Optional.empty());
+        }
+
         public static final Codec<DialogueEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("key").forGetter(DialogueEntry::key),
                 Codec.STRING.optionalFieldOf("type", "greeting").forGetter(DialogueEntry::type),
                 Codec.STRING.optionalFieldOf("weather").forGetter(DialogueEntry::weather),
-                Codec.STRING.optionalFieldOf("requires_system").forGetter(DialogueEntry::requiresSystem)
+                Codec.STRING.optionalFieldOf("requires_system").forGetter(DialogueEntry::requiresSystem),
+                Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(DialogueEntry::requiresQuest),
+                Identifier.CODEC.optionalFieldOf("requires_not_quest").forGetter(DialogueEntry::requiresNotQuest)
         ).apply(i, DialogueEntry::new));
 
         public boolean isAvailable() {
             return requiresSystem.isEmpty();
+        }
+
+        public boolean matchesQuests(Predicate<Identifier> completedQuests) {
+            if (requiresQuest.isPresent() && !completedQuests.test(requiresQuest.get())) {
+                return false;
+            }
+            if (requiresNotQuest.isPresent() && completedQuests.test(requiresNotQuest.get())) {
+                return false;
+            }
+            return true;
+        }
+
+        public boolean isSelectable(Predicate<Identifier> completedQuests) {
+            return isAvailable() && matchesQuests(completedQuests);
         }
     }
 }

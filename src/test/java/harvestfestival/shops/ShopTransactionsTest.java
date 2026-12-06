@@ -130,6 +130,34 @@ class ShopTransactionsTest {
     }
 
     @Test
+    void questConditionedHoursAndListingsGateSnapshotsAndPurchases() throws Exception {
+        ShopDefinition general = loadRealShop("general");
+        ShopDefinition carpenter = loadRealShop("carpenter");
+        Identifier openWednesdays = Identifier.parse("harvestfestival:open_wednesdays");
+        Identifier sellSprinkler = Identifier.parse("harvestfestival:sell_sprinkler");
+
+        CalendarDate wednesdaySpring = CalendarDate.of(3, Season.SPRING, 1);
+        assertEquals(DayOfWeek.WEDNESDAY, wednesdaySpring.weekday());
+        ShopListing turnipSeeds = general.findListing("turnip_seeds").orElseThrow();
+
+        assertEquals(ShopTransactions.RejectionReason.SHOP_CLOSED,
+                ShopTransactions.validatePurchase(
+                        general, turnipSeeds, wednesdaySpring, 12000L, 0, 1000L, 1, q -> false).reason());
+        assertTrue(ShopTransactions.validatePurchase(
+                general, turnipSeeds, wednesdaySpring, 12000L, 0, 1000L, 1, openWednesdays::equals).isAllowed());
+
+        assertEquals(4, carpenter.listingsFor(Season.SPRING, q -> false).size());
+        assertEquals(5, carpenter.listingsFor(Season.SPRING, sellSprinkler::equals).size());
+        ShopListing ironSprinkler = carpenter.findListing("iron_sprinkler").orElseThrow();
+        CalendarDate mondaySpring = CalendarDate.of(1, Season.SPRING, 1);
+        assertEquals(ShopTransactions.RejectionReason.QUEST_REQUIRED,
+                ShopTransactions.validatePurchase(
+                        carpenter, ironSprinkler, mondaySpring, 12000L, 0, 5000L, 1, q -> false).reason());
+        assertTrue(ShopTransactions.validatePurchase(
+                carpenter, ironSprinkler, mondaySpring, 12000L, 0, 5000L, 1, sellSprinkler::equals).isAllowed());
+    }
+
+    @Test
     void shopNetworkPayloadsRoundTripStreamCodecs() {
         var openRequest = new RequestOpenShopPayload(77);
         var purchaseRequest = new PurchaseShopItemPayload(

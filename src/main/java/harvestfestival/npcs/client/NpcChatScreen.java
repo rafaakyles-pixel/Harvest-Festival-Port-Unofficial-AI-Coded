@@ -4,12 +4,14 @@ import harvestfestival.npcs.GiveNpcGiftPayload;
 import harvestfestival.npcs.NpcDialogueText;
 import harvestfestival.npcs.OpenNpcChatPayload;
 import harvestfestival.player.RelationshipData;
+import harvestfestival.quests.QuestActionPayload;
 import harvestfestival.shops.RequestOpenShopPayload;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -39,6 +41,7 @@ public class NpcChatScreen extends Screen {
     private List<List<FormattedCharSequence>> pages = List.of();
     private int pageIndex;
     private boolean showingInfoDialogue;
+    private boolean previewingQuestOffer;
 
     public NpcChatScreen(OpenNpcChatPayload payload) {
         super(Component.translatable(payload.npcNameKey()));
@@ -51,6 +54,38 @@ public class NpcChatScreen extends Screen {
         int boxX = (this.width - BOX_WIDTH) / 2;
         int boxY = this.height - BOX_HEIGHT - 24;
         int nextButtonY = boxY - 22;
+        if (payload.hasQuestButton()) {
+            Identifier questId = Identifier.tryParse(payload.questId());
+            if (questId != null) {
+                boolean showPreviewFirst = payload.hasQuestPreview() && !previewingQuestOffer;
+                Component questLabel = showPreviewFirst
+                        ? Component.translatable(payload.questButtonLabelKey())
+                        : payload.hasQuestPreview()
+                                ? Component.translatable("harvestfestival.npc.tooltip.quest.accept")
+                                : Component.translatable(payload.questButtonLabelKey());
+                int questWidth = Math.min(130, Math.max(72, this.font.width(questLabel) + 12));
+                Button.Builder questBtn = Button.builder(
+                                questLabel,
+                                btn -> {
+                                    if (showPreviewFirst) {
+                                        this.previewingQuestOffer = true;
+                                        this.showingInfoDialogue = false;
+                                        this.pageIndex = 0;
+                                        this.rebuildWidgets();
+                                    } else {
+                                        btn.active = false;
+                                        ClientPacketDistributor.sendToServer(
+                                                new QuestActionPayload(payload.entityId(), questId));
+                                    }
+                                })
+                        .bounds(boxX + BOX_WIDTH - questWidth, nextButtonY, questWidth, 20);
+                if (payload.hasQuestTitle()) {
+                    questBtn.tooltip(Tooltip.create(Component.translatable(payload.questTitleKey())));
+                }
+                this.addRenderableWidget(questBtn.build());
+                nextButtonY -= 22;
+            }
+        }
         if (payload.shopOpen()) {
             Component shopLabel = Component.translatable("harvestfestival.npc.tooltip.shop");
             int shopWidth = Math.min(130, Math.max(72, this.font.width(shopLabel) + 12));
@@ -72,8 +107,9 @@ public class NpcChatScreen extends Screen {
                             label,
                             btn -> {
                                 this.showingInfoDialogue = true;
+                                this.previewingQuestOffer = false;
                                 this.pageIndex = 0;
-                                rebuildPages();
+                                this.rebuildWidgets();
                             })
                     .bounds(boxX + BOX_WIDTH - buttonWidth, nextButtonY, buttonWidth, 20)
                     .build());
@@ -95,7 +131,14 @@ public class NpcChatScreen extends Screen {
     }
 
     private void rebuildPages() {
-        String formatted = showingInfoDialogue ? formatInfoDialogue() : formatText(payload.dialogueKey());
+        String formatted;
+        if (showingInfoDialogue) {
+            formatted = formatInfoDialogue();
+        } else if (previewingQuestOffer && payload.hasQuestPreview()) {
+            formatted = formatText(payload.questPreviewDialogueKey());
+        } else {
+            formatted = formatText(payload.dialogueKey());
+        }
         List<FormattedCharSequence> wrapped = this.font.split(Component.literal(formatted), TEXT_WRAP_WIDTH);
         List<List<FormattedCharSequence>> built = new ArrayList<>();
         for (int i = 0; i < wrapped.size(); i += MAX_LINES_PER_PAGE) {

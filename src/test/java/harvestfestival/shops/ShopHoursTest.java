@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import java.time.DayOfWeek;
 import java.util.List;
+import java.util.Optional;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,5 +61,21 @@ class ShopHoursTest {
                 gson.fromJson("[{\"weekday\":\"monday\",\"open\":-1,\"close\":9000}]", JsonElement.class)).isError());
         assertTrue(ShopHours.CODEC.parse(JsonOps.INSTANCE,
                 gson.fromJson("[{\"weekday\":\"monday\",\"open\":9000,\"close\":24001}]", JsonElement.class)).isError());
+    }
+
+    @Test
+    void questConditionedOpeningWindowRequiresCompletedQuest() {
+        var gson = new Gson();
+        var json = gson.fromJson(
+                "[{\"weekday\":\"wednesday\",\"open\":9000,\"close\":17000,\"requires_quest\":\"harvestfestival:open_wednesdays\"}]",
+                JsonElement.class);
+        ShopHours parsed = ShopHours.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        Identifier wednesdayQuest = Identifier.parse("harvestfestival:open_wednesdays");
+        assertEquals(Optional.of(wednesdayQuest), parsed.windows().getFirst().requiresQuest());
+
+        assertFalse(parsed.isOpen(DayOfWeek.WEDNESDAY, 12000));
+        assertFalse(parsed.isOpen(DayOfWeek.WEDNESDAY, 12000, q -> false));
+        assertTrue(parsed.isOpen(DayOfWeek.WEDNESDAY, 12000, wednesdayQuest::equals));
+        assertFalse(parsed.isOpen(DayOfWeek.WEDNESDAY, 8999, wednesdayQuest::equals));
     }
 }

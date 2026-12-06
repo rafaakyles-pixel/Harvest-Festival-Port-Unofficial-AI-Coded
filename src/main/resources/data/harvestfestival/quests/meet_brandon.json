@@ -1,0 +1,13 @@
+{
+  "id": "harvestfestival:meet_brandon",
+  "npc": "harvestfestival:brandon",
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.meet_brandon.complete"
+  },
+  "reward": {
+    "relationship": 250
+  }
+}

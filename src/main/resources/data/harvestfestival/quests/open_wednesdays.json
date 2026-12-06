@@ -1,0 +1,22 @@
+{
+  "id": "harvestfestival:open_wednesdays",
+  "npc": "harvestfestival:jenni",
+  "requires_quests": [
+    "harvestfestival:meet_jenni"
+  ],
+  "min_relationship": 15000,
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.open_wednesdays.complete"
+  },
+  "reward": {
+    "items": [
+      {
+        "item": "harvestfestival:cabbage_seeds",
+        "count": 2
+      }
+    ]
+  }
+}

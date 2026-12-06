@@ -64,6 +64,10 @@ class ShopRegistryTest {
         assertTrue(general.hours().isOpen(DayOfWeek.MONDAY, 9000));
         assertTrue(general.hours().isOpen(DayOfWeek.TUESDAY, 17000));
         assertFalse(general.hours().isOpen(DayOfWeek.WEDNESDAY, 12000));
+        Identifier openWednesdays = Identifier.parse("harvestfestival:open_wednesdays");
+        assertTrue(general.hours().isOpen(DayOfWeek.WEDNESDAY, 9000, openWednesdays::equals));
+        assertTrue(general.hours().isOpen(DayOfWeek.WEDNESDAY, 17000, openWednesdays::equals));
+        assertFalse(general.hours().isOpen(DayOfWeek.WEDNESDAY, 17001, openWednesdays::equals));
         assertFalse(general.hours().isOpen(DayOfWeek.SUNDAY, 12000));
         assertTrue(general.hours().isOpen(DayOfWeek.SATURDAY, 11000));
         assertFalse(general.hours().isOpen(DayOfWeek.SATURDAY, 16000));
@@ -85,6 +89,11 @@ class ShopRegistryTest {
         assertFalse(carpenter.hours().isOpen(DayOfWeek.SATURDAY, 12000));
         assertEquals(5, carpenter.listings().size());
         assertEquals(80L, carpenter.findListing("shipping_box").orElseThrow().cost());
+        Identifier sellSprinkler = Identifier.parse("harvestfestival:sell_sprinkler");
+        ShopListing ironSprinkler = carpenter.findListing("iron_sprinkler").orElseThrow();
+        assertEquals(java.util.Optional.of(sellSprinkler), ironSprinkler.requiresQuest());
+        assertFalse(ironSprinkler.isUnlocked(q -> false));
+        assertTrue(ironSprinkler.isUnlocked(sellSprinkler::equals));
 
         ShopDefinition miner = table.byId().get(Identifier.parse("harvestfestival:miner"));
         assertEquals(Identifier.parse("harvestfestival:brandon"), miner.npcId());

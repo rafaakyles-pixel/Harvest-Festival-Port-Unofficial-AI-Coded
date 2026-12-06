@@ -1,0 +1,21 @@
+{
+  "id": "harvestfestival:deliver_logs",
+  "npc": "harvestfestival:yulif",
+  "requires_quests": [
+    "harvestfestival:meet_yulif"
+  ],
+  "objective": {
+    "type": "deliver",
+    "item": "#minecraft:logs",
+    "count": 16
+  },
+  "dialogues": {
+    "start": "harvestfestival.quest.deliver_logs.start",
+    "reminder": "harvestfestival.quest.deliver_logs.reminder",
+    "complete": "harvestfestival.quest.deliver_logs.complete"
+  },
+  "reward": {
+    "gold": 320,
+    "relationship": 1500
+  }
+}

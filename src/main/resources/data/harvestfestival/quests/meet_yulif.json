@@ -1,0 +1,13 @@
+{
+  "id": "harvestfestival:meet_yulif",
+  "npc": "harvestfestival:yulif",
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.meet_yulif.complete"
+  },
+  "reward": {
+    "relationship": 250
+  }
+}

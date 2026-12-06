@@ -1,0 +1,13 @@
+{
+  "id": "harvestfestival:meet_jim",
+  "npc": "harvestfestival:jim",
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.meet_jim.complete"
+  },
+  "reward": {
+    "relationship": 250
+  }
+}

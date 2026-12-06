@@ -1,0 +1,19 @@
+{
+  "id": "harvestfestival:meet_jenni",
+  "npc": "harvestfestival:jenni",
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.meet_jenni.complete"
+  },
+  "reward": {
+    "relationship": 250,
+    "items": [
+      {
+        "item": "harvestfestival:cucumber_seeds",
+        "count": 4
+      }
+    ]
+  }
+}

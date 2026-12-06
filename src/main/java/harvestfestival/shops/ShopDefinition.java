@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.resources.Identifier;
 
 /** Data-driven definition of an NPC shop loaded from datapacks. */
@@ -90,6 +91,12 @@ public record ShopDefinition(
     public List<ShopListing> listingsForSeason(Season season) {
         return listings.stream()
                 .filter(listing -> listing.isAvailableIn(season))
+                .toList();
+    }
+
+    public List<ShopListing> listingsFor(Season season, Predicate<Identifier> completedQuests) {
+        return listings.stream()
+                .filter(listing -> listing.isAvailableFor(season, completedQuests))
                 .toList();
     }
 

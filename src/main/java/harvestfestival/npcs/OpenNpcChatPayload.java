@@ -24,7 +24,11 @@ public record OpenNpcChatPayload(
         String infoDialogueKey,
         int infoDialogueNumberArg,
         boolean giftable,
-        boolean shopOpen
+        boolean shopOpen,
+        String questId,
+        String questButtonLabelKey,
+        String questTitleKey,
+        String questPreviewDialogueKey
 ) implements CustomPacketPayload {
     public static final Type<OpenNpcChatPayload> TYPE =
             new Type<>(Identifier.parse("harvestfestival:open_npc_chat"));
@@ -44,6 +48,10 @@ public record OpenNpcChatPayload(
                 ByteBufCodecs.VAR_INT.encode(buf, payload.infoDialogueNumberArg);
                 ByteBufCodecs.BOOL.encode(buf, payload.giftable);
                 ByteBufCodecs.BOOL.encode(buf, payload.shopOpen);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.questId);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.questButtonLabelKey);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.questTitleKey);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.questPreviewDialogueKey);
             },
             buf -> new OpenNpcChatPayload(
                     ByteBufCodecs.VAR_INT.decode(buf),
@@ -58,7 +66,11 @@ public record OpenNpcChatPayload(
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf)
+                    ByteBufCodecs.BOOL.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf)
             )
     );
 
@@ -70,6 +82,18 @@ public record OpenNpcChatPayload(
 
     public boolean hasInfoButton() {
         return !infoButtonLabelKey.isEmpty() && !infoDialogueKey.isEmpty();
+    }
+
+    public boolean hasQuestButton() {
+        return !questId.isEmpty() && !questButtonLabelKey.isEmpty();
+    }
+
+    public boolean hasQuestTitle() {
+        return !questTitleKey.isEmpty();
+    }
+
+    public boolean hasQuestPreview() {
+        return hasQuestButton() && !questPreviewDialogueKey.isEmpty();
     }
 
     @Override

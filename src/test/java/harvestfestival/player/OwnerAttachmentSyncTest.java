@@ -2,6 +2,8 @@ package harvestfestival.player;
 
 import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.Season;
+import harvestfestival.quests.PlayerQuests;
+import harvestfestival.quests.QuestProgressData;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,15 @@ class OwnerAttachmentSyncTest {
                         Map.of(npc, 12_500),
                         Map.of(npc, Set.of(RelationStatus.MET, RelationStatus.TALKED))
                 )
+        ));
+    }
+
+    @Test void questsNeverEntersUnfilteredInitialPacketButUpdatesRemainComplete() throws Exception {
+        Identifier activeQuest = Identifier.parse("harvestfestival:deliver_turnips");
+        Identifier completedQuest = Identifier.parse("harvestfestival:meet_jenni");
+        verify(PlayerQuests.QUESTS.get(), List.of(
+                QuestProgressData.EMPTY,
+                new QuestProgressData(Set.of(activeQuest), Set.of(completedQuest))
         ));
     }
 

@@ -7,7 +7,11 @@ import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.player.PlayerBirthday;
 import harvestfestival.player.PlayerGold;
 import harvestfestival.player.PlayerRelationships;
+import harvestfestival.quests.PlayerQuests;
+import harvestfestival.quests.QuestActions;
+import harvestfestival.quests.QuestEngine;
 import harvestfestival.shops.ShopRegistry;
+import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -221,52 +225,68 @@ public class HfNpcEntity extends PathfinderMob {
             }
             NpcDefinition def = defOpt.get();
             PlayerRelationships.talkTo(serverPlayer, id);
-            String greetingKey = NpcRegistry.selectGreeting(def, getRandom())
+            Predicate<Identifier> completedQuests = q -> PlayerQuests.isCompleted(serverPlayer, q);
+            String greetingKey = NpcRegistry.selectGreeting(def, getRandom(), completedQuests)
                     .orElse("harvestfestival.npc.error");
-            String infoButtonLabelKey = "";
-            String infoDialogueKey = "";
-            int infoDialogueNumberArg = -1;
-            var server = serverPlayer.level().getServer();
-            if (server != null) {
-                if (GODDESS_ID.equals(id)) {
-                    Weather tomorrow = DailyWeather.get(server).forecast().get(1);
-                    String weatherKey = NpcRegistry.selectWeatherDialogue(def, tomorrow, getRandom()).orElse("");
-                    if (!weatherKey.isEmpty()) {
-                        infoButtonLabelKey = "harvestfestival.npc.tooltip.weather";
-                        infoDialogueKey = weatherKey;
-                    }
-                } else if (TIBERIUS_ID.equals(id)) {
-                    var calendarDialogue = NpcRegistry.selectCalendarDialogue(
-                            def, PlayerBirthday.get(serverPlayer), WorldCalendar.get(server));
-                    if (calendarDialogue.isPresent()) {
-                        var cal = calendarDialogue.get();
-                        infoButtonLabelKey = "harvestfestival.npc.tooltip.calendar";
-                        infoDialogueKey = cal.key();
-                        infoDialogueNumberArg = cal.yearsPassed() > 0 ? cal.yearsPassed() : -1;
-                    }
-                }
-                if (infoDialogueKey.isEmpty() && ShopRegistry.INSTANCE.findByNpc(id).isPresent()) {
-                    String shopKey = NpcRegistry.selectShopDialogue(def).orElse("");
-                    if (!shopKey.isEmpty()) {
-                        infoButtonLabelKey = "harvestfestival.npc.tooltip.clock";
-                        infoDialogueKey = shopKey;
-                    }
-                }
-            }
-            boolean shopOpen = server != null
-                    && ShopRegistry.INSTANCE.isOpenForNpc(id, WorldCalendar.get(server), WorldCalendar.timeOfDay(server));
-            sendChat(
-                    serverPlayer,
-                    def,
-                    id,
-                    greetingKey,
-                    infoButtonLabelKey,
-                    infoDialogueKey,
-                    infoDialogueNumberArg,
-                    !GODDESS_ID.equals(id),
-                    shopOpen);
+            sendChatWithContext(serverPlayer, def, id, greetingKey);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    public void sendChatWithContext(ServerPlayer serverPlayer, NpcDefinition def, Identifier id, String dialogueKey) {
+        Predicate<Identifier> completedQuests = q -> PlayerQuests.isCompleted(serverPlayer, q);
+        String infoButtonLabelKey = "";
+        String infoDialogueKey = "";
+        int infoDialogueNumberArg = -1;
+        var server = serverPlayer.level().getServer();
+        if (server != null) {
+            if (GODDESS_ID.equals(id)) {
+                Weather tomorrow = DailyWeather.get(server).forecast().get(1);
+                String weatherKey = NpcRegistry.selectWeatherDialogue(def, tomorrow, getRandom()).orElse("");
+                if (!weatherKey.isEmpty()) {
+                    infoButtonLabelKey = "harvestfestival.npc.tooltip.weather";
+                    infoDialogueKey = weatherKey;
+                }
+            } else if (TIBERIUS_ID.equals(id)) {
+                var calendarDialogue = NpcRegistry.selectCalendarDialogue(
+                        def, PlayerBirthday.get(serverPlayer), WorldCalendar.get(server));
+                if (calendarDialogue.isPresent()) {
+                    var cal = calendarDialogue.get();
+                    infoButtonLabelKey = "harvestfestival.npc.tooltip.calendar";
+                    infoDialogueKey = cal.key();
+                    infoDialogueNumberArg = cal.yearsPassed() > 0 ? cal.yearsPassed() : -1;
+                }
+            }
+            if (infoDialogueKey.isEmpty() && ShopRegistry.INSTANCE.findByNpc(id).isPresent()) {
+                String shopKey = NpcRegistry.selectShopDialogue(def, completedQuests).orElse("");
+                if (!shopKey.isEmpty()) {
+                    infoButtonLabelKey = "harvestfestival.npc.tooltip.clock";
+                    infoDialogueKey = shopKey;
+                }
+            }
+        }
+        boolean shopOpen = server != null
+                && ShopRegistry.INSTANCE.isOpenForNpc(
+                        id, WorldCalendar.get(server), WorldCalendar.timeOfDay(server), completedQuests);
+        var questOffer = QuestActions.selectOfferForPlayer(serverPlayer, id);
+        String questId = questOffer.map(offer -> offer.questId().toString()).orElse("");
+        String questButtonLabelKey = questOffer.map(QuestEngine.QuestOffer::initialButtonLabelKey).orElse("");
+        String questTitleKey = questOffer.map(QuestEngine.QuestOffer::titleKey).orElse("");
+        String questPreviewDialogueKey = questOffer.map(QuestEngine.QuestOffer::previewDialogueKey).orElse("");
+        sendChat(
+                serverPlayer,
+                def,
+                id,
+                dialogueKey,
+                infoButtonLabelKey,
+                infoDialogueKey,
+                infoDialogueNumberArg,
+                !GODDESS_ID.equals(id),
+                shopOpen,
+                questId,
+                questButtonLabelKey,
+                questTitleKey,
+                questPreviewDialogueKey);
     }
 
     void sendChat(
@@ -278,7 +298,11 @@ public class HfNpcEntity extends PathfinderMob {
             String infoDialogueKey,
             int infoDialogueNumberArg,
             boolean giftable,
-            boolean shopOpen) {
+            boolean shopOpen,
+            String questId,
+            String questButtonLabelKey,
+            String questTitleKey,
+            String questPreviewDialogueKey) {
         PacketDistributor.sendToPlayer(player, new OpenNpcChatPayload(
                 getId(),
                 id.toString(),
@@ -292,7 +316,11 @@ public class HfNpcEntity extends PathfinderMob {
                 infoDialogueKey,
                 infoDialogueNumberArg,
                 giftable,
-                shopOpen
+                shopOpen,
+                questId,
+                questButtonLabelKey,
+                questTitleKey,
+                questPreviewDialogueKey
         ));
     }
 }

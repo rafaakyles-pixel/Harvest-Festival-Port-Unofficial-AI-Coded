@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -95,8 +96,16 @@ public final class ShopRegistry extends SimplePreparableReloadListener<ShopRegis
     }
 
     public boolean isOpenForNpc(Identifier npcId, CalendarDate date, long timeOfDay) {
+        return isOpenForNpc(npcId, date, timeOfDay, id -> false);
+    }
+
+    public boolean isOpenForNpc(
+            Identifier npcId,
+            CalendarDate date,
+            long timeOfDay,
+            Predicate<Identifier> completedQuests) {
         return findByNpc(npcId)
-                .map(shop -> shop.hours().isOpen(date.weekday(), timeOfDay))
+                .map(shop -> shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests))
                 .orElse(false);
     }
 

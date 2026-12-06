@@ -6,17 +6,29 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import harvestfestival.calendar.Season;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.resources.Identifier;
 
-/** Single purchasable entry in a shop catalog with optional season filter and daily stock limit. */
+/** Single purchasable entry in a shop catalog with optional season, daily stock, and quest filters. */
 public record ShopListing(
         String id,
         Identifier item,
         int count,
         long cost,
         List<Season> seasons,
-        Optional<Integer> stock
+        Optional<Integer> stock,
+        Optional<Identifier> requiresQuest
 ) {
+    public ShopListing(
+            String id,
+            Identifier item,
+            int count,
+            long cost,
+            List<Season> seasons,
+            Optional<Integer> stock) {
+        this(id, item, count, cost, seasons, stock, Optional.empty());
+    }
+
     public static final int MAX_COUNT = 64;
     public static final int MAX_STOCK = 10_000;
 
@@ -32,7 +44,8 @@ public record ShopListing(
                     : DataResult.error(() -> "Shop listing cost cannot be negative: " + v))
                     .fieldOf("cost").forGetter(ShopListing::cost),
             Season.CODEC.listOf().optionalFieldOf("seasons", List.of()).forGetter(ShopListing::seasons),
-            Codec.intRange(1, MAX_STOCK).optionalFieldOf("stock").forGetter(ShopListing::stock)
+            Codec.intRange(1, MAX_STOCK).optionalFieldOf("stock").forGetter(ShopListing::stock),
+            Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(ShopListing::requiresQuest)
     ).apply(i, ShopListing::new));
 
     public ShopListing {
@@ -55,10 +68,21 @@ public record ShopListing(
         if (stock.isPresent() && (stock.get() < 1 || stock.get() > MAX_STOCK)) {
             throw new IllegalArgumentException("Shop listing stock out of range [1.." + MAX_STOCK + "]: " + stock.get());
         }
+        if (requiresQuest == null) {
+            requiresQuest = Optional.empty();
+        }
     }
 
     public boolean isAvailableIn(Season season) {
         return seasons.isEmpty() || seasons.contains(season);
+    }
+
+    public boolean isUnlocked(Predicate<Identifier> completedQuests) {
+        return requiresQuest.isEmpty() || completedQuests.test(requiresQuest.get());
+    }
+
+    public boolean isAvailableFor(Season season, Predicate<Identifier> completedQuests) {
+        return isAvailableIn(season) && isUnlocked(completedQuests);
     }
 
     public boolean hasStockLimit() {

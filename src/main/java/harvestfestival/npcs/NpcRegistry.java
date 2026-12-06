@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -78,8 +79,13 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
     }
 
     public static Optional<String> selectGreeting(NpcDefinition npc, RandomSource random) {
+        return selectGreeting(npc, random, id -> false);
+    }
+
+    public static Optional<String> selectGreeting(
+            NpcDefinition npc, RandomSource random, Predicate<Identifier> completedQuests) {
         List<NpcDefinition.DialogueEntry> candidates = npc.dialogues().stream()
-                .filter(NpcDefinition.DialogueEntry::isAvailable)
+                .filter(entry -> entry.isSelectable(completedQuests))
                 .filter(entry -> "greeting".equals(entry.type()))
                 .toList();
         if (candidates.isEmpty()) return Optional.empty();
@@ -133,12 +139,21 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
     }
 
     public static Optional<String> selectShopDialogue(NpcDefinition npc) {
+        return selectShopDialogue(npc, id -> false);
+    }
+
+    public static Optional<String> selectShopDialogue(NpcDefinition npc, Predicate<Identifier> completedQuests) {
         List<NpcDefinition.DialogueEntry> candidates = npc.dialogues().stream()
-                .filter(NpcDefinition.DialogueEntry::isAvailable)
+                .filter(entry -> entry.isSelectable(completedQuests))
                 .filter(entry -> "shop".equals(entry.type()))
                 .toList();
         if (candidates.isEmpty()) {
             return Optional.empty();
+        }
+        for (NpcDefinition.DialogueEntry candidate : candidates) {
+            if (candidate.requiresQuest().isPresent()) {
+                return Optional.of(candidate.key());
+            }
         }
         for (NpcDefinition.DialogueEntry candidate : candidates) {
             if (candidate.key().endsWith(".shop")) {

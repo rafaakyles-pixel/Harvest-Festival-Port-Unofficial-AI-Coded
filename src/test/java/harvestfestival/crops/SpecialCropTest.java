@@ -201,10 +201,10 @@ class SpecialCropTest {
         try(var fixture=new CropTestSupport(directory)) {
             var variants=JsonParser.parseString(SummerLateCropTest.resource("/assets/harvestfestival/blockstates/crop.json"))
                     .getAsJsonObject().getAsJsonObject("variants");
-            for(int slot=0;slot<=106;slot++) assertTrue(variants.has("appearance="+slot));
+            for(int slot=0;slot<=106;slot++) assertTrue(variants.has("appearance="+slot+",withered=false"));
             var tops=JsonParser.parseString(SummerLateCropTest.resource("/assets/harvestfestival/blockstates/crop_top.json"))
                     .getAsJsonObject().getAsJsonObject("variants");
-            for(int stage=6;stage<=11;stage++) assertTrue(tops.has("stage="+stage));
+            for(int stage=6;stage<=11;stage++) assertTrue(tops.has("stage="+stage+",withered=false"));
             int[] colors={0xC92B3E,0xE09A39,0x7AC958};int index=0;
             for(var name:List.of("watermelon","pumpkin","grass")) {
                 var model=JsonParser.parseString(SummerLateCropTest.resource("/assets/harvestfestival/items/"+name+"_seeds.json"))

@@ -173,7 +173,7 @@ class AutumnLateCropTest {
                 for (int i = 0; i < d.stages().size(); i++) {
                     assertEquals(bases[n]+i,d.appearance(previous+1)); assertEquals(bases[n]+i,d.appearance(d.stages().get(i)));
                     previous=d.stages().get(i);
-                    assertEquals("harvestfestival:block/"+name+"_"+(i+1), variants.getAsJsonObject("appearance="+(bases[n]+i)).get("model").getAsString());
+                    assertEquals("harvestfestival:block/"+name+"_"+(i+1), variants.getAsJsonObject("appearance="+(bases[n]+i)+",withered=false").get("model").getAsString());
                     assertTrue(resource("/assets/harvestfestival/models/block/"+name+"_"+(i+1)+".json").contains("crop_original"));
                     try (var png = CropContent.class.getResourceAsStream("/assets/harvestfestival/textures/block/crops/"+name+"_"+(i+1)+".png")) { assertNotNull(png); assertTrue(png.readAllBytes().length > 8); }
                 }

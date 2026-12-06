@@ -11,6 +11,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 public final class OrchardClient {
     @SubscribeEvent public static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) { OrchardSync.clearClient(); }
     @SubscribeEvent public static void colors(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(List.of(BlockTintSources.foliage()), FieldResources.WEED.get());
         OrchardContent.TREES.values().forEach(tree -> event.register(List.of(BlockTintSources.foliage()), tree.leaves().get()));
     }
 }

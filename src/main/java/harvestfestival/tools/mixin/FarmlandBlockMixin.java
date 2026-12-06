@@ -1,6 +1,7 @@
 package harvestfestival.tools.mixin;
 
 import harvestfestival.tools.FarmlandSoil;
+import harvestfestival.tools.MoistureRules;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +19,6 @@ abstract class FarmlandBlockMixin {
     @Inject(method = "randomTick", at = @At("HEAD"), cancellable = true)
     private void harvestfestival$dailyMoisture(BlockState state, ServerLevel level, BlockPos pos,
             RandomSource random, CallbackInfo callback) {
-        if (FarmlandSoil.managed(state)) callback.cancel();
+        if (MoistureRules.INSTANCE.disablesVanillaMoisture() && FarmlandSoil.managed(state)) callback.cancel();
     }
 }

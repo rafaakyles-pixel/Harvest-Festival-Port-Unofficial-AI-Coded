@@ -52,7 +52,7 @@ public final class TreeGrowth {
         return placeTemplate(level, base, definition, rotation, null);
     }
     private static boolean placeTemplate(ServerLevel level, BlockPos base, TreeDefinition definition, Rotation rotation, TreeProducers.Producer producer) {
-        if (level.captureBlockSnapshots || level.restoringBlockSnapshots || !level.capturedBlockSnapshots.isEmpty()) return false;
+        if (level.restoringBlockSnapshots || (!level.captureBlockSnapshots && !level.capturedBlockSnapshots.isEmpty())) return false;
         var plan = producer == null ? template(definition, base, rotation) : matureTemplate(definition, base, rotation);
         for (var cell : definition.template()) {
             var pos = base.offset(rotate(cell.pos().offset(definition.offsetX(), 0, definition.offsetZ()), rotation));
@@ -79,7 +79,9 @@ public final class TreeGrowth {
                     restored.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
                 return set;
             }
-            public void notify(BlockPos pos) { level.updateNeighborsAt(pos, level.getBlockState(pos).getBlock()); }
+            public void notify(BlockPos pos) {
+                if (!level.captureBlockSnapshots) level.updateNeighborsAt(pos, level.getBlockState(pos).getBlock());
+            }
         };
         boolean placed = producer == null ? place(plan, placement) : TreeProducers.get(level).convert(producer, plan,
                 () -> place(plan, placement), level::getBlockState);

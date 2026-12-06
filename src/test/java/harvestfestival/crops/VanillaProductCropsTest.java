@@ -49,7 +49,7 @@ class VanillaProductCropsTest {
         for (int index = 0; index < NAMES.size(); index++) {
             var name = NAMES.get(index);
             for (int stage = 0; stage < 4; stage++) assertEquals("minecraft:block/" + models.get(index) + "_stage" + stage,
-                    variants.getAsJsonObject("appearance=" + (25 + index * 4 + stage)).get("model").getAsString());
+                    variants.getAsJsonObject("appearance=" + (25 + index * 4 + stage) + ",withered=false").get("model").getAsString());
             var item = asset("items/" + name + "_seeds.json").getAsJsonObject("model");
             assertEquals("harvestfestival:item/" + name + "_seeds", item.get("model").getAsString());
             for (var tint : item.getAsJsonArray("tints")) assertEquals(colors[index], tint.getAsJsonObject().get("value").getAsInt());

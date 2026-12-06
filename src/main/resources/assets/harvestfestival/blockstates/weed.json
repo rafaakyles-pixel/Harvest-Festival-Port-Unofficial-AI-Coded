@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "harvestfestival:block/gathering/weed"
+      },
+      {
+        "model": "harvestfestival:block/gathering/weed1"
+      },
+      {
+        "model": "harvestfestival:block/gathering/weed2"
+      },
+      {
+        "model": "harvestfestival:block/gathering/weed3"
+      }
+    ]
+  }
+}

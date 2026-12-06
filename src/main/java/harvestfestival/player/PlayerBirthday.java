@@ -24,7 +24,7 @@ public final class PlayerBirthday {
             () -> AttachmentType.builder(() -> Optional.<BirthdayDate>empty())
                     .serialize(BirthdayDate.CODEC.optionalFieldOf("date"))
                     .copyOnDeath()
-                    .sync((holder, recipient) -> holder == recipient, STREAM_CODEC)
+                    .sync(new OwnerAttachmentSync<>(STREAM_CODEC))
                     .build());
 
     private PlayerBirthday() {}

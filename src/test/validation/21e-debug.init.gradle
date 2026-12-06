@@ -1,0 +1,9 @@
+// Diagnóstico local da 21-E; não integra o artefato do mod.
+gradle.projectsEvaluated {
+    rootProject.tasks.named('runClient', JavaExec) {
+        jvmArgs '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005'
+    }
+    rootProject.tasks.named('runClient2', JavaExec) {
+        jvmArgs '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5006'
+    }
+}

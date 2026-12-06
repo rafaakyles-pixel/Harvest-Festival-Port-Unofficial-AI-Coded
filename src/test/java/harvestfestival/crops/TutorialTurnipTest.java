@@ -176,7 +176,7 @@ class TutorialTurnipTest {
                     assertEquals(.5, CropContent.CROP.get().getShape(block, null, BlockPos.ZERO,
                             net.minecraft.world.phys.shapes.CollisionContext.empty()).max(net.minecraft.core.Direction.Axis.Y));
                     previous=d.stages().get(i);
-                    assertEquals("harvestfestival:block/"+name+"_"+(i+1), variants.getAsJsonObject("appearance="+(bases[n]+i)).get("model").getAsString());
+                    assertEquals("harvestfestival:block/"+name+"_"+(i+1), variants.getAsJsonObject("appearance="+(bases[n]+i)+",withered=false").get("model").getAsString());
                     assertTrue(resource("/assets/harvestfestival/models/block/"+name+"_"+(i+1)+".json").contains("crop_original"));
                     try (var png = CropContent.class.getResourceAsStream("/assets/harvestfestival/textures/block/crops/"+name+"_"+(i+1)+".png")) { assertNotNull(png); assertTrue(png.readAllBytes().length > 8); }
                 }

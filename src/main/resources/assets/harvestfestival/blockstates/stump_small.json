@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "harvestfestival:block/gathering/stump_small_0"
+      },
+      {
+        "model": "harvestfestival:block/gathering/stump_small_1"
+      },
+      {
+        "model": "harvestfestival:block/gathering/stump_small_2"
+      }
+    ]
+  }
+}

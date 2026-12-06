@@ -72,8 +72,8 @@ class AdvancedSickleTest {
             assertEquals(tier.durability(),last.getDamageValue());assertEquals(1,last.getCount());assertEquals(1,lastField.output.size());
             assertFalse(SickleItem.canUse(last));assertTrue(last.is(SickleItem.SICKLES));
             var creative=charged(item,tier.chargeLimit());var cf=field(creative);
-            assertEquals(0,SickleArea.perform(BlockPos.ZERO,Direction.SOUTH,creative,true,cf,()->fail("creative callback")));
-            assertTrue(cf.output.isEmpty());assertEquals(0,creative.getDamageValue());assertEquals(0,SickleState.get(creative).level());
+            assertEquals(positions.size(),SickleArea.perform(BlockPos.ZERO,Direction.SOUTH,creative,true,cf,()->fail("creative callback")));
+            assertEquals(positions.size()-1,cf.output.size());assertEquals(0,creative.getDamageValue());assertEquals(0,SickleState.get(creative).level());
             var free=charged(item,0);assertTrue(SickleItem.performTask(free,false,new SickleRules.Rule(false,27),x->fail("damage"),x->fail("cost")));
             assertEquals(tier.levelIncrease(),SickleState.get(free).level());assertEquals(0,free.getDamageValue());
         }

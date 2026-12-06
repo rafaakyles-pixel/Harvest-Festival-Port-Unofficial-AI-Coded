@@ -50,6 +50,7 @@ public final class OrchardContent {
     public static void register(IEventBus bus) {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FruitSupport::tick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(TreeProducers::bonemeal);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(TreeProducers::afterTick);
         OrchardSync.register(bus);
         BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus);
         bus.addListener(OrchardContent::capabilities);

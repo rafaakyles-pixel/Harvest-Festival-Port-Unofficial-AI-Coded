@@ -137,8 +137,16 @@ public final class CropTestSupport implements AutoCloseable {
     public CropTestSupport(Path path) throws Exception {
         bindItems();
         var files = new java.util.ArrayList<>(List.of(RESOURCES));
+        for (String tag : List.of("dead_crop_wood", "dead_crop_rock", "dead_crop_weeds", "weed_soils"))
+            files.add("harvestfestival/tags/block/" + tag + ".json");
+        for (String name : FieldResources.ALL.keySet()) {
+            files.add("harvestfestival/loot_table/blocks/" + name + ".json");
+            files.add("harvestfestival/tags/item/field_resources/" + name + ".json");
+            files.add("harvestfestival/shipping_prices/tags/harvestfestival/field_resources/" + name + ".json");
+        }
         files.add("harvestfestival/tags/item/leaf_shears.json");
         files.add("harvestfestival/tags/block/tree_soils.json");
+        files.add("harvestfestival/tags/block/tree_leaf_supports.json");
         files.add("harvestfestival/tags/block/tree_leaves.json");
         files.add("minecraft/tags/block/leaves.json");
         for (String species : OrchardContent.TREES.keySet()) {
@@ -168,6 +176,8 @@ public final class CropTestSupport implements AutoCloseable {
         TreeDefinitions.INSTANCE.apply(TreeDefinitions.INSTANCE.prepare(manager, null), manager, null);
     }
     public static void bindItems() {
+        for (var block : FieldResources.ALL.values()) block.get().asItem().builtInRegistryHolder()
+                .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
         for (var tree : OrchardContent.TREES.values()) for (var item : List.of(tree.seed().get(), tree.product().get(), tree.leaves().get().asItem()))
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
         OrchardContent.OLD.get().asItem().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());

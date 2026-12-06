@@ -1,0 +1,9 @@
+// Entrada automática no servidor local de validação; não integra o JAR.
+gradle.projectsEvaluated {
+    ['runClient', 'runClient2'].each { name ->
+        rootProject.tasks.named(name, JavaExec) {
+            args '--quickPlayMultiplayer', '127.0.0.1'
+        }
+    }
+}
+

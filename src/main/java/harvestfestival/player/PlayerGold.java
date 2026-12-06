@@ -19,13 +19,14 @@ public final class PlayerGold {
             () -> AttachmentType.builder(() -> 0L)
                     .serialize(Codec.LONG.fieldOf("gold"))
                     .copyOnDeath()
-                    .sync((holder, recipient) -> holder == recipient, ByteBufCodecs.LONG)
+                    .sync(new OwnerAttachmentSync<>(ByteBufCodecs.LONG))
                     .build());
 
     private PlayerGold() {}
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        OwnerAttachmentSync.register();
     }
 
     // On the client, this reads the owner's server-synchronized balance.

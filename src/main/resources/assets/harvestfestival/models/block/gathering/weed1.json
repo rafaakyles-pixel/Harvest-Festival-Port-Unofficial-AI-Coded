@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/tinted_cross",
+  "textures": {
+    "cross": "harvestfestival:block/weed1"
+  },
+  "render_type": "minecraft:cutout"
+}

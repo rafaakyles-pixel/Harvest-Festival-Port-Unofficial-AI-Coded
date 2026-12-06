@@ -3,9 +3,12 @@
 **Alteração deste arquivo:** `AGENTS.md` só pode ser editado mediante autorização explícita do responsável para a alteração em questão. Autorizações para implementar features, corrigir bugs ou atualizar outros documentos não autorizam modificar este arquivo. A autorização de uma edição não se estende a edições futuras.
 
 ## 1. Visão Geral do Projeto
-Portabilidade fiel em gameplay do mod Harvest Festival.
-- **Fidelidade obrigatória:** O projeto deve se basear no comportamento do mod original indicado abaixo. Toda mecânica a acrescentar, completar ou alterar no port deve ter seu funcionamento conferido no original antes da implementação; não presumir regras vanilla, convenções de outros mods ou comportamentos considerados mais convenientes. Divergências só são permitidas conforme a prioridade à adaptação moderna abaixo.
-- **Prioridade à adaptação moderna:** o port mantém a fidelidade ao original, mas as adaptações ao ambiente moderno (Minecraft 26.2 / NeoForge) têm prioridade sobre a reprodução literal do original. Quando a adaptação exigir alterar uma mecânica, a divergência deve ser registrada no contrato pertinente em `docs/porting/`.
+Portabilidade do mod Harvest Festival com **modernização da implementação** como prioridade.
+- **Gameplay percebido:** regras, valores, progressão e interações que o jogador percebe devem corresponder ao original, conferidas nele antes de implementar. Não presumir regras vanilla ou de outros mods.
+- **Prioridade à modernização:** entre reproduzir o original literalmente e uma solução moderna e idiomática para Minecraft 26.2 / NeoForge, escolha a moderna, mesmo quando isso se afastar do original.
+- **Liberdade com registro (sem pedir aprovação):** arquitetura, estruturas de dados, persistência, rede, uso de data components, datapacks, registros e eventos modernos, reorganização interna e pequenos ajustes de gameplay decorrentes dessas soluções. Registrar cada divergência no contrato pertinente em `docs/porting/`, com o motivo.
+- **Exige decisão do responsável:** mecânica inexistente no original, remoção ou adiamento de feature do `FEATURES.md`, mudança de escopo de fatia ou fase, e ajustes amplos de progressão ou economia.
+- **Visual:** texturas, modelos e animações não são área de criatividade. Reutilizar os do original (convertendo formato quando necessário) ou usar placeholders simples.
 - **Base original:** Branch 1.12.2-0.6.X do repositório Snownee/Harvest-Festival (fork de joshiejack/Harvest-Festival, licença MIT).
 - **Alvo:** Minecraft 26.2 com NeoForge 26.2.0.93.
 - **Estrutura:** Um único mod contendo todas as features, organizado internamente em pacotes divididos por sistema.
@@ -33,15 +36,15 @@ Antes de escrever qualquer código, execute os seguintes passos de leitura direc
 - `docs/STATUS.md`: Controle de fases (pronto, em andamento, pendente, decisões em aberto).
 
 ## 4. Regras de Código e Modding
-- **Evidência de gameplay:** Registre no contrato pertinente em `docs/porting/` as fontes consultadas e o comportamento comprovado. Diferencie leitura de código de observação em jogo; nunca atribua testes manuais não realizados. Mecânica ausente no original, divergência intencional ou simplificação de comportamento exige decisão explícita do responsável antes da implementação. exceto adaptações ao ambiente moderno, que seguem a prioridade da seção 1. Recortes de fatia delimitam o que será entregue, mas não autorizam inventar o funcionamento das partes incluídas.
+- **Evidência de gameplay:** Registre no contrato pertinente em `docs/porting/` as fontes consultadas e o comportamento comprovado. Diferencie leitura de código de observação em jogo; nunca atribua testes manuais não realizados. Divergência intencional segue a regra de liberdade da seção 1; mecânica ausente no original exige decisão explícita do responsável antes da implementação. Recortes de fatia delimitam o que será entregue, mas não autorizam inventar o funcionamento das partes incluídas.
 - **Uso de APIs:** Não invente APIs de Minecraft ou NeoForge. Verifique a documentação oficial ou o código-fonte da versão alvo. Se a verificação for impossível, registre a incerteza como "não verificado" em `PORTING_NOTES.md`.
-- **Sistemas Modernos:** Utilize sempre o equivalente moderno do NeoForge 26.2 (eventos, capabilities, registros, data packs) em vez de tentar replicar mecanismos obsoletos do Forge 1.12.2. Quando a adaptação exigir mudar a mecânica comprovada do original, a mudança é permitida se registrada como divergência no contrato pertinente em `docs/porting/`, com o motivo técnico; mudanças de escopo ou de gameplay que ultrapassem a adaptação continuam exigindo decisão explícita do responsável.
+- **Sistemas Modernos:** Utilize sempre o equivalente moderno do NeoForge 26.2 (eventos, capabilities, registros, data packs) em vez de tentar replicar mecanismos obsoletos do Forge 1.12.2. Divergências em relação ao original seguem os níveis definidos na seção 1.
 - **Data-Driven:** Priorize dados em vez de código hardcoded. Receitas, loot tables, tags, traduções (lang) e configurações devem ser implementados em JSON.
 - **Tags:** É obrigatório o uso de tags para itens e blocos (sementes, cultivos, minérios, comidas, etc.) em vez de IDs fixos. Esta é a base para compatibilidade.
 - **Mixins:** Devem ser utilizados como último recurso, apenas quando não houver alternativa viável via API ou evento. Todo novo mixin deve ser documentado em `PORTING_NOTES.md` detalhando o alvo e o motivo.
 - **Integrações:** Integrações com mods específicos ficam listadas como "adiadas" em `FEATURES.md` e só devem ser implementadas mediante solicitação explícita.
 - **Escopo:** Não refatore nem altere código que não faça parte do escopo direto da tarefa atual.
-- **Dúvidas:** Se houver ambiguidade sobre comportamento do original, escolha de API ou decisão de escopo, pergunte antes de implementar. Não decida sozinho.
+- **Dúvidas:** Pergunte antes de implementar apenas se houver ambiguidade sobre o comportamento do original ou decisão de escopo (nível "exige decisão" da seção 1). Escolhas de API e de implementação são suas: decida e registre.
 
 ## 5. Pacotes e Arquitetura
 - A criação de novos pacotes de sistema (ex: plantação, mineração, NPCs) é condicionada à existência prévia e aprovação do arquivo `docs/DEPENDENCIES.md`, com o devido registro em `docs/STATUS.md`.
@@ -60,6 +63,7 @@ Antes de escrever qualquer código, execute os seguintes passos de leitura direc
   2. Um resumo técnico das alterações (máximo de 5 linhas).
   3. Instruções de verificação (comando ou ação).
   4. Uma sugestão de mensagem de commit (em português), seguindo o formato `tipo: descrição curta da mudança`.
+  5. Divergências em relação ao original introduzidas nesta tarefa (uma linha cada), para revisão.
 - Atualize `docs/STATUS.md` e `docs/PORTING_NOTES.md` sempre que a tarefa impactar o status estrutural ou técnico do projeto.
 
 ## 8. Convenções de Idioma

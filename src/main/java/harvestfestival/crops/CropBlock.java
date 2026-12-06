@@ -134,6 +134,13 @@ public final class CropBlock extends BaseEntityBlock {
 
     @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
             ItemStack tool, boolean willHarvest, FluidState fluid) {
+        if (level instanceof ServerLevel server)
+            return harvestfestival.tools.SickleArea.creativeBreak(server, pos, player, tool,
+                    () -> removeByPlayer(state, level, pos, player, tool, willHarvest, fluid));
+        return removeByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+    }
+    private boolean removeByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+            ItemStack tool, boolean willHarvest, FluidState fluid) {
         // Legacy single-harvest crops keep their existing vanilla drop path.
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof CropBlockEntity crop) {
             if (!CropPair.permitted(server, pos, player, tool)) return false;

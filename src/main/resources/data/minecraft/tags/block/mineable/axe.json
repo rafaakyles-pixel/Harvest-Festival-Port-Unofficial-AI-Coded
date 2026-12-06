@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": ["harvestfestival:shipping_box"]
+  "values": [
+    "harvestfestival:shipping_box",
+    "#harvestfestival:dead_crop_wood"
+  ]
 }

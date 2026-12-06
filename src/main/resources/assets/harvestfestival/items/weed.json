@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "harvestfestival:item/weed",
+    "tints": [{"type": "minecraft:constant", "value": 4764952}]
+  }
+}

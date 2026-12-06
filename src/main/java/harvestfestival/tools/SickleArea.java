@@ -13,6 +13,7 @@ import net.neoforged.neoforge.common.CommonHooks;
 
 /** Sickle callbacks are intentionally separate from the hoe/watering change-then-pay path. */
 public final class SickleArea {
+    private static final ThreadLocal<Boolean> CREATIVE_CUT = ThreadLocal.withInitial(() -> false);
     private SickleArea() {}
     public interface Candidate {
         boolean canHarvest();
@@ -43,7 +44,7 @@ public final class SickleArea {
 
     public static int perform(BlockPos anchor, Direction facing, ItemStack stack, boolean creative,
             Target target, BooleanSupplier task) {
-        if (creative || !SickleItem.canUse(stack) || !target.isCrop(anchor)) return 0;
+        if (!SickleItem.canUse(stack) || !target.isCrop(anchor)) return 0;
         var positions = positions(anchor,facing,ToolTier.charged(SickleState.get(stack).charge()));
         int count = 0;
         for (var pos : positions) {
@@ -52,16 +53,29 @@ public final class SickleArea {
             boolean center = pos.equals(anchor);
             var candidate = target.prepare(pos,center);
             if (candidate == null) continue;
-            if (!task.getAsBoolean()) break;
+            if (!creative && !task.getAsBoolean()) break;
             count++;
             // Paying the last durability point still permits this candidate's callbacks.
             // The outer game mode owns the center removal and its eventual drop pass.
-            if (!center && candidate.canHarvest() && candidate.remove()) {
+            if (!center && (creative || candidate.canHarvest()) && candidate.remove()) {
                 candidate.destroyed();
-                candidate.harvest();
+                if (!creative) candidate.harvest();
             }
         }
         return count;
+    }
+
+    /** Called by HF blocks after engine authorization; nested neighbors and upper-half delegation cannot start another area. */
+    public static boolean creativeBreak(ServerLevel level, BlockPos pos, net.minecraft.world.entity.player.Player owner,
+            ItemStack tool, BooleanSupplier remove) {
+        if (!(owner instanceof ServerPlayer player) || !player.isCreative() || CREATIVE_CUT.get()
+                || !SickleItem.canUse(tool) || !harvestfestival.crops.CropPair.permitted(level, pos, player, tool))
+            return remove.getAsBoolean();
+        CREATIVE_CUT.set(true);
+        try {
+            perform(pos, Direction.fromYRot(player.getYRot()), tool, true, world(level, player, tool), () -> false);
+            return remove.getAsBoolean();
+        } finally { CREATIVE_CUT.remove(); }
     }
 
     static Target world(ServerLevel level, ServerPlayer player, ItemStack stack) {
@@ -91,7 +105,7 @@ public final class SickleArea {
                     @Override public boolean remove() {
                         if (!unchanged()) return false;
                         tool = stack.copy();
-                        return state.onDestroyedByPlayer(level,pos,player,tool,true,level.getFluidState(pos));
+                        return state.onDestroyedByPlayer(level,pos,player,tool,!player.isCreative(),level.getFluidState(pos));
                     }
                     @Override public void destroyed() { state.getBlock().destroy(level,pos,state); }
                     @Override public void harvest() {

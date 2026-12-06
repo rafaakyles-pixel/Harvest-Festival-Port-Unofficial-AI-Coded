@@ -1,0 +1,24 @@
+{
+  "id": "harvestfestival:jamie",
+  "age": "elder",
+  "height": 1.0,
+  "offset": 0.0,
+  "slim": false,
+  "texture": "harvestfestival:textures/entity/jamie.png",
+  "dialogues": [
+    { "key": "harvestfestival.npc.jamie.greeting1", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting2", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting3", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting4", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting5", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting6", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting7", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting8", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting9", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting10", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting11", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.greeting12", "type": "greeting" },
+    { "key": "harvestfestival.npc.jamie.festival", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.jamie.gift", "type": "gift", "requires_system": "gifts" }
+  ]
+}

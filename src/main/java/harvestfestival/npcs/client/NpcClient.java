@@ -4,6 +4,10 @@ import harvestfestival.HarvestFestival;
 import harvestfestival.npcs.NpcContent;
 import harvestfestival.npcs.OpenNpcChatPayload;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.player.PlayerModel;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,6 +23,16 @@ public final class NpcClient {
     public static void clientSetup(FMLClientSetupEvent event) {
         OpenNpcChatPayload.setClientHandler(payload ->
                 Minecraft.getInstance().setScreenAndShow(new NpcChatScreen(payload)));
+    }
+
+    @SubscribeEvent
+    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(HfNpcRenderer.BABY_LAYER, () ->
+                LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64)
+                        .apply(HumanoidModel.BABY_TRANSFORMER));
+        event.registerLayerDefinition(HfNpcRenderer.BABY_SLIM_LAYER, () ->
+                LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, true), 64, 64)
+                        .apply(HumanoidModel.BABY_TRANSFORMER));
     }
 
     @SubscribeEvent

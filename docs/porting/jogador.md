@@ -41,13 +41,13 @@ NPCs já têm aniversários no original: `HFNPCs.register` recebe dia/estação 
 
 ### Formato persistido e API
 
-`BirthdayDate(Season, int)` reutiliza `Season` e a validação de `CalendarDate.of`, com dias de 1 a `CalendarDate.DAYS_PER_SEASON` (30). O codec valida estação/dia; a comparação anual ignora o ano de `CalendarDate`.
+`BirthdayDate(Season, int)` reutiliza `Season` (`StringRepresentable` com `Season.CODEC`) e a validação de `CalendarDate.of`, com dias de 1 a `CalendarDate.DAYS_PER_SEASON` (30). O codec valida estação/dia; a comparação anual ignora o ano de `CalendarDate`. Na rede (`BirthdayDate.STREAM_CODEC`), usa `StreamCodec.composite` (`ByteBufCodecs.idMapper` + `VAR_INT`) em vez de `ByteBufCodecs.fromCodec`, sem alterar o formato NBT persistido em disco.
 
 Attachment `harvestfestival:birthday`, dentro dos attachments do jogador: composto com campo opcional `date`, cujo valor contém `season` (spring/summer/autumn/winter) e `day` inteiro. Ausência é representada por attachment inexistente ou composto sem `date`; não há data sentinela nem ano artificial persistido. `clear` grava `Optional.empty()` pelo `setData`, permitindo sincronizar a limpeza. `copyOnDeath()` conserva o estado no renascimento.
 
 `PlayerBirthday.get(Player)` lê também o espelho cliente. `set(ServerPlayer, BirthdayDate)` e `clear(ServerPlayer)` alteram o dado no servidor. **A futura escolha pelo jogador deverá chamar essa mesma API, após validar sua própria autorização, e usar o mesmo attachment/formato; não deve criar outro armazenamento nem depender do comando administrativo.** Nenhum mecanismo de escolha foi incluído agora.
 
-Os comandos seguem o estilo do ouro: `/hf birthday [player] get`, `set <season> <day>` e `clear`; alvo omitido usa o executor jogador, console informa jogador conectado, nomes e seletores de jogador único são aceitos. Todos os comandos desta fatia exigem `LEVEL_GAMEMASTERS`. Dias inválidos são recusados, sem clamp; estações no comando aceitam maiúsculas/minúsculas.
+Os comandos seguem o estilo do ouro: `/hf birthday [player] get`, `set <season> <day>` e `clear`; alvo omitido usa o executor jogador, console informa jogador conectado, nomes e seletores de jogador único são aceitos. Todos os comandos desta fatia exigem `LEVEL_GAMEMASTERS`. Dias inválidos são recusados, sem clamp; estações reutilizam `CalendarCommands.seasonArgument`/`getSeason` e aceitam maiúsculas/minúsculas.
 
 ### Regras de NPC por datapack
 
@@ -68,3 +68,32 @@ Na 21-E houve inspeção real: cliente HFTester1 recebeu dados privados do remot
 Ouro: 3 testes iniciais. Aniversários: 11 novos, suíte total 37; correção booleano/texto: 1 novo, suíte total 38. Single player aceito com limites históricos; dedicado conforme fatia 8, sem encerrar espelho cliente. A mensagem test usa Boolean.toString; retorno Brigadier continua 1/0. Escolha pelo jogador e efeitos adiados.
 
 Comandos de ouro: /hf gold [player] get|set|add; set/add recebem valor. PlayerGold.addTo é a soma reutilizada por remessas.
+
+---
+
+## Relacionamento com NPCs — Fatias 27 e 28
+
+### Evidência consultada no original
+
+Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/`:
+- `api/player/RelationshipType.java`: `RelationshipType.NPC` define máximo de `50000` RP.
+- `api/npc/RelationStatus.java`: `MET` permanente (`isPermenant = true`), `TALKED`/`GIFTED` diários (`isPermenant = false`, `isSeasonal = false`), `CHRISTMAS_GIFT`/`BIRTHDAY_GIFT` sazonais (`isSeasonal = true`), `MARRIED` permanente.
+- `player/relationships/RelationshipData.java` e `RelationshipDataServer.java`: mapa por NPC com padrão `0`, clamp `[0, 50000]`; `talkTo` concede `+100` RP e marca `TALKED` apenas uma vez por dia, além de marcar `MET`; `gift` ignora se já possui `GIFTED`, não marca `GIFTED` quando `amount == 0`, e marca `GIFTED` ao somar os RP; `newDay` remove status não permanentes (e remove sazonais apenas na troca de estação).
+- `npcs/gui/ContainerNPCGift.java`: no aniversário do NPC (sem `BIRTHDAY_GIFT`), marca `BIRTHDAY_GIFT` e multiplica os RP por `10`.
+- `knowledge/gui/stats/relations/button/ButtonRelationsNPC.java`: `hearts = (int) (((double) relationship / 50000) * 10)`, equivalente a `5000` RP por coração (0..10).
+- `player/command/HFCommandRelationship.java`: `/hf relationship [player] <npc|all|clear> ...`, leitura e soma de RP.
+
+### Formato persistido e API
+
+- `RelationStatus` (`harvestfestival.player`): enum `StringRepresentable` com `MET` (permanente), `TALKED` (diário), `GIFTED` (diário) e `BIRTHDAY_GIFT` (sazonal) (`CODEC` + `STREAM_CODEC`; novos valores adicionados ao fim para preservar ordinais de rede e compatibilidade de saves antigos com `met`/`talked`).
+- `RelationshipData` (`harvestfestival.player`): record imutável `(Map<Identifier, Integer> points, Map<Identifier, Set<RelationStatus>> statuses)` com constantes `MIN_POINTS = 0`, `MAX_POINTS = 50_000`, `MAX_HEARTS = 10`, `POINTS_PER_HEART = 5_000`, `DAILY_TALK_BONUS = 100`, `BIRTHDAY_GIFT_MULTIPLIER = 10`. `giveGift(npcId, qualityPoints, npcBirthday)` ignora se já `GIFTED`, aplica `×10` e marca `BIRTHDAY_GIFT` na 1ª vez da estação no aniversário, e soma com clamp `[0, 50_000]` + marca `GIFTED` quando `delta != 0` (sem marcar `MET`). O construtor normaliza valores para `[0, 50_000]` omitindo entradas zeradas e conjuntos vazios.
+- Attachment `harvestfestival:relationships` em `PlayerRelationships`: `AttachmentType.builder(() -> RelationshipData.EMPTY).serialize(RelationshipData.MAP_CODEC).copyOnDeath().sync(new OwnerAttachmentSync<>(RelationshipData.STREAM_CODEC))`; também reenviado ao titular em `OwnerAttachmentSync.refresh` (login, respawn e troca de dimensão).
+- API pública: `PlayerRelationships.get/getPoints/getHearts/hasStatus` (leitura no servidor e espelho cliente do titular); `setPoints/addPoints/clearPoints/clearAllPoints/talkTo/giveGift` restritas a `ServerPlayer`; `PlayerRelationships.newDay(NewDayEvent)` executa `resetDaily` nos jogadores conectados (limpando `TALKED`/`GIFTED` na virada de dia e `BIRTHDAY_GIFT` na troca de estação).
+- **Limitação herdada / decisão de arquitetura:** assim como `PlayerShipping`, `PlayerRelationships.newDay` percorre `event.getServer().getPlayerList().getPlayers()` (jogadores conectados na virada). Jogadores offline na virada mantêm `TALKED` caso tenham saído no mesmo dia antes de uma virada offline.
+- Comandos administrativos em `RelationshipCommands` (`/hf relationship [player] get <npc|all> | set <npc|all> <value> | add <npc|all> <delta> | clear [<npc>]`), com `LEVEL_GAMEMASTERS`, validação contra `NpcRegistry.INSTANCE`, sugestões de IDs e mensagens traduzíveis em `en_us.json` e `pt_br.json`.
+
+### APIs conferidas e validação (Fatias 27 e 28)
+
+- Conferidas nas fontes locais `minecraft-patched-26.2.0.93-sources.jar`: `Codec.unboundedMap`, `ByteBufCodecs.map`, `ByteBufCodecs.collection`, `StreamCodec.composite` (até 12 campos), `Identifier.CODEC`/`Identifier.STREAM_CODEC`.
+- **Testes novos (Fatia 27):** 7 em `PlayerRelationshipsTest` (estado padrão/NBT vazio, round-trip `CODEC` + NBT comprimido, isolamento entre titulares, `copyOnDeath` via `AttachmentInternals`, `STREAM_CODEC`, clamp `[0, 50_000]` + cálculo de corações nos limiares exatos, `talkTo` único/dia + reset diário no `NewDayEvent` + `clear`/`clearAll`) e 1 em `OwnerAttachmentSyncTest` (omissão no pacote inicial sem filtro e envio completo na atualização ao titular).
+- **Testes novos (Fatia 28):** 3 em `RelationshipGiftTest` (round-trip `CODEC`/NBT e `STREAM_CODEC` com `GIFTED`/`BIRTHDAY_GIFT` + leitura de save legado só com `met`/`talked`; `giveGiftOn` único/dia e `qualityPoints == 0` sem `GIFTED`; multiplicador `×10` 1×/estação, clamp em 0 para negativo e reset diário de `GIFTED` vs sazonal de `BIRTHDAY_GIFT`).

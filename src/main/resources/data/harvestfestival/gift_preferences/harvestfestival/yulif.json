@@ -1,0 +1,56 @@
+{
+    "categories":  {
+                       "building":  "good",
+                       "flower":  "decent",
+                       "mineral":  "decent",
+                       "monster":  "dislike",
+                       "vegetable":  "bad",
+                       "plant":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "#c:crops/melon_slices",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:melon",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:quartz",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:gems/quartz",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/corn",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/pineapple",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/green_pepper",
+                      "quality":  "decent"
+                  },
+                  {
+                      "item":  "#c:crops/carrot",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:crops/potato",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:wheat",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:crops/wheat",
+                      "quality":  "terrible"
+                  }
+              ]
+}

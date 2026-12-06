@@ -1,0 +1,21 @@
+{
+    "values":  [
+                   "#minecraft:saplings",
+                   "minecraft:short_grass",
+                   "minecraft:tall_grass",
+                   "minecraft:fern",
+                   "minecraft:large_fern",
+                   "minecraft:sugar_cane",
+                   "minecraft:cactus",
+                   "minecraft:brown_mushroom_block",
+                   "minecraft:red_mushroom_block",
+                   "minecraft:vine",
+                   "minecraft:lily_pad",
+                   "minecraft:wheat",
+                   {
+                       "id":  "#c:crops/wheat",
+                       "required":  false
+                   },
+                   "#c:crops/grass"
+               ]
+}

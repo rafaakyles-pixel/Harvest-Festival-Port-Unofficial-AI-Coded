@@ -1,6 +1,5 @@
 package harvestfestival.tools;
 
-import harvestfestival.crops.CropContent;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -99,7 +98,7 @@ public final class SickleItem extends Item {
         return true;
     }
     @Override public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity owner) {
-        if (level instanceof ServerLevel server && owner instanceof net.minecraft.server.level.ServerPlayer player && state.is(CropContent.CROPS)) {
+        if (level instanceof ServerLevel server && owner instanceof net.minecraft.server.level.ServerPlayer player && SickleArea.isTarget(state)) {
             SickleArea.perform(pos,Direction.fromYRot(player.getYRot()),stack,player.isCreative(),SickleArea.world(server,player,stack),
                     () -> performTask(stack, player.isCreative(), SickleRules.INSTANCE.rule(),
                     damage -> EnchantmentHelper.processDurabilityChange(server, stack, damage),

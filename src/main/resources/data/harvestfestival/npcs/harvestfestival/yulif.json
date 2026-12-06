@@ -3,6 +3,7 @@
   "age": "adult",
   "height": 1.0,
   "offset": 0.0,
+  "eye_height": 1.61,
   "slim": false,
   "texture": "harvestfestival:textures/entity/yulif.png",
   "dialogues": [
@@ -20,11 +21,27 @@
     { "key": "harvestfestival.npc.yulif.greeting12", "type": "greeting" },
     { "key": "harvestfestival.npc.yulif.greeting13", "type": "greeting" },
     { "key": "harvestfestival.npc.yulif.festival", "type": "festival", "requires_system": "festivals" },
-    { "key": "harvestfestival.npc.yulif.gift", "type": "gift", "requires_system": "gifts" },
+    { "key": "harvestfestival.npc.yulif.gift.awesome", "type": "gift" },
+    { "key": "harvestfestival.npc.yulif.gift.good", "type": "gift" },
+    { "key": "harvestfestival.npc.yulif.gift.decent", "type": "gift" },
+    { "key": "harvestfestival.npc.yulif.gift.dislike", "type": "gift" },
+    { "key": "harvestfestival.npc.yulif.gift.bad", "type": "gift" },
+    { "key": "harvestfestival.npc.yulif.gift.terrible", "type": "gift" },
     { "key": "harvestfestival.npc.yulif.marriage", "type": "marriage", "requires_system": "marriage" },
     { "key": "harvestfestival.npc.yulif.shop", "type": "shop", "requires_system": "shops" },
     { "key": "harvestfestival.npc.builder", "type": "building", "requires_system": "buildings" },
     { "key": "harvestfestival.quest.tutorial.cow.reminder.barn", "type": "quest", "requires_system": "quests" },
     { "key": "harvestfestival.quest.tutorial.upgrading.reminder.blacksmith.yulif", "type": "quest", "requires_system": "quests" }
-  ]
+  ],
+  "schedule": {
+    "default_location": "carpenter.downstairs",
+    "default_distance": 3.0,
+    "entries": [
+      { "season": "spring", "weekday": "sunday", "time": 0, "location": "carpenter.downstairs", "distance": 3.0 },
+      { "season": "spring", "weekday": "sunday", "time": 8000, "location": "carpenter.entrance", "distance": 24.0 },
+      { "season": "spring", "weekday": "sunday", "time": 9000, "location": "carpenter.door", "distance": 1.0, "updates_before_teleport": 3 },
+      { "season": "spring", "weekday": "sunday", "time": 17000, "location": "carpenter.downstairs", "distance": 3.0 },
+      { "season": "spring", "weekday": "sunday", "time": 21000, "location": "carpenter.entrance", "distance": 24.0 }
+    ]
+  }
 }

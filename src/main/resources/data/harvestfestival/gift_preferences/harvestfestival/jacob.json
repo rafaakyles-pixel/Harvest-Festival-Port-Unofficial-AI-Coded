@@ -1,0 +1,26 @@
+{
+    "categories":  {
+                       "fish":  "good",
+                       "flower":  "decent",
+                       "knowledge":  "dislike",
+                       "mineral":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:prismarine_crystals",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:gems/prismarine",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:prismarine_shard",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/eggplant",
+                      "quality":  "bad"
+                  }
+              ]
+}

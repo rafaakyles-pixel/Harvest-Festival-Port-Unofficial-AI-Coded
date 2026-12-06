@@ -1,0 +1,50 @@
+{
+    "values":  [
+                   "minecraft:stick",
+                   {
+                       "id":  "#c:rods/wooden",
+                       "required":  false
+                   },
+                   "minecraft:bowl",
+                   "minecraft:saddle",
+                   "minecraft:snowball",
+                   "minecraft:glass_bottle",
+                   "minecraft:sugar",
+                   "minecraft:poisonous_potato",
+                   "minecraft:carrot_on_a_stick",
+                   "minecraft:firework_rocket",
+                   "minecraft:firework_star",
+                   "minecraft:lead",
+                   "minecraft:name_tag",
+                   "minecraft:grass_block",
+                   "minecraft:dirt",
+                   "minecraft:coarse_dirt",
+                   "minecraft:rooted_dirt",
+                   "minecraft:sand",
+                   "minecraft:red_sand",
+                   {
+                       "id":  "#c:sands",
+                       "required":  false
+                   },
+                   "minecraft:gravel",
+                   {
+                       "id":  "#c:gravels",
+                       "required":  false
+                   },
+                   "minecraft:dead_bush",
+                   "minecraft:torch",
+                   "minecraft:netherrack",
+                   {
+                       "id":  "#c:netherracks",
+                       "required":  false
+                   },
+                   "minecraft:mycelium",
+                   "minecraft:end_stone",
+                   {
+                       "id":  "#c:end_stones",
+                       "required":  false
+                   },
+                   "minecraft:slime_block",
+                   "#harvestfestival:field_resources"
+               ]
+}

@@ -42,6 +42,7 @@ final class OwnerAttachmentSync<T> implements AttachmentSyncHandler<T> {
         if (event.getEntity() instanceof ServerPlayer player) {
             player.syncData(PlayerGold.GOLD);
             player.syncData(PlayerBirthday.BIRTHDAY);
+            player.syncData(PlayerRelationships.RELATIONSHIPS);
         }
     }
 

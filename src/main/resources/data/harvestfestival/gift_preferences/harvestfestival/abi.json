@@ -1,0 +1,72 @@
+{
+    "categories":  {
+                       "mushroom":  "dislike",
+                       "vegetable":  "dislike"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:sugar",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:cookie",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:saddle",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/apple",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/grape",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/potato",
+                      "quality":  "decent"
+                  },
+                  {
+                      "item":  "#c:crops/carrot",
+                      "quality":  "decent"
+                  },
+                  {
+                      "item":  "#c:crops/cabbage",
+                      "quality":  "decent"
+                  },
+                  {
+                      "item":  "#c:crops/sweet_potato",
+                      "quality":  "decent"
+                  },
+                  {
+                      "item":  "minecraft:rabbit_foot",
+                      "quality":  "dislike"
+                  },
+                  {
+                      "item":  "minecraft:leather",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "#c:leathers",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "minecraft:rabbit_hide",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "minecraft:rotten_flesh",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:bone",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:bones",
+                      "quality":  "terrible"
+                  }
+              ]
+}

@@ -1,0 +1,47 @@
+{
+    "categories":  {
+                       "meat":  "good",
+                       "flower":  "decent",
+                       "mushroom":  "dislike",
+                       "magic":  "bad",
+                       "knowledge":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:tnt",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:gunpowder",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:gunpowders",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:tnt_minecart",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:potion",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:lingering_potion",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:splash_potion",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:experience_bottle",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:enchanted_book",
+                      "quality":  "terrible"
+                  }
+              ]
+}

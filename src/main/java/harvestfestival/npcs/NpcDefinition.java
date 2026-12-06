@@ -14,18 +14,34 @@ public record NpcDefinition(
         Age age,
         float height,
         float offset,
+        Optional<Float> eyeHeight,
         boolean slim,
         Identifier texture,
-        List<DialogueEntry> dialogues
+        List<DialogueEntry> dialogues,
+        Optional<NpcSchedule> schedule
 ) {
+    public NpcDefinition(
+            Identifier id,
+            Age age,
+            float height,
+            float offset,
+            Optional<Float> eyeHeight,
+            boolean slim,
+            Identifier texture,
+            List<DialogueEntry> dialogues) {
+        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, Optional.empty());
+    }
+
     public static final Codec<NpcDefinition> CODEC = RecordCodecBuilder.create(i -> i.group(
             Identifier.CODEC.fieldOf("id").forGetter(NpcDefinition::id),
             Age.CODEC.optionalFieldOf("age", Age.ADULT).forGetter(NpcDefinition::age),
             Codec.FLOAT.optionalFieldOf("height", 1.0F).forGetter(NpcDefinition::height),
             Codec.FLOAT.optionalFieldOf("offset", 0.0F).forGetter(NpcDefinition::offset),
+            Codec.floatRange(0.1F, 10.0F).optionalFieldOf("eye_height").forGetter(NpcDefinition::eyeHeight),
             Codec.BOOL.optionalFieldOf("slim", false).forGetter(NpcDefinition::slim),
             Identifier.CODEC.fieldOf("texture").forGetter(NpcDefinition::texture),
-            DialogueEntry.CODEC.listOf().optionalFieldOf("dialogues", List.of()).forGetter(NpcDefinition::dialogues)
+            DialogueEntry.CODEC.listOf().optionalFieldOf("dialogues", List.of()).forGetter(NpcDefinition::dialogues),
+            NpcSchedule.CODEC.optionalFieldOf("schedule").forGetter(NpcDefinition::schedule)
     ).apply(i, NpcDefinition::new));
 
     public String nameKey() {

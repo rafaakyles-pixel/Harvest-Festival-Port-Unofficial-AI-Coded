@@ -4,9 +4,12 @@ import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.Season;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.attachment.AttachmentHolder;
 import net.neoforged.neoforge.attachment.AttachmentSyncHandler;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -21,6 +24,17 @@ class OwnerAttachmentSyncTest {
     @Test void birthdayNeverEntersUnfilteredInitialPacketAndClearIsEncoded() throws Exception {
         verify(PlayerBirthday.BIRTHDAY.get(), List.of(
                 Optional.of(new BirthdayDate(Season.WINTER, 20)), Optional.empty()));
+    }
+
+    @Test void relationshipsNeverEntersUnfilteredInitialPacketButUpdatesRemainComplete() throws Exception {
+        Identifier npc = Identifier.parse("harvestfestival:tiberius");
+        verify(PlayerRelationships.RELATIONSHIPS.get(), List.of(
+                RelationshipData.EMPTY,
+                new RelationshipData(
+                        Map.of(npc, 12_500),
+                        Map.of(npc, Set.of(RelationStatus.MET, RelationStatus.TALKED))
+                )
+        ));
     }
 
     private static <T> void verify(AttachmentType<T> type, List<T> values) throws Exception {

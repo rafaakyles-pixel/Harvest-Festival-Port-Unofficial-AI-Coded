@@ -1,0 +1,42 @@
+{
+    "categories":  {
+                       "mineral":  "good",
+                       "monster":  "decent",
+                       "magic":  "dislike",
+                       "fish":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:ender_pearl",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:ender_pearls",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:ender_eye",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:chorus_fruit",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:dragon_breath",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:dragon_egg",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:cooked_cod",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:cooked_salmon",
+                      "quality":  "terrible"
+                  }
+              ]
+}

@@ -1,0 +1,55 @@
+{
+    "categories":  {
+                       "magic":  "good",
+                       "knowledge":  "good",
+                       "monster":  "good",
+                       "flower":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "#harvestfestival:gifts/potions",
+                      "quality":  "awesome",
+                      "requires_effect":  "minecraft:regeneration"
+                  },
+                  {
+                      "item":  "#harvestfestival:gifts/potions",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:clock",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:redstone",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:dusts/redstone",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:gold_ingot",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:ingots/gold",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:rabbit_foot",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/spinach",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "#c:crops/cabbage",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "minecraft:pink_dye",
+                      "quality":  "terrible"
+                  }
+              ]
+}

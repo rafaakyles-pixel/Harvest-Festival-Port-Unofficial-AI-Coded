@@ -1,0 +1,30 @@
+{
+    "categories":  {
+                       "wool":  "good",
+                       "flower":  "decent",
+                       "egg":  "dislike",
+                       "milk":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "#c:crops/potato",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:baked_potato",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:crops/tomato",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/pumpkins",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:pumpkin_pie",
+                      "quality":  "terrible"
+                  }
+              ]
+}

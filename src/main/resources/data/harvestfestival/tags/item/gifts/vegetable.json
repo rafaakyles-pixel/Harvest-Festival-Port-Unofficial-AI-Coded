@@ -1,0 +1,20 @@
+{
+    "values":  [
+                   "#c:crops/beetroot",
+                   "#c:crops/cabbage",
+                   "#c:crops/carrot",
+                   "#c:crops/corn",
+                   "#c:crops/eggplant",
+                   "#c:crops/green_pepper",
+                   "#c:crops/onion",
+                   "#c:crops/potato",
+                   "#c:crops/pumpkins",
+                   "#c:crops/spinach",
+                   "#c:crops/sweet_potato",
+                   "#c:crops/turnip",
+                   "#c:crops/tutorial_turnip",
+                   "minecraft:carved_pumpkin",
+                   "minecraft:jack_o_lantern",
+                   "minecraft:golden_carrot"
+               ]
+}

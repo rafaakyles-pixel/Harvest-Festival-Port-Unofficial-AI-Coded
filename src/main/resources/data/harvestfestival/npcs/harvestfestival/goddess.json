@@ -3,6 +3,7 @@
   "age": "adult",
   "height": 1.2,
   "offset": 0.6,
+  "eye_height": 1.90,
   "slim": false,
   "texture": "harvestfestival:textures/entity/goddess.png",
   "dialogues": [
@@ -36,7 +37,14 @@
     { "key": "harvestfestival.npc.goddess.weather.blizzard2", "type": "weather_tomorrow", "weather": "blizzard" },
     { "key": "harvestfestival.npc.goddess.weather.blizzard3", "type": "weather_tomorrow", "weather": "blizzard" },
     { "key": "harvestfestival.npc.goddess.festival", "type": "festival", "requires_system": "festivals" },
-    { "key": "harvestfestival.npc.goddess.gift", "type": "gift", "requires_system": "gifts" },
+    { "key": "harvestfestival.npc.goddess.gift.awesome", "type": "gift" },
+    { "key": "harvestfestival.npc.goddess.gift.good", "type": "gift" },
+    { "key": "harvestfestival.npc.goddess.gift.decent", "type": "gift" },
+    { "key": "harvestfestival.npc.goddess.gift.dislike", "type": "gift" },
+    { "key": "harvestfestival.npc.goddess.gift.bad", "type": "gift" },
+    { "key": "harvestfestival.npc.goddess.gift.terrible", "type": "gift" },
+    { "key": "harvestfestival.npc.goddess.gift.no", "type": "gift" },
+    { "key": "harvestfestival.npc.goddess.gift.reject", "type": "gift" },
     { "key": "harvestfestival.npc.goddess.marriage", "type": "marriage", "requires_system": "marriage" },
     { "key": "harvestfestival.quest.tutorial.chicken.reminder.poultry", "type": "quest", "requires_system": "quests" },
     { "key": "harvestfestival.quest.tutorial.upgrading.reminder.blacksmith.goddess", "type": "quest", "requires_system": "quests" }

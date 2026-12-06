@@ -16,6 +16,15 @@ public final class WorldCalendar {
         return server.clockManager().getTotalTicks(clock(server));
     }
 
+    /** Returns the Harvest Festival time of day (0..23999), where 0 = 00:00 and 6000 = 06:00. */
+    public static long timeOfDay(long worldTicks) {
+        return Math.floorMod(worldTicks + 6000L, CalendarDate.TICKS_PER_DAY);
+    }
+
+    public static long timeOfDay(MinecraftServer server) {
+        return timeOfDay(ticks(server));
+    }
+
     public static CalendarDate get(MinecraftServer server) {
         return CalendarDate.fromTicks(ticks(server));
     }

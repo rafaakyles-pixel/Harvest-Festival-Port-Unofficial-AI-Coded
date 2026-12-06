@@ -1,0 +1,53 @@
+{
+  "id": "harvestfestival:fenn",
+  "age": "child",
+  "height": 1.0,
+  "offset": 0.0,
+  "eye_height": 0.84,
+  "slim": false,
+  "texture": "harvestfestival:textures/entity/fenn.png",
+  "dialogues": [
+    { "key": "harvestfestival.npc.fenn.greeting1", "type": "greeting" },
+    { "key": "harvestfestival.npc.fenn.greeting2", "type": "greeting" },
+    { "key": "harvestfestival.npc.fenn.greeting3", "type": "greeting" },
+    { "key": "harvestfestival.npc.fenn.festival.chicken1", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.chicken2", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.cooking1", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.cooking2", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.cow1", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.cow2", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.harvest1", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.harvest2", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.new.years.eve1", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.new.years.eve2", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.new.years1", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.new.years2", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.sheep1", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.sheep2", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.starry.night1", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.festival.starry.night2", "type": "festival", "requires_system": "festivals" },
+    { "key": "harvestfestival.npc.fenn.gift.awesome", "type": "gift" },
+    { "key": "harvestfestival.npc.fenn.gift.good", "type": "gift" },
+    { "key": "harvestfestival.npc.fenn.gift.decent", "type": "gift" },
+    { "key": "harvestfestival.npc.fenn.gift.dislike", "type": "gift" },
+    { "key": "harvestfestival.npc.fenn.gift.bad", "type": "gift" },
+    { "key": "harvestfestival.npc.fenn.gift.terrible", "type": "gift" }
+  ],
+  "schedule": {
+    "default_location": "fenn",
+    "entries": [
+      { "season": "spring", "weekday": "sunday", "time": 0, "location": "fenn" },
+      { "season": "spring", "weekday": "sunday", "time": 8000, "location": "church.pew.right.back", "distance": 3.0 },
+      { "season": "spring", "weekday": "sunday", "time": 10000, "location": "poultry.door", "distance": 10.0 },
+      { "season": "spring", "weekday": "sunday", "time": 12000, "location": "barn.door", "distance": 20.0 },
+      { "season": "spring", "weekday": "sunday", "time": 16000, "location": "townhall.wing.left", "distance": 10.0 },
+      { "season": "spring", "weekday": "sunday", "time": 18000, "location": "fenn" },
+      { "season": "spring", "weekday": "monday", "time": 0, "location": "fenn" },
+      { "season": "spring", "weekday": "monday", "time": 8000, "location": "barn.door", "distance": 20.0 },
+      { "season": "spring", "weekday": "monday", "time": 10000, "location": "poultry.door", "distance": 10.0 },
+      { "season": "spring", "weekday": "monday", "time": 14000, "location": "pond.left", "distance": 20.0 },
+      { "season": "spring", "weekday": "monday", "time": 16000, "location": "park.spruce" },
+      { "season": "spring", "weekday": "monday", "time": 18000, "location": "fenn" }
+    ]
+  }
+}

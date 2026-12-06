@@ -34,20 +34,20 @@ public final class NpcCommands {
 
     private static int summon(CommandSourceStack source, Identifier npcId) {
         if (NpcRegistry.INSTANCE.get(npcId).isEmpty()) {
-            source.sendFailure(Component.literal("Unknown NPC: " + npcId));
+            source.sendFailure(Component.translatable("commands.harvestfestival.npc.unknown", npcId.toString()));
             return 0;
         }
         var level = source.getLevel();
         var pos = source.getPosition();
         HfNpcEntity entity = NpcContent.NPC.get().create(level, EntitySpawnReason.COMMAND);
         if (entity == null) {
-            source.sendFailure(Component.literal("Failed to create NPC entity."));
+            source.sendFailure(Component.translatable("commands.harvestfestival.npc.create_failed"));
             return 0;
         }
-        entity.setPos(pos.x, pos.y, pos.z);
         entity.setNpcId(npcId.toString());
+        entity.setPos(pos.x, pos.y + entity.getNpcRenderOffset(), pos.z);
         level.addFreshEntity(entity);
-        source.sendSuccess(() -> Component.literal("Summoned NPC " + npcId), true);
+        source.sendSuccess(() -> Component.translatable("commands.harvestfestival.npc.summoned", npcId.toString()), true);
         return 1;
     }
 }

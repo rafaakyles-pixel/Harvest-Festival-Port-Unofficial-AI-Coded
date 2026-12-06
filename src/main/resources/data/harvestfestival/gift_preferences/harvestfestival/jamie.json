@@ -1,0 +1,43 @@
+{
+    "categories":  {
+                       "monster":  "good",
+                       "knowledge":  "good",
+                       "flower":  "decent",
+                       "mushroom":  "dislike",
+                       "magic":  "dislike"
+                   },
+    "items":  [
+                  {
+                      "item":  "#c:crops/pineapple",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/cabbage",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/banana",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/cucumber",
+                      "quality":  "dislike"
+                  },
+                  {
+                      "item":  "#c:crops/melon_slices",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "minecraft:stick",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:rods/wooden",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "harvestfestival:weed",
+                      "quality":  "terrible"
+                  }
+              ]
+}

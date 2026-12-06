@@ -1,0 +1,83 @@
+{
+    "values":  [
+                   "minecraft:stone",
+                   {
+                       "id":  "#c:stones",
+                       "required":  false
+                   },
+                   "minecraft:cobblestone",
+                   {
+                       "id":  "#c:cobblestones",
+                       "required":  false
+                   },
+                   "minecraft:mossy_cobblestone",
+                   "minecraft:obsidian",
+                   {
+                       "id":  "#c:obsidians",
+                       "required":  false
+                   },
+                   "minecraft:sandstone",
+                   "minecraft:chiseled_sandstone",
+                   "minecraft:cut_sandstone",
+                   "minecraft:smooth_sandstone",
+                   {
+                       "id":  "#c:sandstone/blocks",
+                       "required":  false
+                   },
+                   "minecraft:red_sandstone",
+                   "minecraft:bricks",
+                   "minecraft:nether_bricks",
+                   "minecraft:nether_brick_fence",
+                   "minecraft:nether_brick",
+                   "minecraft:brick",
+                   "minecraft:clay",
+                   "minecraft:clay_ball",
+                   "minecraft:bookshelf",
+                   "minecraft:crafting_table",
+                   "minecraft:ladder",
+                   "minecraft:lever",
+                   "minecraft:redstone_torch",
+                   "minecraft:stone_button",
+                   "minecraft:stone_pressure_plate",
+                   "minecraft:light_weighted_pressure_plate",
+                   "minecraft:heavy_weighted_pressure_plate",
+                   "minecraft:snow",
+                   "minecraft:snow_block",
+                   "minecraft:packed_ice",
+                   "minecraft:iron_bars",
+                   "minecraft:redstone_lamp",
+                   "minecraft:tripwire_hook",
+                   "minecraft:daylight_detector",
+                   "minecraft:hay_block",
+                   "minecraft:sea_lantern",
+                   "minecraft:prismarine",
+                   "minecraft:prismarine_bricks",
+                   "minecraft:dark_prismarine",
+                   "minecraft:purpur_block",
+                   "minecraft:purpur_pillar",
+                   "minecraft:purpur_slab",
+                   "minecraft:purpur_stairs",
+                   "minecraft:end_stone_bricks",
+                   "minecraft:glass",
+                   {
+                       "id":  "#c:glass_blocks",
+                       "required":  false
+                   },
+                   {
+                       "id":  "#c:glass_panes",
+                       "required":  false
+                   },
+                   "#minecraft:signs",
+                   "#minecraft:logs",
+                   "#minecraft:planks",
+                   "#minecraft:slabs",
+                   "#minecraft:stairs",
+                   "#minecraft:fences",
+                   "#minecraft:fence_gates",
+                   "#minecraft:wooden_buttons",
+                   "#minecraft:wooden_pressure_plates",
+                   "#minecraft:wooden_trapdoors",
+                   "#minecraft:stone_bricks",
+                   "#minecraft:terracotta"
+               ]
+}

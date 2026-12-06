@@ -1,0 +1,29 @@
+{
+    "categories":  {
+                       "flower":  "decent",
+                       "plant":  "decent",
+                       "mushroom":  "dislike",
+                       "cooking":  "dislike",
+                       "knowledge":  "dislike",
+                       "gem":  "dislike",
+                       "mineral":  "bad",
+                       "meat":  "bad",
+                       "fish":  "bad",
+                       "art":  "bad",
+                       "money":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "#c:crops/strawberry",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:crops/pineapple",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:rabbit_foot",
+                      "quality":  "bad"
+                  }
+              ]
+}

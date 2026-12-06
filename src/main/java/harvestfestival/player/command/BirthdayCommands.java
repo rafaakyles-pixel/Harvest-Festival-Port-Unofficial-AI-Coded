@@ -1,20 +1,16 @@
 package harvestfestival.player.command;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.Season;
+import harvestfestival.calendar.command.CalendarCommands;
 import harvestfestival.player.PlayerBirthday;
-import java.util.Arrays;
-import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -36,9 +32,7 @@ public final class BirthdayCommands {
             parent.then(Commands.literal(operation).executes(context -> execute(context, targeted, operation)));
         }
         parent.then(Commands.literal("set")
-                .then(Commands.argument("season", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                Arrays.stream(Season.values()).map(Season::serializedName), builder))
+                .then(CalendarCommands.seasonArgument()
                         .then(Commands.argument("day", IntegerArgumentType.integer(1, CalendarDate.DAYS_PER_SEASON))
                                 .executes(context -> execute(context, targeted, "set")))));
     }
@@ -47,13 +41,7 @@ public final class BirthdayCommands {
             throws CommandSyntaxException {
         var player = targeted ? EntityArgument.getPlayer(context, "player") : context.getSource().getPlayerOrException();
         if (operation.equals("set")) {
-            Season season;
-            try {
-                season = Season.valueOf(StringArgumentType.getString(context, "season").toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException ex) {
-                throw new SimpleCommandExceptionType(Component.translatable(
-                        "commands.harvestfestival.calendar.invalid_season")).create();
-            }
+            Season season = CalendarCommands.getSeason(context);
             PlayerBirthday.set(player, new BirthdayDate(season, IntegerArgumentType.getInteger(context, "day")));
         } else if (operation.equals("clear")) {
             PlayerBirthday.clear(player);

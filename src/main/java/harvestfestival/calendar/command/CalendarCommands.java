@@ -2,6 +2,9 @@ package harvestfestival.calendar.command;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import harvestfestival.calendar.CalendarDate;
@@ -24,44 +27,69 @@ public final class CalendarCommands {
     private CalendarCommands() {}
 
     public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("hf")
-                .then(Commands.literal("day")
+        event.getDispatcher().register(buildCommand());
+    }
+
+    static LiteralArgumentBuilder<CommandSourceStack> buildCommand() {
+        return Commands.literal("hf")
+                .then(Commands.literal("calendar")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(context -> report(context.getSource(), false))
-                        .then(Commands.argument("day", IntegerArgumentType.integer())
-                                .executes(context -> {
-                                    var source = context.getSource();
-                                    var current = WorldCalendar.get(source.getServer());
-                                    int day = Math.clamp(IntegerArgumentType.getInteger(context, "day"),
-                                            1, CalendarDate.DAYS_PER_SEASON);
-                                    return set(source, CalendarDate.of(day, current.season(), current.year()));
-                                })))
-                .then(Commands.literal("season")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("season", StringArgumentType.word())
-                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                        Arrays.stream(Season.values()).map(Season::serializedName), builder))
-                                .executes(context -> {
-                                    Season season;
-                                    try {
-                                        season = Season.valueOf(StringArgumentType.getString(context, "season")
-                                                .toUpperCase(Locale.ROOT));
-                                    } catch (IllegalArgumentException exception) {
-                                        throw INVALID_SEASON.create();
-                                    }
-                                    var source = context.getSource();
-                                    var current = WorldCalendar.get(source.getServer());
-                                    return set(source, CalendarDate.of(current.day(), season, current.year()));
-                                })))
-                .then(Commands.literal("year")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("year", IntegerArgumentType.integer())
-                                .executes(context -> {
-                                    var source = context.getSource();
-                                    var current = WorldCalendar.get(source.getServer());
-                                    int year = Math.max(1, IntegerArgumentType.getInteger(context, "year"));
-                                    return set(source, CalendarDate.of(current.day(), current.season(), year));
-                                })))
+                        .then(Commands.literal("day")
+                                .then(Commands.argument("day", IntegerArgumentType.integer())
+                                        .executes(context -> {
+                                            var source = context.getSource();
+                                            var current = WorldCalendar.get(source.getServer());
+                                            return set(source, resolveUpdatedDate(
+                                                    current,
+                                                    current.season(),
+                                                    IntegerArgumentType.getInteger(context, "day"),
+                                                    current.year()));
+                                        })))
+                        .then(Commands.literal("season")
+                                .then(seasonArgument()
+                                        .executes(context -> {
+                                            var source = context.getSource();
+                                            var current = WorldCalendar.get(source.getServer());
+                                            return set(source, resolveUpdatedDate(
+                                                    current,
+                                                    getSeason(context),
+                                                    current.day(),
+                                                    current.year()));
+                                        })))
+                        .then(Commands.literal("year")
+                                .then(Commands.argument("year", IntegerArgumentType.integer())
+                                        .executes(context -> {
+                                            var source = context.getSource();
+                                            var current = WorldCalendar.get(source.getServer());
+                                            return set(source, resolveUpdatedDate(
+                                                    current,
+                                                    current.season(),
+                                                    current.day(),
+                                                    IntegerArgumentType.getInteger(context, "year")));
+                                        })))
+                        .then(Commands.literal("set")
+                                .then(seasonArgument()
+                                        .then(Commands.argument("day", IntegerArgumentType.integer())
+                                                .executes(context -> {
+                                                    var source = context.getSource();
+                                                    var current = WorldCalendar.get(source.getServer());
+                                                    return set(source, resolveUpdatedDate(
+                                                            current,
+                                                            getSeason(context),
+                                                            IntegerArgumentType.getInteger(context, "day"),
+                                                            current.year()));
+                                                })
+                                                .then(Commands.argument("year", IntegerArgumentType.integer())
+                                                        .executes(context -> {
+                                                            var source = context.getSource();
+                                                            var current = WorldCalendar.get(source.getServer());
+                                                            return set(source, resolveUpdatedDate(
+                                                                    current,
+                                                                    getSeason(context),
+                                                                    IntegerArgumentType.getInteger(context, "day"),
+                                                                    IntegerArgumentType.getInteger(context, "year")));
+                                                        }))))))
                 .then(Commands.literal("newDay")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(context -> {
@@ -73,7 +101,31 @@ public final class CalendarCommands {
                             context.getSource().sendSuccess(
                                     () -> Component.translatable("commands.harvestfestival.calendar.next_day"), true);
                             return 1;
-                        })));
+                        }));
+    }
+
+    static CalendarDate resolveUpdatedDate(CalendarDate current, Season season, int rawDay, long rawYear) {
+        int day = Math.clamp(rawDay, 1, CalendarDate.DAYS_PER_SEASON);
+        long year = Math.max(1L, rawYear);
+        return CalendarDate.of(day, season, year);
+    }
+
+    public static RequiredArgumentBuilder<CommandSourceStack, String> seasonArgument() {
+        return Commands.argument("season", StringArgumentType.word())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                        Arrays.stream(Season.values()).map(Season::getSerializedName), builder));
+    }
+
+    public static Season getSeason(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return parseSeason(StringArgumentType.getString(context, "season"));
+    }
+
+    static Season parseSeason(String raw) throws CommandSyntaxException {
+        try {
+            return Season.valueOf(raw.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            throw INVALID_SEASON.create();
+        }
     }
 
     private static int set(CommandSourceStack source, CalendarDate date) throws CommandSyntaxException {

@@ -1,0 +1,55 @@
+{
+    "categories":  {
+                       "milk":  "good",
+                       "wool":  "good",
+                       "meat":  "good",
+                       "junk":  "decent",
+                       "money":  "dislike",
+                       "magic":  "dislike",
+                       "egg":  "dislike",
+                       "fish":  "bad",
+                       "gem":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:saddle",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:lead",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:name_tag",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:wheat",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/wheat",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:rabbit_foot",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:emerald",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:gems/emerald",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:diamond",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:gems/diamond",
+                      "quality":  "terrible"
+                  }
+              ]
+}

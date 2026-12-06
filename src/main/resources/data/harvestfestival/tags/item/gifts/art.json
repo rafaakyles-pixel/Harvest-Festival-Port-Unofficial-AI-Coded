@@ -1,0 +1,12 @@
+{
+    "values":  [
+                   "minecraft:painting",
+                   "minecraft:item_frame",
+                   "minecraft:cocoa_beans",
+                   "#minecraft:dyes",
+                   {
+                       "id":  "#c:music_discs",
+                       "required":  false
+                   }
+               ]
+}

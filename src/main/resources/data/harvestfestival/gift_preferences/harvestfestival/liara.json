@@ -1,0 +1,41 @@
+{
+    "categories":  {
+                       "herb":  "good",
+                       "fruit":  "good",
+                       "vegetable":  "good",
+                       "mushroom":  "good",
+                       "meat":  "good",
+                       "egg":  "good",
+                       "milk":  "good",
+                       "money":  "decent",
+                       "flower":  "decent",
+                       "gem":  "dislike",
+                       "wool":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:cocoa_beans",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:dyes/brown",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:string",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:strings",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:spider_eye",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:fermented_spider_eye",
+                      "quality":  "terrible"
+                  }
+              ]
+}

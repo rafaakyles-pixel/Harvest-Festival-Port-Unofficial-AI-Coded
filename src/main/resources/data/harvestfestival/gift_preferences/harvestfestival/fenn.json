@@ -1,0 +1,36 @@
+{
+    "categories":  {
+                       "mushroom":  "good",
+                       "herb":  "good",
+                       "plant":  "decent",
+                       "money":  "decent",
+                       "gem":  "dislike",
+                       "monster":  "dislike"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:cactus",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:crops/spinach",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/cucumber",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:vine",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:lily_pad",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/grape",
+                      "quality":  "terrible"
+                  }
+              ]
+}

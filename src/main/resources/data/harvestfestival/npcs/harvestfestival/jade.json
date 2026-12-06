@@ -3,6 +3,7 @@
   "age": "adult",
   "height": 1.0,
   "offset": 0.0,
+  "eye_height": 1.52,
   "slim": false,
   "texture": "harvestfestival:textures/entity/jade.png",
   "dialogues": [
@@ -20,12 +21,29 @@
     { "key": "harvestfestival.npc.jade.greeting12", "type": "greeting" },
     { "key": "harvestfestival.npc.jade.greeting13", "type": "greeting" },
     { "key": "harvestfestival.npc.jade.festival", "type": "festival", "requires_system": "festivals" },
-    { "key": "harvestfestival.npc.jade.gift", "type": "gift", "requires_system": "gifts" },
+    { "key": "harvestfestival.npc.jade.gift.awesome", "type": "gift" },
+    { "key": "harvestfestival.npc.jade.gift.good", "type": "gift" },
+    { "key": "harvestfestival.npc.jade.gift.decent", "type": "gift" },
+    { "key": "harvestfestival.npc.jade.gift.dislike", "type": "gift" },
+    { "key": "harvestfestival.npc.jade.gift.bad", "type": "gift" },
+    { "key": "harvestfestival.npc.jade.gift.terrible", "type": "gift" },
     { "key": "harvestfestival.npc.jade.marriage", "type": "marriage", "requires_system": "marriage" },
     { "key": "harvestfestival.npc.jade.buy", "type": "shop", "requires_system": "shops" },
     { "key": "harvestfestival.quest.trade.seeds.reminder", "type": "quest", "requires_system": "quests" },
     { "key": "harvestfestival.quest.trade.tools.reminder", "type": "quest", "requires_system": "quests" },
     { "key": "harvestfestival.quest.tutorial.supermarket.reminder.supermarket", "type": "quest", "requires_system": "quests" },
     { "key": "harvestfestival.quest.tutorial.upgrading.reminder.blacksmith.jade", "type": "quest", "requires_system": "quests" }
-  ]
+  ],
+  "schedule": {
+    "default_location": "jade",
+    "default_distance": 3.0,
+    "entries": [
+      { "season": "spring", "weekday": "sunday", "time": 0, "location": "jade", "distance": 3.0 },
+      { "season": "spring", "weekday": "sunday", "time": 6000, "location": "townhall.bedroom.teen" },
+      { "season": "spring", "weekday": "sunday", "time": 8000, "location": "jade", "distance": 3.0 },
+      { "season": "spring", "weekday": "sunday", "time": 17000, "location": "park.back.left" },
+      { "season": "spring", "weekday": "sunday", "time": 19000, "location": "carpenter.entrance", "distance": 24.0 },
+      { "season": "spring", "weekday": "sunday", "time": 21000, "location": "jade", "distance": 3.0 }
+    ]
+  }
 }

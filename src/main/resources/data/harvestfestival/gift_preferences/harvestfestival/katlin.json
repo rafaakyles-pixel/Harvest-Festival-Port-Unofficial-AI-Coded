@@ -1,0 +1,44 @@
+{
+    "categories":  {
+                       "wool":  "good",
+                       "herb":  "good",
+                       "mushroom":  "good",
+                       "magic":  "dislike",
+                       "money":  "dislike",
+                       "mineral":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:string",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:strings",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:crops/beetroot",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:coal",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:redstone",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:dusts/redstone",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:quartz",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:gems/quartz",
+                      "quality":  "terrible"
+                  }
+              ]
+}

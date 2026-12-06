@@ -1,0 +1,59 @@
+{
+    "categories":  {
+                       "monster":  "good",
+                       "knowledge":  "good",
+                       "herb":  "dislike",
+                       "flower":  "dislike",
+                       "mushroom":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:book",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:enchanted_book",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:writable_book",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:written_book",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:crops/carrot",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/potato",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/strawberry",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "#c:crops/sweet_potato",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "#c:crops/tomato",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "#c:crops/cabbage",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:crops/green_pepper",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:crops/spinach",
+                      "quality":  "terrible"
+                  }
+              ]
+}

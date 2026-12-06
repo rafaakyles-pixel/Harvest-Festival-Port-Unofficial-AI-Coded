@@ -1,0 +1,57 @@
+{
+    "categories":  {
+                       "art":  "good",
+                       "wool":  "good",
+                       "vegetable":  "good",
+                       "money":  "decent",
+                       "junk":  "dislike",
+                       "building":  "dislike",
+                       "mineral":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:carrot_on_a_stick",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:crops/carrot",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:golden_carrot",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:crops/orange",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "#c:crops/peach",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:rabbit_foot",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:flint",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:iron_ingot",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:ingots/iron",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:gold_ingot",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:ingots/gold",
+                      "quality":  "terrible"
+                  }
+              ]
+}

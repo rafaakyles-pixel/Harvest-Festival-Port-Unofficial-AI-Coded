@@ -137,7 +137,7 @@ public final class CropTestSupport implements AutoCloseable {
     public CropTestSupport(Path path) throws Exception {
         bindItems();
         var files = new java.util.ArrayList<>(List.of(RESOURCES));
-        for (String tag : List.of("dead_crop_wood", "dead_crop_rock", "dead_crop_weeds", "weed_soils"))
+        for (String tag : List.of("dead_crop_wood", "dead_crop_rock", "dead_crop_weeds", "weed_soils", "sickle_weeds"))
             files.add("harvestfestival/tags/block/" + tag + ".json");
         for (String name : FieldResources.ALL.keySet()) {
             files.add("harvestfestival/loot_table/blocks/" + name + ".json");

@@ -1,0 +1,20 @@
+{
+    "values":  [
+                   "#c:crops/apple",
+                   "#c:crops/banana",
+                   "#c:crops/cucumber",
+                   "#c:crops/grape",
+                   "#c:crops/melon_slices",
+                   "#c:crops/melons",
+                   "#c:crops/orange",
+                   "#c:crops/peach",
+                   "#c:crops/pineapple",
+                   "#c:crops/strawberry",
+                   "#c:crops/tomato",
+                   "minecraft:golden_apple",
+                   "minecraft:enchanted_golden_apple",
+                   "minecraft:glistering_melon_slice",
+                   "minecraft:chorus_fruit",
+                   "minecraft:popped_chorus_fruit"
+               ]
+}

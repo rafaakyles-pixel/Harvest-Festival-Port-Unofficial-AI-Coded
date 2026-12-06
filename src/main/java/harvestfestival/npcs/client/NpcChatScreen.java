@@ -1,60 +1,86 @@
 package harvestfestival.npcs.client;
 
+import harvestfestival.npcs.GiveNpcGiftPayload;
+import harvestfestival.npcs.NpcDialogueText;
 import harvestfestival.npcs.OpenNpcChatPayload;
+import harvestfestival.player.RelationshipData;
 import java.util.ArrayList;
-import java.util.IllegalFormatException;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Paginated NPC dialogue screen reusing the original chatbox texture. */
 public class NpcChatScreen extends Screen {
     private static final Identifier CHATBOX_TEXTURE =
             Identifier.parse("harvestfestival:textures/gui/chatbox.png");
+    private static final Identifier HEART_CONTAINER_SPRITE =
+            Identifier.withDefaultNamespace("hud/heart/container");
+    private static final Identifier HEART_FULL_SPRITE =
+            Identifier.withDefaultNamespace("hud/heart/full");
     private static final int BOX_WIDTH = 256;
     private static final int BOX_HEIGHT = 51;
     private static final int MAX_LINES_PER_PAGE = 4;
     private static final int TEXT_WRAP_WIDTH = 220;
+    private static final int HEART_SIZE = 9;
+    private static final int HEART_SPACING = 9;
 
     private final OpenNpcChatPayload payload;
     private List<List<FormattedCharSequence>> pages = List.of();
     private int pageIndex;
-    private String activeDialogueKey;
+    private boolean showingInfoDialogue;
 
     public NpcChatScreen(OpenNpcChatPayload payload) {
         super(Component.translatable(payload.npcNameKey()));
         this.payload = payload;
-        this.activeDialogueKey = payload.dialogueKey();
     }
 
     @Override
     protected void init() {
         rebuildPages();
-        if (payload.hasWeatherButton()) {
-            int boxX = (this.width - BOX_WIDTH) / 2;
-            int boxY = this.height - BOX_HEIGHT - 24;
+        int boxX = (this.width - BOX_WIDTH) / 2;
+        int boxY = this.height - BOX_HEIGHT - 24;
+        boolean hasInfo = payload.hasInfoButton();
+        if (hasInfo) {
+            Component label = Component.translatable(payload.infoButtonLabelKey());
+            int buttonWidth = Math.min(130, Math.max(72, this.font.width(label) + 12));
             this.addRenderableWidget(Button.builder(
-                            Component.translatable("harvestfestival.npc.tooltip.weather"),
+                            label,
                             btn -> {
-                                this.activeDialogueKey = payload.weatherDialogueKey();
+                                this.showingInfoDialogue = true;
                                 this.pageIndex = 0;
                                 rebuildPages();
                             })
-                    .bounds(boxX + BOX_WIDTH - 68, boxY - 22, 68, 20)
+                    .bounds(boxX + BOX_WIDTH - buttonWidth, boxY - 22, buttonWidth, 20)
+                    .build());
+        }
+        var player = Minecraft.getInstance().player;
+        if (payload.giftable() && player != null && !player.getMainHandItem().isEmpty()) {
+            Component giftLabel = Component.translatable("harvestfestival.npc.tooltip.gift");
+            int giftWidth = Math.min(130, Math.max(72, this.font.width(giftLabel) + 12));
+            int giftY = hasInfo ? boxY - 44 : boxY - 22;
+            this.addRenderableWidget(Button.builder(
+                            giftLabel,
+                            btn -> {
+                                btn.active = false;
+                                ClientPacketDistributor.sendToServer(new GiveNpcGiftPayload(payload.entityId()));
+                            })
+                    .bounds(boxX + BOX_WIDTH - giftWidth, giftY, giftWidth, 20)
                     .build());
         }
     }
 
     private void rebuildPages() {
-        String formatted = formatText(this.activeDialogueKey);
+        String formatted = showingInfoDialogue ? formatInfoDialogue() : formatText(payload.dialogueKey());
         List<FormattedCharSequence> wrapped = this.font.split(Component.literal(formatted), TEXT_WRAP_WIDTH);
         List<List<FormattedCharSequence>> built = new ArrayList<>();
         for (int i = 0; i < wrapped.size(); i += MAX_LINES_PER_PAGE) {
@@ -66,15 +92,20 @@ public class NpcChatScreen extends Screen {
         this.pages = built;
     }
 
-    private String formatText(String key) {
-        String raw = I18n.get(key);
-        String noLover = I18n.get("harvestfestival.nolover");
-        String npcName = I18n.get(payload.npcNameKey());
-        try {
-            return String.format(raw, payload.playerGold(), noLover, noLover, payload.playerName(), npcName);
-        } catch (IllegalFormatException ex) {
-            return raw;
+    private String formatInfoDialogue() {
+        if (payload.infoDialogueNumberArg() >= 0) {
+            String raw = Language.getInstance().getOrDefault(payload.infoDialogueKey());
+            return NpcDialogueText.formatSingleArg(raw, payload.infoDialogueNumberArg());
         }
+        return formatText(payload.infoDialogueKey());
+    }
+
+    private String formatText(String key) {
+        Language lang = Language.getInstance();
+        String raw = lang.getOrDefault(key);
+        String noLover = lang.getOrDefault("harvestfestival.nolover");
+        String npcName = lang.getOrDefault(payload.npcNameKey());
+        return NpcDialogueText.format(raw, payload.playerGold(), noLover, payload.playerName(), npcName);
     }
 
     @Override
@@ -89,6 +120,17 @@ public class NpcChatScreen extends Screen {
 
         graphics.blit(RenderPipelines.GUI_TEXTURED, CHATBOX_TEXTURE,
                 boxX, boxY, 0.0F, 150.0F, BOX_WIDTH, BOX_HEIGHT, 256, 256);
+
+        int filledHearts = RelationshipData.heartsFor(payload.relationshipPoints());
+        int heartsX = boxX + 12;
+        int heartsY = boxY - 24;
+        for (int i = 0; i < RelationshipData.MAX_HEARTS; i++) {
+            int x = heartsX + (i * HEART_SPACING);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER_SPRITE, x, heartsY, HEART_SIZE, HEART_SIZE);
+            if (i < filledHearts) {
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_FULL_SPRITE, x, heartsY, HEART_SIZE, HEART_SIZE);
+            }
+        }
 
         graphics.text(this.font, this.title, boxX + 12, boxY - 12, 0xFFFFFFFF, true);
 

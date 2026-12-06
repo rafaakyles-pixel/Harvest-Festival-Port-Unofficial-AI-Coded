@@ -1,0 +1,22 @@
+{
+    "values":  [
+                   "minecraft:diamond",
+                   {
+                       "id":  "#c:gems/diamond",
+                       "required":  false
+                   },
+                   "minecraft:emerald",
+                   {
+                       "id":  "#c:gems/emerald",
+                       "required":  false
+                   },
+                   "minecraft:lapis_lazuli",
+                   {
+                       "id":  "#c:gems/lapis",
+                       "required":  false
+                   },
+                   "minecraft:diamond_block",
+                   "minecraft:emerald_block",
+                   "minecraft:lapis_block"
+               ]
+}

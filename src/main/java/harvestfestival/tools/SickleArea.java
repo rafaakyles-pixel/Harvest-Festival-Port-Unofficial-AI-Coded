@@ -6,15 +6,24 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.CommonHooks;
 
 /** Sickle callbacks are intentionally separate from the hoe/watering change-then-pay path. */
 public final class SickleArea {
+    public static final TagKey<Block> SICKLE_WEEDS = TagKey.create(Registries.BLOCK, Identifier.parse("harvestfestival:sickle_weeds"));
     private static final ThreadLocal<Boolean> CREATIVE_CUT = ThreadLocal.withInitial(() -> false);
     private SickleArea() {}
+    public static boolean isTarget(BlockState state) {
+        return state.is(CropContent.CROPS) || state.is(SICKLE_WEEDS);
+    }
     public interface Candidate {
         boolean canHarvest();
         boolean remove();
@@ -81,7 +90,7 @@ public final class SickleArea {
     static Target world(ServerLevel level, ServerPlayer player, ItemStack stack) {
         return new Target() {
             @Override public boolean isCrop(BlockPos pos) {
-                return level.hasChunkAt(pos) && level.getBlockState(pos).is(CropContent.CROPS);
+                return level.hasChunkAt(pos) && isTarget(level.getBlockState(pos));
             }
             @Override public Candidate prepare(BlockPos pos, boolean center) {
                 if (!isCrop(pos) || !level.mayInteract(player,pos) || !player.mayUseItemAt(pos,Direction.UP,stack)

@@ -7,10 +7,13 @@ import com.google.gson.Strictness;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
 import harvestfestival.HarvestFestival;
+import harvestfestival.calendar.BirthdayDate;
+import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.Weather;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -26,7 +29,11 @@ import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 /** Reloadable datapack registry for NPC definitions and their dialogue entries. */
 public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identifier, NpcDefinition>> {
     public static final NpcRegistry INSTANCE = new NpcRegistry();
+    public static final String TIBERIUS_FIRST_KEY = "harvestfestival.npc.tiberius.first";
+    public static final String TIBERIUS_TIME_KEY = "harvestfestival.npc.tiberius.time";
     private static final String DIRECTORY = "npcs";
+
+    public record CalendarDialogue(String key, int yearsPassed) {}
     private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
     private volatile Map<Identifier, NpcDefinition> active = Map.of();
 
@@ -88,5 +95,40 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
                 .toList();
         if (candidates.isEmpty()) return Optional.empty();
         return Optional.of(candidates.get(random.nextInt(candidates.size())).key());
+    }
+
+    /** Computes whole 120-day years elapsed since the player's year-1 birthday, returning 0 if unset or not yet reached. */
+    public static int yearsSinceBirthday(Optional<BirthdayDate> birthday, CalendarDate today) {
+        if (birthday.isEmpty()) {
+            return 0;
+        }
+        BirthdayDate date = birthday.get();
+        CalendarDate firstBirthday = CalendarDate.of(date.day(), date.season(), 1);
+        long daysSince = today.elapsedDays() - firstBirthday.elapsedDays();
+        if (daysSince <= 0) {
+            return 0;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, daysSince / CalendarDate.DAYS_PER_YEAR);
+    }
+
+    public static Optional<CalendarDialogue> selectCalendarDialogue(
+            NpcDefinition npc, Optional<BirthdayDate> birthday, CalendarDate today) {
+        int years = yearsSinceBirthday(birthday, today);
+        String targetKey = years <= 0 ? TIBERIUS_FIRST_KEY : TIBERIUS_TIME_KEY;
+        boolean available = npc.dialogues().stream()
+                .filter(NpcDefinition.DialogueEntry::isAvailable)
+                .anyMatch(entry -> "info_time".equals(entry.type()) && targetKey.equals(entry.key()));
+        return available ? Optional.of(new CalendarDialogue(targetKey, years)) : Optional.empty();
+    }
+
+    public static String selectGiftDialogue(NpcDefinition npc, String suffix) {
+        String specificKey = npc.id().getNamespace() + ".npc." + npc.id().getPath() + ".gift." + suffix;
+        boolean hasSpecific = npc.dialogues().stream()
+                .filter(NpcDefinition.DialogueEntry::isAvailable)
+                .anyMatch(entry -> "gift".equals(entry.type()) && specificKey.equals(entry.key()));
+        if (hasSpecific) {
+            return specificKey;
+        }
+        return "harvestfestival.npc.generic." + npc.age().name().toLowerCase(Locale.ROOT) + ".gift." + suffix;
     }
 }

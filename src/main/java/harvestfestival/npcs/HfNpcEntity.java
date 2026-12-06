@@ -3,7 +3,10 @@ package harvestfestival.npcs;
 import com.mojang.logging.LogUtils;
 import harvestfestival.calendar.DailyWeather;
 import harvestfestival.calendar.Weather;
+import harvestfestival.calendar.WorldCalendar;
+import harvestfestival.player.PlayerBirthday;
 import harvestfestival.player.PlayerGold;
+import harvestfestival.player.PlayerRelationships;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -15,9 +18,11 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -31,7 +36,9 @@ import org.slf4j.Logger;
 public class HfNpcEntity extends PathfinderMob {
     private static final Logger LOGGER = LogUtils.getLogger();
     public static final String DEFAULT_NPC_ID = "harvestfestival:jamie";
-    private static final Identifier GODDESS_ID = Identifier.parse("harvestfestival:goddess");
+    private static final float BASE_EYE_HEIGHT = 1.62F;
+    static final Identifier GODDESS_ID = Identifier.parse("harvestfestival:goddess");
+    private static final Identifier TIBERIUS_ID = Identifier.parse("harvestfestival:tiberius");
 
     private static final EntityDataAccessor<String> DATA_NPC_ID =
             SynchedEntityData.defineId(HfNpcEntity.class, EntityDataSerializers.STRING);
@@ -45,10 +52,19 @@ public class HfNpcEntity extends PathfinderMob {
             SynchedEntityData.defineId(HfNpcEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_IS_CHILD =
             SynchedEntityData.defineId(HfNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> DATA_EYE_HEIGHT =
+            SynchedEntityData.defineId(HfNpcEntity.class, EntityDataSerializers.FLOAT);
 
     public HfNpcEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
+        this.getNavigation().setCanOpenDoors(true);
+        this.refreshDimensions();
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(1, new NpcScheduleGoal(this));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -66,6 +82,7 @@ public class HfNpcEntity extends PathfinderMob {
         builder.define(DATA_HEIGHT, 1.0F);
         builder.define(DATA_OFFSET, 0.0F);
         builder.define(DATA_IS_CHILD, false);
+        builder.define(DATA_EYE_HEIGHT, -1.0F);
     }
 
     public void setNpcId(String rawId) {
@@ -83,12 +100,34 @@ public class HfNpcEntity extends PathfinderMob {
         });
     }
 
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        float heightScale = getNpcHeightScale();
+        float width = (isBaby() ? 0.45F : 0.6F) * heightScale;
+        float height = (isBaby() ? 1.05F : 1.8F) * heightScale;
+        float syncedEye = getNpcEyeHeight();
+        float eyeHeight = syncedEye > 0.0F ? syncedEye : defaultEyeHeightFor(isBaby(), heightScale);
+        return EntityDimensions.scalable(width, height).withEyeHeight(eyeHeight);
+    }
+
+    public static float defaultEyeHeightFor(boolean baby, float heightScale) {
+        return (baby ? 0.81F : BASE_EYE_HEIGHT) * heightScale;
+    }
+
     private void applyDefinition(NpcDefinition def) {
         this.entityData.set(DATA_TEXTURE, def.texture().toString());
         this.entityData.set(DATA_SLIM, def.slim());
         this.entityData.set(DATA_HEIGHT, def.height());
         this.entityData.set(DATA_OFFSET, def.offset());
-        this.entityData.set(DATA_IS_CHILD, def.age() == NpcDefinition.Age.CHILD);
+        boolean child = def.age() == NpcDefinition.Age.CHILD;
+        this.entityData.set(DATA_IS_CHILD, child);
+        float eye = def.eyeHeight().orElseGet(() -> defaultEyeHeightFor(child, def.height()));
+        this.entityData.set(DATA_EYE_HEIGHT, eye);
+        this.setNoGravity(def.offset() > 0.0F);
+        if (def.offset() > 0.0F) {
+            this.getNavigation().stop();
+        }
+        this.refreshDimensions();
     }
 
     public String getNpcIdString() {
@@ -117,9 +156,21 @@ public class HfNpcEntity extends PathfinderMob {
         return this.entityData.get(DATA_OFFSET);
     }
 
+    public float getNpcEyeHeight() {
+        return this.entityData.get(DATA_EYE_HEIGHT);
+    }
+
     @Override
     public boolean isBaby() {
         return this.entityData.get(DATA_IS_CHILD);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_IS_CHILD.equals(key) || DATA_HEIGHT.equals(key) || DATA_OFFSET.equals(key) || DATA_EYE_HEIGHT.equals(key)) {
+            this.refreshDimensions();
+        }
     }
 
     @Override
@@ -168,26 +219,67 @@ public class HfNpcEntity extends PathfinderMob {
                 return InteractionResult.FAIL;
             }
             NpcDefinition def = defOpt.get();
+            PlayerRelationships.talkTo(serverPlayer, id);
             String greetingKey = NpcRegistry.selectGreeting(def, getRandom())
                     .orElse("harvestfestival.npc.error");
-            boolean isGoddess = GODDESS_ID.equals(id);
-            String weatherKey = "";
-            if (isGoddess && serverPlayer.level().getServer() != null) {
-                Weather tomorrow = DailyWeather.get(serverPlayer.level().getServer()).forecast().get(1);
-                weatherKey = NpcRegistry.selectWeatherDialogue(def, tomorrow, getRandom()).orElse("");
+            String infoButtonLabelKey = "";
+            String infoDialogueKey = "";
+            int infoDialogueNumberArg = -1;
+            var server = serverPlayer.level().getServer();
+            if (server != null) {
+                if (GODDESS_ID.equals(id)) {
+                    Weather tomorrow = DailyWeather.get(server).forecast().get(1);
+                    String weatherKey = NpcRegistry.selectWeatherDialogue(def, tomorrow, getRandom()).orElse("");
+                    if (!weatherKey.isEmpty()) {
+                        infoButtonLabelKey = "harvestfestival.npc.tooltip.weather";
+                        infoDialogueKey = weatherKey;
+                    }
+                } else if (TIBERIUS_ID.equals(id)) {
+                    var calendarDialogue = NpcRegistry.selectCalendarDialogue(
+                            def, PlayerBirthday.get(serverPlayer), WorldCalendar.get(server));
+                    if (calendarDialogue.isPresent()) {
+                        var cal = calendarDialogue.get();
+                        infoButtonLabelKey = "harvestfestival.npc.tooltip.calendar";
+                        infoDialogueKey = cal.key();
+                        infoDialogueNumberArg = cal.yearsPassed() > 0 ? cal.yearsPassed() : -1;
+                    }
+                }
             }
-            long gold = PlayerGold.get(serverPlayer);
-            PacketDistributor.sendToPlayer(serverPlayer, new OpenNpcChatPayload(
-                    id.toString(),
-                    def.nameKey(),
-                    def.texture().toString(),
+            sendChat(
+                    serverPlayer,
+                    def,
+                    id,
                     greetingKey,
-                    gold,
-                    serverPlayer.getName().getString(),
-                    isGoddess && !weatherKey.isEmpty(),
-                    weatherKey
-            ));
+                    infoButtonLabelKey,
+                    infoDialogueKey,
+                    infoDialogueNumberArg,
+                    !GODDESS_ID.equals(id));
         }
         return InteractionResult.SUCCESS;
+    }
+
+    void sendChat(
+            ServerPlayer player,
+            NpcDefinition def,
+            Identifier id,
+            String dialogueKey,
+            String infoButtonLabelKey,
+            String infoDialogueKey,
+            int infoDialogueNumberArg,
+            boolean giftable) {
+        PacketDistributor.sendToPlayer(player, new OpenNpcChatPayload(
+                getId(),
+                id.toString(),
+                def.nameKey(),
+                def.texture().toString(),
+                dialogueKey,
+                PlayerGold.get(player),
+                player.getName().getString(),
+                PlayerRelationships.getPoints(player, id),
+                infoButtonLabelKey,
+                infoDialogueKey,
+                infoDialogueNumberArg,
+                giftable
+        ));
     }
 }

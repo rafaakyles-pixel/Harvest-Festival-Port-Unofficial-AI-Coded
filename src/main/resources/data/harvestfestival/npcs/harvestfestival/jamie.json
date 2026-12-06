@@ -3,6 +3,7 @@
   "age": "elder",
   "height": 1.0,
   "offset": 0.0,
+  "eye_height": 1.58,
   "slim": false,
   "texture": "harvestfestival:textures/entity/jamie.png",
   "dialogues": [
@@ -19,6 +20,23 @@
     { "key": "harvestfestival.npc.jamie.greeting11", "type": "greeting" },
     { "key": "harvestfestival.npc.jamie.greeting12", "type": "greeting" },
     { "key": "harvestfestival.npc.jamie.festival", "type": "festival", "requires_system": "festivals" },
-    { "key": "harvestfestival.npc.jamie.gift", "type": "gift", "requires_system": "gifts" }
-  ]
+    { "key": "harvestfestival.npc.jamie.gift.awesome", "type": "gift" },
+    { "key": "harvestfestival.npc.jamie.gift.good", "type": "gift" },
+    { "key": "harvestfestival.npc.jamie.gift.decent", "type": "gift" },
+    { "key": "harvestfestival.npc.jamie.gift.dislike", "type": "gift" },
+    { "key": "harvestfestival.npc.jamie.gift.bad", "type": "gift" },
+    { "key": "harvestfestival.npc.jamie.gift.terrible", "type": "gift" },
+    { "key": "harvestfestival.npc.jamie.gift.no", "type": "gift" }
+  ],
+  "schedule": {
+    "default_location": "jamie",
+    "entries": [
+      { "season": "spring", "weekday": "sunday", "time": 0, "location": "townhall.bedroom.adult" },
+      { "season": "spring", "weekday": "sunday", "time": 6000, "location": "townhall.stage.front", "distance": 8.0 },
+      { "season": "spring", "weekday": "sunday", "time": 9000, "location": "jamie" },
+      { "season": "spring", "weekday": "sunday", "time": 15000, "location": "liara", "distance": 16.0 },
+      { "season": "spring", "weekday": "sunday", "time": 19000, "location": "townhall.wing.left", "distance": 10.0 },
+      { "season": "spring", "weekday": "sunday", "time": 22000, "location": "townhall.bedroom.adult" }
+    ]
+  }
 }

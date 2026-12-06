@@ -1,0 +1,116 @@
+package harvestfestival.town;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+/** Per-dimension persistent storage of towns and their named building location anchors. */
+public final class TownSavedData extends SavedData {
+    public static final Codec<TownSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Town.CODEC.listOf().optionalFieldOf("towns", List.of()).forGetter(data -> List.copyOf(data.towns.values()))
+    ).apply(instance, TownSavedData::new));
+
+    public static final SavedDataType<TownSavedData> TYPE = new SavedDataType<>(
+            Identifier.parse("harvestfestival:towns"),
+            TownSavedData::new,
+            CODEC);
+
+    private final Map<UUID, Town> towns = new LinkedHashMap<>();
+
+    public TownSavedData() {}
+
+    private TownSavedData(List<Town> loaded) {
+        for (Town town : loaded) {
+            this.towns.put(town.id(), town);
+        }
+    }
+
+    public static TownSavedData get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    public Collection<Town> all() {
+        return Collections.unmodifiableCollection(towns.values());
+    }
+
+    public Optional<Town> findById(UUID id) {
+        return Optional.ofNullable(towns.get(id));
+    }
+
+    /** Returns the closest town within range of {@code pos}, or empty if none is in range. */
+    public Optional<Town> findClosest(BlockPos pos) {
+        Town closest = null;
+        double closestDistSqr = Double.MAX_VALUE;
+        for (Town town : towns.values()) {
+            double distSqr = town.center().distSqr(pos);
+            double maxRange = town.range();
+            if (distSqr <= maxRange * maxRange && (closest == null || distSqr < closestDistSqr)) {
+                closest = town;
+                closestDistSqr = distSqr;
+            }
+        }
+        return Optional.ofNullable(closest);
+    }
+
+    public Town createTown(BlockPos center) {
+        Town town = new Town(UUID.randomUUID(), center, Map.of());
+        towns.put(town.id(), town);
+        setDirty();
+        return town;
+    }
+
+    public Town getOrCreateTown(BlockPos pos) {
+        return findClosest(pos).orElseGet(() -> createTown(pos));
+    }
+
+    public boolean setCenter(UUID townId, BlockPos newCenter) {
+        Town existing = towns.get(townId);
+        if (existing == null) {
+            return false;
+        }
+        towns.put(townId, new Town(existing.id(), newCenter, existing.anchors()));
+        setDirty();
+        return true;
+    }
+
+    public boolean setAnchor(UUID townId, String location, BlockPos pos, Direction facing) {
+        Town existing = towns.get(townId);
+        if (existing == null) {
+            return false;
+        }
+        String normalized = Town.normalizeLocation(location);
+        Map<String, TownAnchor> updated = new LinkedHashMap<>(existing.anchors());
+        updated.put(normalized, new TownAnchor(pos, facing));
+        towns.put(townId, new Town(existing.id(), existing.center(), updated));
+        setDirty();
+        return true;
+    }
+
+    public boolean removeAnchor(UUID townId, String location) {
+        Town existing = towns.get(townId);
+        if (existing == null) {
+            return false;
+        }
+        String normalized = Town.normalizeLocation(location);
+        if (!existing.anchors().containsKey(normalized)) {
+            return false;
+        }
+        Map<String, TownAnchor> updated = new LinkedHashMap<>(existing.anchors());
+        updated.remove(normalized);
+        towns.put(townId, new Town(existing.id(), existing.center(), updated));
+        setDirty();
+        return true;
+    }
+}

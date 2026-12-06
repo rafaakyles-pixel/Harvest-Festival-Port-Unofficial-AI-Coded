@@ -1,0 +1,96 @@
+{
+    "values":  [
+                   "minecraft:coal",
+                   "minecraft:flint",
+                   "minecraft:iron_ingot",
+                   {
+                       "id":  "#c:ingots/iron",
+                       "required":  false
+                   },
+                   "minecraft:gold_ingot",
+                   {
+                       "id":  "#c:ingots/gold",
+                       "required":  false
+                   },
+                   "minecraft:gold_nugget",
+                   {
+                       "id":  "#c:nuggets/gold",
+                       "required":  false
+                   },
+                   "minecraft:redstone",
+                   {
+                       "id":  "#c:dusts/redstone",
+                       "required":  false
+                   },
+                   "minecraft:glowstone_dust",
+                   {
+                       "id":  "#c:dusts/glowstone",
+                       "required":  false
+                   },
+                   "minecraft:quartz",
+                   {
+                       "id":  "#c:gems/quartz",
+                       "required":  false
+                   },
+                   "minecraft:prismarine_crystals",
+                   {
+                       "id":  "#c:gems/prismarine",
+                       "required":  false
+                   },
+                   "minecraft:prismarine_shard",
+                   "minecraft:coal_block",
+                   "minecraft:iron_block",
+                   "minecraft:gold_block",
+                   "minecraft:redstone_block",
+                   "minecraft:quartz_block",
+                   "minecraft:glowstone",
+                   "minecraft:ice",
+                   "minecraft:coal_ore",
+                   "minecraft:deepslate_coal_ore",
+                   {
+                       "id":  "#c:ores/coal",
+                       "required":  false
+                   },
+                   "minecraft:iron_ore",
+                   "minecraft:deepslate_iron_ore",
+                   {
+                       "id":  "#c:ores/iron",
+                       "required":  false
+                   },
+                   "minecraft:gold_ore",
+                   "minecraft:deepslate_gold_ore",
+                   {
+                       "id":  "#c:ores/gold",
+                       "required":  false
+                   },
+                   "minecraft:lapis_ore",
+                   "minecraft:deepslate_lapis_ore",
+                   {
+                       "id":  "#c:ores/lapis",
+                       "required":  false
+                   },
+                   "minecraft:diamond_ore",
+                   "minecraft:deepslate_diamond_ore",
+                   {
+                       "id":  "#c:ores/diamond",
+                       "required":  false
+                   },
+                   "minecraft:redstone_ore",
+                   "minecraft:deepslate_redstone_ore",
+                   {
+                       "id":  "#c:ores/redstone",
+                       "required":  false
+                   },
+                   "minecraft:emerald_ore",
+                   "minecraft:deepslate_emerald_ore",
+                   {
+                       "id":  "#c:ores/emerald",
+                       "required":  false
+                   },
+                   "minecraft:nether_quartz_ore",
+                   {
+                       "id":  "#c:ores/quartz",
+                       "required":  false
+                   }
+               ]
+}

@@ -1,0 +1,12 @@
+{
+    "values":  [
+                   "minecraft:string",
+                   {
+                       "id":  "#c:strings",
+                       "required":  false
+                   },
+                   "#minecraft:wool",
+                   "#minecraft:wool_carpets",
+                   "#minecraft:banners"
+               ]
+}

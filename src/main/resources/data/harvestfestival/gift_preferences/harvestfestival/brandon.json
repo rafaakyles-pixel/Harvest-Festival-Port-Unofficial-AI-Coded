@@ -1,0 +1,29 @@
+{
+    "categories":  {
+                       "mineral":  "good",
+                       "mushroom":  "good",
+                       "art":  "dislike",
+                       "plant":  "dislike",
+                       "flower":  "dislike",
+                       "fruit":  "dislike",
+                       "fish":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "minecraft:torch",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:nether_star",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "#minecraft:small_flowers",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "#minecraft:saplings",
+                      "quality":  "terrible"
+                  }
+              ]
+}

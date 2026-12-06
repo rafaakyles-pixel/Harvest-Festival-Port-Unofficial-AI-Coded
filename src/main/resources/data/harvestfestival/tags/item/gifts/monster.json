@@ -1,0 +1,44 @@
+{
+    "values":  [
+                   "minecraft:gunpowder",
+                   {
+                       "id":  "#c:gunpowders",
+                       "required":  false
+                   },
+                   "minecraft:slime_ball",
+                   {
+                       "id":  "#c:slime_balls",
+                       "required":  false
+                   },
+                   "minecraft:bone",
+                   {
+                       "id":  "#c:bones",
+                       "required":  false
+                   },
+                   "minecraft:bone_meal",
+                   "minecraft:rotten_flesh",
+                   "minecraft:ender_pearl",
+                   {
+                       "id":  "#c:ender_pearls",
+                       "required":  false
+                   },
+                   "minecraft:blaze_rod",
+                   "minecraft:ghast_tear",
+                   "minecraft:nether_wart",
+                   {
+                       "id":  "#c:crops/nether_wart",
+                       "required":  false
+                   },
+                   "minecraft:spider_eye",
+                   "minecraft:fermented_spider_eye",
+                   "minecraft:blaze_powder",
+                   "minecraft:magma_cream",
+                   "minecraft:ender_eye",
+                   "minecraft:fire_charge",
+                   "#minecraft:skulls",
+                   "minecraft:cobweb",
+                   "minecraft:tnt",
+                   "minecraft:soul_sand",
+                   "minecraft:dragon_egg"
+               ]
+}

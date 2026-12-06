@@ -1,15 +1,25 @@
 package harvestfestival.npcs;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
+import harvestfestival.calendar.BirthdayDate;
+import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.Season;
 import harvestfestival.calendar.Weather;
+import io.netty.buffer.Unpooled;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.RandomSource;
@@ -17,6 +27,35 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class NpcRegistryTest {
+    private static final List<String> ALL_NPC_IDS = List.of(
+            "goddess", "yulif", "jade", "jamie",
+            "ashlee", "jim", "jenni", "candice", "daniel",
+            "brandon", "liara", "katlin", "jacob", "thomas",
+            "cloe", "abi", "girafi", "tiberius", "fenn"
+    );
+
+    private static final Map<String, Integer> NEW_NPC_GREETING_COUNTS = Map.ofEntries(
+            Map.entry("ashlee", 11),
+            Map.entry("jim", 9),
+            Map.entry("jenni", 12),
+            Map.entry("candice", 12),
+            Map.entry("daniel", 13),
+            Map.entry("brandon", 12),
+            Map.entry("liara", 14),
+            Map.entry("katlin", 11),
+            Map.entry("jacob", 11),
+            Map.entry("thomas", 4),
+            Map.entry("cloe", 12),
+            Map.entry("abi", 15),
+            Map.entry("girafi", 10),
+            Map.entry("tiberius", 12),
+            Map.entry("fenn", 3)
+    );
+
+    private static final Set<String> ALLOWED_PENDING_SYSTEMS = Set.of(
+            "festivals", "marriage", "shops", "quests", "buildings"
+    );
+
     private static byte[] readClasspathResource(String path) throws Exception {
         try (InputStream stream = NpcRegistryTest.class.getResourceAsStream(path)) {
             assertNotNull(stream, "Missing classpath resource: " + path);
@@ -25,9 +64,9 @@ class NpcRegistryTest {
     }
 
     @Test
-    void loadsInitialFourNpcsAndAllAvailableDialogueKeysExistInBothLangs() throws Exception {
-        Map<Identifier, Resource> entries = new java.util.HashMap<>();
-        for (String name : List.of("goddess", "yulif", "jade", "jamie")) {
+    void loadsAllNineteenNpcsWithValidTexturesAgesDialoguesAndLangKeys() throws Exception {
+        Map<Identifier, Resource> entries = new LinkedHashMap<>();
+        for (String name : ALL_NPC_IDS) {
             byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/" + name + ".json");
             entries.put(
                     Identifier.parse("harvestfestival:npcs/harvestfestival/" + name + ".json"),
@@ -37,7 +76,7 @@ class NpcRegistryTest {
         var warnings = new ArrayList<String>();
         Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(entries, warnings::add);
         assertTrue(warnings.isEmpty(), () -> "Unexpected warnings: " + warnings);
-        assertEquals(4, loaded.size());
+        assertEquals(19, loaded.size());
 
         JsonObject enUs = new Gson().fromJson(
                 new String(readClasspathResource("/assets/harvestfestival/lang/en_us.json"), StandardCharsets.UTF_8),
@@ -46,22 +85,114 @@ class NpcRegistryTest {
                 new String(readClasspathResource("/assets/harvestfestival/lang/pt_br.json"), StandardCharsets.UTF_8),
                 JsonObject.class);
 
-        for (NpcDefinition def : loaded.values()) {
+        Set<String> childIds = Set.of("abi", "fenn");
+        Set<String> elderIds = Set.of("katlin", "thomas", "jamie");
+
+        for (String name : ALL_NPC_IDS) {
+            Identifier expectedId = Identifier.fromNamespaceAndPath("harvestfestival", name);
+            NpcDefinition def = loaded.get(expectedId);
+            assertNotNull(def, "Missing NPC definition: " + expectedId);
+            assertEquals(expectedId, def.id());
+
+            Identifier expectedTexture = Identifier.fromNamespaceAndPath("harvestfestival", "textures/entity/" + name + ".png");
+            assertEquals(expectedTexture, def.texture());
+            readClasspathResource("/assets/" + expectedTexture.getNamespace() + "/" + expectedTexture.getPath());
+
+            assertFalse(def.slim(), "Expected slim=false for " + name);
+            if ("goddess".equals(name)) {
+                assertEquals(1.2F, def.height());
+                assertEquals(0.6F, def.offset());
+            } else {
+                assertEquals(1.0F, def.height(), "Unexpected height for " + name);
+                assertEquals(0.0F, def.offset(), "Unexpected offset for " + name);
+            }
+
+            NpcDefinition.Age expectedAge = childIds.contains(name)
+                    ? NpcDefinition.Age.CHILD
+                    : elderIds.contains(name) ? NpcDefinition.Age.ELDER : NpcDefinition.Age.ADULT;
+            assertEquals(expectedAge, def.age(), "Unexpected age for " + name);
+
+            assertTrue(def.eyeHeight().isPresent(), "Missing eye_height for " + name);
+            float expectedHitboxHeight = (expectedAge == NpcDefinition.Age.CHILD ? 1.05F : 1.8F) * def.height();
+            float eyeHeight = def.eyeHeight().orElseThrow();
+            assertTrue(eyeHeight > 0.0F && eyeHeight < expectedHitboxHeight,
+                    "Out-of-bounds eye_height " + eyeHeight + " for " + name);
+
             assertTrue(enUs.has(def.nameKey()), "Missing en_us name: " + def.nameKey());
             assertTrue(ptBr.has(def.nameKey()), "Missing pt_br name: " + def.nameKey());
+
+            List<String> availableGreetings = new ArrayList<>();
             for (NpcDefinition.DialogueEntry entry : def.dialogues()) {
                 if (entry.isAvailable()) {
                     assertTrue(enUs.has(entry.key()), "Missing en_us key: " + entry.key());
                     assertTrue(ptBr.has(entry.key()), "Missing pt_br key: " + entry.key());
+                    if ("greeting".equals(entry.type())) {
+                        availableGreetings.add(entry.key());
+                    }
+                } else {
+                    String sys = entry.requiresSystem().orElseThrow();
+                    assertTrue(ALLOWED_PENDING_SYSTEMS.contains(sys),
+                            "Unexpected requires_system '" + sys + "' in " + name);
                 }
             }
-        }
 
-        NpcDefinition goddess = loaded.get(Identifier.parse("harvestfestival:goddess"));
-        assertNotNull(goddess);
-        assertEquals(1.2F, goddess.height());
-        assertEquals(0.6F, goddess.offset());
-        assertEquals(NpcDefinition.Age.ELDER, loaded.get(Identifier.parse("harvestfestival:jamie")).age());
+            if (NEW_NPC_GREETING_COUNTS.containsKey(name)) {
+                int expectedCount = NEW_NPC_GREETING_COUNTS.get(name);
+                List<String> expectedGreetings = new ArrayList<>();
+                for (int i = 1; i <= expectedCount; i++) {
+                    expectedGreetings.add("harvestfestival.npc." + name + ".greeting" + i);
+                }
+                assertEquals(expectedGreetings, availableGreetings, "Greeting mismatch for " + name);
+            }
+        }
+    }
+
+    @Test
+    void loadsAllNineteenNpcBirthdaysWithExpectedSeasonAndDay() throws Exception {
+        Map<String, BirthdayDate> expected = Map.ofEntries(
+                Map.entry("goddess", new BirthdayDate(Season.SPRING, 8)),
+                Map.entry("yulif", new BirthdayDate(Season.SUMMER, 19)),
+                Map.entry("jade", new BirthdayDate(Season.SPRING, 14)),
+                Map.entry("jamie", new BirthdayDate(Season.SUMMER, 8)),
+                Map.entry("ashlee", new BirthdayDate(Season.AUTUMN, 16)),
+                Map.entry("jim", new BirthdayDate(Season.SPRING, 26)),
+                Map.entry("jenni", new BirthdayDate(Season.WINTER, 7)),
+                Map.entry("candice", new BirthdayDate(Season.AUTUMN, 5)),
+                Map.entry("daniel", new BirthdayDate(Season.WINTER, 1)),
+                Map.entry("brandon", new BirthdayDate(Season.AUTUMN, 13)),
+                Map.entry("liara", new BirthdayDate(Season.SPRING, 17)),
+                Map.entry("katlin", new BirthdayDate(Season.SUMMER, 12)),
+                Map.entry("jacob", new BirthdayDate(Season.AUTUMN, 28)),
+                Map.entry("thomas", new BirthdayDate(Season.SUMMER, 9)),
+                Map.entry("cloe", new BirthdayDate(Season.SPRING, 3)),
+                Map.entry("abi", new BirthdayDate(Season.WINTER, 27)),
+                Map.entry("girafi", new BirthdayDate(Season.AUTUMN, 2)),
+                Map.entry("tiberius", new BirthdayDate(Season.WINTER, 15)),
+                Map.entry("fenn", new BirthdayDate(Season.SUMMER, 25))
+        );
+        assertEquals(ALL_NPC_IDS.size(), expected.size());
+
+        Gson gson = new Gson();
+        for (String name : ALL_NPC_IDS) {
+            String raw = new String(
+                    readClasspathResource("/data/harvestfestival/birthdays/harvestfestival/" + name + ".json"),
+                    StandardCharsets.UTF_8);
+            JsonElement json = gson.fromJson(raw, JsonElement.class);
+            BirthdayDate parsed = BirthdayDate.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+            assertEquals(expected.get(name), parsed, "Birthday mismatch for " + name);
+        }
+    }
+
+    @Test
+    void formatsDialoguePlaceholdersAndHandlesInvalidFormatsSafely() {
+        assertEquals("Hello Steve!",
+                NpcDialogueText.format("Hello %4$s!", 500L, "Nobody", "Steve", "Alice"));
+        assertEquals("100% tool",
+                NpcDialogueText.format("100%% tool", 500L, "Nobody", "Steve", "Daniel"));
+        assertEquals("Simple greeting.",
+                NpcDialogueText.format("Simple greeting.", 500L, "Nobody", "Steve", "Cloe"));
+        assertEquals("50% off",
+                NpcDialogueText.format("50% off", 500L, "Nobody", "Steve", "Jenni"));
     }
 
     @Test
@@ -71,6 +202,7 @@ class NpcRegistryTest {
                 NpcDefinition.Age.ADULT,
                 1.0F,
                 0.0F,
+                Optional.empty(),
                 false,
                 Identifier.parse("harvestfestival:textures/entity/jamie.png"),
                 List.of(
@@ -118,5 +250,225 @@ class NpcRegistryTest {
         assertEquals(1, loaded.size());
         assertTrue(loaded.containsKey(Identifier.parse("harvestfestival:valid")));
         assertEquals(1, warnings.size());
+    }
+
+    @Test
+    void tiberiusCalendarDialogueCalculatesYearsSinceBirthdayWithFallback() throws Exception {
+        byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/tiberius.json");
+        Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(
+                Map.of(Identifier.parse("harvestfestival:npcs/harvestfestival/tiberius.json"),
+                        new Resource(null, () -> new ByteArrayInputStream(bytes))),
+                w -> {});
+        NpcDefinition tiberius = loaded.get(Identifier.parse("harvestfestival:tiberius"));
+        assertNotNull(tiberius);
+
+        assertEquals(
+                Optional.of(new NpcRegistry.CalendarDialogue(NpcRegistry.TIBERIUS_FIRST_KEY, 0)),
+                NpcRegistry.selectCalendarDialogue(tiberius, Optional.empty(), CalendarDate.of(15, Season.WINTER, 5)));
+
+        Optional<BirthdayDate> spring10 = Optional.of(new BirthdayDate(Season.SPRING, 10));
+        assertEquals(
+                Optional.of(new NpcRegistry.CalendarDialogue(NpcRegistry.TIBERIUS_FIRST_KEY, 0)),
+                NpcRegistry.selectCalendarDialogue(tiberius, spring10, CalendarDate.of(9, Season.SPRING, 1)));
+        assertEquals(
+                Optional.of(new NpcRegistry.CalendarDialogue(NpcRegistry.TIBERIUS_FIRST_KEY, 0)),
+                NpcRegistry.selectCalendarDialogue(tiberius, spring10, CalendarDate.of(10, Season.SPRING, 1)));
+        assertEquals(
+                Optional.of(new NpcRegistry.CalendarDialogue(NpcRegistry.TIBERIUS_FIRST_KEY, 0)),
+                NpcRegistry.selectCalendarDialogue(tiberius, spring10, CalendarDate.of(9, Season.SPRING, 2)));
+        assertEquals(
+                Optional.of(new NpcRegistry.CalendarDialogue(NpcRegistry.TIBERIUS_TIME_KEY, 1)),
+                NpcRegistry.selectCalendarDialogue(tiberius, spring10, CalendarDate.of(10, Season.SPRING, 2)));
+        assertEquals(
+                Optional.of(new NpcRegistry.CalendarDialogue(NpcRegistry.TIBERIUS_TIME_KEY, 3)),
+                NpcRegistry.selectCalendarDialogue(tiberius, spring10, CalendarDate.of(20, Season.AUTUMN, 4)));
+
+        Optional<BirthdayDate> winter30 = Optional.of(new BirthdayDate(Season.WINTER, 30));
+        assertEquals(0, NpcRegistry.yearsSinceBirthday(winter30, CalendarDate.of(29, Season.WINTER, 2)));
+        assertEquals(1, NpcRegistry.yearsSinceBirthday(winter30, CalendarDate.of(30, Season.WINTER, 2)));
+
+        JsonObject enUs = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/en_us.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+        JsonObject ptBr = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/pt_br.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+        assertEquals(
+                "Looks like you've been in this town for 3 years.",
+                NpcDialogueText.formatSingleArg(enUs.get(NpcRegistry.TIBERIUS_TIME_KEY).getAsString(), 3));
+        assertEquals(
+                "Parece que você está nesta cidade há 3 anos.",
+                NpcDialogueText.formatSingleArg(ptBr.get(NpcRegistry.TIBERIUS_TIME_KEY).getAsString(), 3));
+        assertTrue(enUs.has("harvestfestival.npc.tooltip.calendar"));
+        assertTrue(ptBr.has("harvestfestival.npc.tooltip.calendar"));
+    }
+
+    @Test
+    void openNpcChatPayloadAndGiveNpcGiftPayloadStreamCodecsRoundTripAllVariants() {
+        var payloads = List.of(
+                new OpenNpcChatPayload(
+                        42,
+                        "harvestfestival:jade",
+                        "harvestfestival.npc.jade.name",
+                        "harvestfestival:textures/entity/jade.png",
+                        "harvestfestival.npc.jade.greeting1",
+                        250L,
+                        "Steve",
+                        100,
+                        "",
+                        "",
+                        -1,
+                        true
+                ),
+                new OpenNpcChatPayload(
+                        7,
+                        "harvestfestival:goddess",
+                        "harvestfestival.npc.goddess.name",
+                        "harvestfestival:textures/entity/goddess.png",
+                        "harvestfestival.npc.goddess.greeting1",
+                        1000L,
+                        "Steve",
+                        5_000,
+                        "harvestfestival.npc.tooltip.weather",
+                        "harvestfestival.npc.goddess.weather.rain1",
+                        -1,
+                        false
+                ),
+                new OpenNpcChatPayload(
+                        99,
+                        "harvestfestival:tiberius",
+                        "harvestfestival.npc.tiberius.name",
+                        "harvestfestival:textures/entity/tiberius.png",
+                        "harvestfestival.npc.tiberius.greeting10",
+                        500L,
+                        "Steve",
+                        25_000,
+                        "harvestfestival.npc.tooltip.calendar",
+                        "harvestfestival.npc.tiberius.time",
+                        4,
+                        true
+                )
+        );
+        var buffer = Unpooled.buffer();
+        try {
+            for (OpenNpcChatPayload payload : payloads) {
+                OpenNpcChatPayload.STREAM_CODEC.encode(buffer, payload);
+                assertEquals(payload, OpenNpcChatPayload.STREAM_CODEC.decode(buffer));
+                assertFalse(buffer.isReadable());
+            }
+            var giftPayload = new GiveNpcGiftPayload(12345);
+            GiveNpcGiftPayload.STREAM_CODEC.encode(buffer, giftPayload);
+            assertEquals(giftPayload, GiveNpcGiftPayload.STREAM_CODEC.decode(buffer));
+            assertFalse(buffer.isReadable());
+        } finally {
+            buffer.release();
+        }
+    }
+
+    @Test
+    void selectGiftDialogueResolvesSpecificAndGenericKeysInBothLanguages() throws Exception {
+        Map<Identifier, Resource> entries = new LinkedHashMap<>();
+        for (String name : ALL_NPC_IDS) {
+            byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/" + name + ".json");
+            entries.put(
+                    Identifier.parse("harvestfestival:npcs/harvestfestival/" + name + ".json"),
+                    new Resource(null, () -> new ByteArrayInputStream(bytes)));
+        }
+        Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(entries, msg -> fail("Unexpected warning: " + msg));
+        JsonObject enUs = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/en_us.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+        JsonObject ptBr = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/pt_br.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+
+        List<String> suffixes = List.of("awesome", "good", "decent", "dislike", "bad", "terrible", "reject", "no");
+        for (String name : ALL_NPC_IDS) {
+            NpcDefinition def = loaded.get(Identifier.fromNamespaceAndPath("harvestfestival", name));
+            assertNotNull(def);
+            for (String suffix : suffixes) {
+                String key = NpcRegistry.selectGiftDialogue(def, suffix);
+                assertTrue(enUs.has(key), "Missing en_us gift dialogue key: " + key);
+                assertTrue(ptBr.has(key), "Missing pt_br gift dialogue key: " + key);
+            }
+        }
+
+        NpcDefinition katlin = loaded.get(Identifier.parse("harvestfestival:katlin"));
+        assertEquals("harvestfestival.npc.katlin.gift.no", NpcRegistry.selectGiftDialogue(katlin, "no"));
+        assertEquals("harvestfestival.npc.katlin.gift.reject", NpcRegistry.selectGiftDialogue(katlin, "reject"));
+
+        NpcDefinition goddess = loaded.get(Identifier.parse("harvestfestival:goddess"));
+        assertEquals("harvestfestival.npc.goddess.gift.no", NpcRegistry.selectGiftDialogue(goddess, "no"));
+        assertEquals("harvestfestival.npc.goddess.gift.reject", NpcRegistry.selectGiftDialogue(goddess, "reject"));
+
+        NpcDefinition jade = loaded.get(Identifier.parse("harvestfestival:jade"));
+        assertEquals("harvestfestival.npc.jade.gift.awesome", NpcRegistry.selectGiftDialogue(jade, "awesome"));
+        assertEquals("harvestfestival.npc.generic.adult.gift.no", NpcRegistry.selectGiftDialogue(jade, "no"));
+        assertEquals("harvestfestival.npc.generic.adult.gift.reject", NpcRegistry.selectGiftDialogue(jade, "reject"));
+
+        NpcDefinition jamie = loaded.get(Identifier.parse("harvestfestival:jamie"));
+        assertEquals("harvestfestival.npc.jamie.gift.good", NpcRegistry.selectGiftDialogue(jamie, "good"));
+        assertEquals("harvestfestival.npc.jamie.gift.no", NpcRegistry.selectGiftDialogue(jamie, "no"));
+        assertEquals("harvestfestival.npc.generic.elder.gift.reject", NpcRegistry.selectGiftDialogue(jamie, "reject"));
+
+        NpcDefinition abi = loaded.get(Identifier.parse("harvestfestival:abi"));
+        assertEquals("harvestfestival.npc.abi.gift.awesome", NpcRegistry.selectGiftDialogue(abi, "awesome"));
+        assertEquals("harvestfestival.npc.generic.child.gift.no", NpcRegistry.selectGiftDialogue(abi, "no"));
+        assertEquals("harvestfestival.npc.generic.child.gift.reject", NpcRegistry.selectGiftDialogue(abi, "reject"));
+
+        assertTrue(enUs.has("harvestfestival.npc.tooltip.gift"));
+        assertTrue(ptBr.has("harvestfestival.npc.tooltip.gift"));
+    }
+
+    @Test
+    void codecSupportsOptionalEyeHeightAndRejectsNonPositiveValues() {
+        var gson = new Gson();
+        var omitted = NpcDefinition.CODEC.parse(JsonOps.INSTANCE, gson.fromJson(
+                "{\"id\":\"harvestfestival:a\",\"texture\":\"harvestfestival:textures/entity/jamie.png\"}",
+                JsonObject.class)).getOrThrow();
+        assertTrue(omitted.eyeHeight().isEmpty());
+
+        var custom = NpcDefinition.CODEC.parse(JsonOps.INSTANCE, gson.fromJson(
+                "{\"id\":\"harvestfestival:b\",\"eye_height\":1.67,\"texture\":\"harvestfestival:textures/entity/tiberius.png\"}",
+                JsonObject.class)).getOrThrow();
+        assertEquals(Optional.of(1.67F), custom.eyeHeight());
+
+        var invalid = NpcDefinition.CODEC.parse(JsonOps.INSTANCE, gson.fromJson(
+                "{\"id\":\"harvestfestival:c\",\"eye_height\":0.0,\"texture\":\"harvestfestival:textures/entity/jamie.png\"}",
+                JsonObject.class));
+        assertTrue(invalid.isError());
+    }
+
+    @Test
+    void allNineteenNpcNamesAreUniqueIdenticalAcrossLanguagesAndConsistentInDialogues() throws Exception {
+        JsonObject enUs = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/en_us.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+        JsonObject ptBr = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/pt_br.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+
+        Set<String> seenNames = new HashSet<>();
+        for (String id : ALL_NPC_IDS) {
+            String key = "harvestfestival.npc." + id + ".name";
+            assertTrue(enUs.has(key), "Missing en_us name key: " + key);
+            assertTrue(ptBr.has(key), "Missing pt_br name key: " + key);
+            String enName = enUs.get(key).getAsString();
+            String ptName = ptBr.get(key).getAsString();
+            assertFalse(enName.isBlank(), "Blank en_us name for " + id);
+            assertEquals(enName, ptName, "Name mismatch between en_us and pt_br for " + id);
+            assertTrue(seenNames.add(enName), "Duplicate NPC display name: " + enName);
+        }
+        assertEquals(19, seenNames.size());
+
+        Pattern forbiddenLegacyNames = Pattern.compile(
+                "\\b(Déborah|James|Jéssica|Alice|Dionísio|Íris|Eduardo|Edu|Anastácia|Tibério|Bernardo|Jonas|Lara|Jacob)\\b");
+        for (var entry : ptBr.entrySet()) {
+            if (entry.getKey().startsWith("harvestfestival.npc.")) {
+                String value = entry.getValue().getAsString();
+                assertFalse(forbiddenLegacyNames.matcher(value).find(),
+                        "Legacy divergent NPC name found in pt_br key '" + entry.getKey() + "': " + value);
+            }
+        }
     }
 }

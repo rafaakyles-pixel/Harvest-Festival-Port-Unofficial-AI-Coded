@@ -1,0 +1,35 @@
+{
+    "categories":  {
+                       "flower":  "good",
+                       "plant":  "good",
+                       "herb":  "good",
+                       "money":  "decent",
+                       "mineral":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "#c:crops/grape",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:allium",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:rabbit_foot",
+                      "quality":  "good"
+                  },
+                  {
+                      "item":  "minecraft:stone",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#c:stones",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "#minecraft:logs",
+                      "quality":  "terrible"
+                  }
+              ]
+}

@@ -1,0 +1,37 @@
+{
+    "categories":  {
+                       "egg":  "good",
+                       "fruit":  "good",
+                       "meat":  "bad"
+                   },
+    "items":  [
+                  {
+                      "item":  "#c:crops/banana",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "#c:crops/corn",
+                      "quality":  "awesome"
+                  },
+                  {
+                      "item":  "minecraft:rabbit_foot",
+                      "quality":  "bad"
+                  },
+                  {
+                      "item":  "minecraft:beef",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:porkchop",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:rabbit",
+                      "quality":  "terrible"
+                  },
+                  {
+                      "item":  "minecraft:mutton",
+                      "quality":  "terrible"
+                  }
+              ]
+}

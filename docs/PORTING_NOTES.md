@@ -23,8 +23,9 @@ Não há tabela global acumulativa nem diário de fatias neste arquivo.
 
 | Quando consultar | Contrato vigente |
 | --- | --- |
-| Base de NPCs e NPCs iniciais (fatia 24), diálogos, APIs verificadas e pendências | [NPCs](porting/npcs.md) |
-| Ouro, attachments, sincronização, aniversários do jogador/NPCs | [Jogador](porting/jogador.md) |
+| Base de NPCs e 19 NPCs iniciais da vila (fatias 24, 26, 27, 28 e 29), nomes padronizados, diálogos, corações, botão do Tiberius, presentes por tags (`GiftRegistry`), rotinas diárias (`NpcSchedule`), APIs verificadas e pendências | [NPCs](porting/npcs.md) |
+| Base persistente de cidades por dimensão (`TownSavedData`), âncoras de localização e comando `/hf town` (fatia 29) | [Cidades](porting/town.md) |
+| Ouro, relacionamentos com NPCs (`GIFTED`/`BIRTHDAY_GIFT`), attachments, sincronização, aniversários do jogador/NPCs | [Jogador](porting/jogador.md) |
 | Relógio, datas, clima diário/previsão, virada do dia, qualquer consumidor de `NewDayEvent` | [Calendário](porting/calendario.md) |
 | Caixa, fila, preços por item/tag, venda e pagamento | [Remessas](porting/remessas.md) |
 | Enxada/regador/foice até mystril, carga/área/nível/durabilidade, água, esforço e solo | [Ferramentas](porting/ferramentas.md) |
@@ -98,7 +99,7 @@ $env:TMP = $env:TEMP
 
 ## Equivalências e limites de verificação
 
-- Fatia 24 implementada em [NPCs](porting/npcs.md): entidade `HfNpcEntity`, `NpcRegistry` data-driven, `NpcChatScreen` dedicada e os 4 NPCs iniciais (`goddess`, `yulif`, `jade`, `jamie`); `runClient`/dedicado/cenário 8 pendentes de validação manual. Pendência obrigatória: 25 para foice nas ervas HF antes da expansão de NPCs na 26, com critérios em [Ferramentas](porting/ferramentas.md#fatia-25-proposta--foice-nas-ervas-daninhas-hf). Não inclui flores/folhas/vegetação vanilla; coleta diária geral, ferramentas especiais madeira/pedra e 19-B adiadas.
+- Fatia 25 implementada em [Ferramentas](porting/ferramentas.md#fatia-25--foice-nas-ervas-daninhas-hf): foice nas ervas daninhas HF (`harvestfestival:weed` via tag `sickle_weeds`, `SickleArea.isTarget`, `FieldWeedBlock.onDestroyedByPlayer` -> `creativeBreak` sem loot/custos no criativo); `runClient`/dedicado/cenário 8 pendentes. Fatia 24 implementada em [NPCs](porting/npcs.md): entidade `HfNpcEntity`, `NpcRegistry` data-driven, `NpcChatScreen` dedicada e os 4 NPCs iniciais (`goddess`, `yulif`, `jade`, `jamie`). Não inclui flores/folhas/vegetação vanilla; coleta diária geral, ferramentas especiais madeira/pedra e 19-B adiadas.
 
 - Fatia 23: pesos de morte configuráveis e apresentação murcha em [Cultivos](porting/cultivos.md#fatia-23--pesos-da-morte-e-apresentação-murcha); área criativa sem custos/nível em [Ferramentas](porting/ferramentas.md#fatia-23--área-da-foice-no-criativo). Divergências autorizadas, sem mixin/pacote novo ou migração de mortos. NPCs na 24, com plano aprovado no contrato próprio; coleta diária geral, ferramentas especiais de madeira/pedra e 19-B continuam adiadas.
 

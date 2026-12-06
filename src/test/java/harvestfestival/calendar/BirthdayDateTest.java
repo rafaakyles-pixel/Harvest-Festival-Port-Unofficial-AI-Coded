@@ -2,6 +2,8 @@ package harvestfestival.calendar;
 
 import com.mojang.serialization.JsonOps;
 import com.google.gson.JsonParser;
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.VarInt;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,5 +32,23 @@ class BirthdayDateTest {
         assertTrue(birthday.matches(CalendarDate.of(12, Season.AUTUMN, 7)));
         assertFalse(birthday.matches(CalendarDate.of(13, Season.AUTUMN, 7)));
         assertFalse(birthday.matches(CalendarDate.of(12, Season.SPRING, 7)));
+    }
+
+    @Test
+    void seasonCodecAndStreamCodecRejectInvalidValues() {
+        for (Season season : Season.values()) {
+            assertEquals(season, Season.CODEC.parse(JsonOps.INSTANCE,
+                    Season.CODEC.encodeStart(JsonOps.INSTANCE, season).getOrThrow()).getOrThrow());
+        }
+        assertTrue(Season.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("\"monsoon\"")).error().isPresent());
+
+        var buffer = Unpooled.buffer();
+        try {
+            VarInt.write(buffer, Season.values().length);
+            VarInt.write(buffer, 1);
+            assertThrows(IllegalArgumentException.class, () -> BirthdayDate.STREAM_CODEC.decode(buffer));
+        } finally {
+            buffer.release();
+        }
     }
 }

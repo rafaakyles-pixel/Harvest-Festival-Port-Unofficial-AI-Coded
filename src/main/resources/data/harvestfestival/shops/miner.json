@@ -1,0 +1,19 @@
+{
+  "id": "harvestfestival:miner",
+  "npc": "harvestfestival:brandon",
+  "name_key": "harvestfestival.shop.miner",
+  "hours": [
+    { "weekday": "monday", "open": 11000, "close": 16000 },
+    { "weekday": "tuesday", "open": 11000, "close": 16000 },
+    { "weekday": "wednesday", "open": 11000, "close": 16000 },
+    { "weekday": "thursday", "open": 11000, "close": 16000 },
+    { "weekday": "friday", "open": 11000, "close": 16000 },
+    { "weekday": "saturday", "open": 11000, "close": 16000 }
+  ],
+  "listings": [
+    { "id": "torch", "item": "minecraft:torch", "cost": 40, "stock": 160 },
+    { "id": "coal", "item": "minecraft:coal", "cost": 150 },
+    { "id": "iron_ingot", "item": "minecraft:iron_ingot", "cost": 300 },
+    { "id": "gold_ingot", "item": "minecraft:gold_ingot", "cost": 500 }
+  ]
+}

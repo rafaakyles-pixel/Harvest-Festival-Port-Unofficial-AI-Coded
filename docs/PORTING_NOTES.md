@@ -23,7 +23,8 @@ Não há tabela global acumulativa nem diário de fatias neste arquivo.
 
 | Quando consultar | Contrato vigente |
 | --- | --- |
-| Base de NPCs e 19 NPCs iniciais da vila (fatias 24, 26, 27, 28 e 29), nomes padronizados, diálogos, corações, botão do Tiberius, presentes por tags (`GiftRegistry`), rotinas diárias (`NpcSchedule`), APIs verificadas e pendências | [NPCs](porting/npcs.md) |
+| Base de NPCs e 19 NPCs iniciais da vila (fatias 24, 26, 27, 28, 29 e 30), nomes padronizados, diálogos, corações, botão do Tiberius, presentes por tags (`GiftRegistry`), rotinas diárias (`NpcSchedule`), lojas e pendências | [NPCs](porting/npcs.md) |
+| Lojas e comércio (`ShopRegistry`, `ShopHours`, `ShopStockData`, `ShopTransactions`, `NpcShopScreen`, 6 lojas iniciais) | [Lojas](porting/shops.md) |
 | Base persistente de cidades por dimensão (`TownSavedData`), âncoras de localização e comando `/hf town` (fatia 29) | [Cidades](porting/town.md) |
 | Ouro, relacionamentos com NPCs (`GIFTED`/`BIRTHDAY_GIFT`), attachments, sincronização, aniversários do jogador/NPCs | [Jogador](porting/jogador.md) |
 | Relógio, datas, clima diário/previsão, virada do dia, qualquer consumidor de `NewDayEvent` | [Calendário](porting/calendario.md) |

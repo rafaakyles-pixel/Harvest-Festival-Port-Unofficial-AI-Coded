@@ -318,7 +318,8 @@ class NpcRegistryTest {
                         "",
                         "",
                         -1,
-                        true
+                        true,
+                        false
                 ),
                 new OpenNpcChatPayload(
                         7,
@@ -332,6 +333,7 @@ class NpcRegistryTest {
                         "harvestfestival.npc.tooltip.weather",
                         "harvestfestival.npc.goddess.weather.rain1",
                         -1,
+                        false,
                         false
                 ),
                 new OpenNpcChatPayload(
@@ -346,6 +348,22 @@ class NpcRegistryTest {
                         "harvestfestival.npc.tooltip.calendar",
                         "harvestfestival.npc.tiberius.time",
                         4,
+                        true,
+                        true
+                ),
+                new OpenNpcChatPayload(
+                        105,
+                        "harvestfestival:jenni",
+                        "harvestfestival.npc.jenni.name",
+                        "harvestfestival:textures/entity/jenni.png",
+                        "harvestfestival.npc.jenni.greeting1",
+                        1500L,
+                        "Steve",
+                        10_000,
+                        "harvestfestival.npc.tooltip.clock",
+                        "harvestfestival.npc.jenni.shop",
+                        -1,
+                        true,
                         true
                 )
         );
@@ -418,6 +436,17 @@ class NpcRegistryTest {
 
         assertTrue(enUs.has("harvestfestival.npc.tooltip.gift"));
         assertTrue(ptBr.has("harvestfestival.npc.tooltip.gift"));
+        assertTrue(enUs.has("harvestfestival.npc.tooltip.clock"));
+        assertTrue(ptBr.has("harvestfestival.npc.tooltip.clock"));
+        assertTrue(enUs.has("harvestfestival.npc.tooltip.shop"));
+        assertTrue(ptBr.has("harvestfestival.npc.tooltip.shop"));
+
+        for (String shopNpc : List.of("jenni", "yulif", "brandon", "jim", "ashlee")) {
+            NpcDefinition def = loaded.get(Identifier.fromNamespaceAndPath("harvestfestival", shopNpc));
+            assertEquals(Optional.of("harvestfestival.npc." + shopNpc + ".shop"),
+                    NpcRegistry.selectShopDialogue(def),
+                    "Expected active .shop dialogue for " + shopNpc);
+        }
     }
 
     @Test

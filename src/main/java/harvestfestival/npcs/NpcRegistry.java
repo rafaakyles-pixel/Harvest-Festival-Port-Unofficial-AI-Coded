@@ -131,4 +131,20 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
         }
         return "harvestfestival.npc.generic." + npc.age().name().toLowerCase(Locale.ROOT) + ".gift." + suffix;
     }
+
+    public static Optional<String> selectShopDialogue(NpcDefinition npc) {
+        List<NpcDefinition.DialogueEntry> candidates = npc.dialogues().stream()
+                .filter(NpcDefinition.DialogueEntry::isAvailable)
+                .filter(entry -> "shop".equals(entry.type()))
+                .toList();
+        if (candidates.isEmpty()) {
+            return Optional.empty();
+        }
+        for (NpcDefinition.DialogueEntry candidate : candidates) {
+            if (candidate.key().endsWith(".shop")) {
+                return Optional.of(candidate.key());
+            }
+        }
+        return Optional.of(candidates.getFirst().key());
+    }
 }

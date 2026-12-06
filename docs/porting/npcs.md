@@ -1,4 +1,4 @@
-# NPCs — base, NPCs da vila, afinidade/diálogo, presentes e rotinas diárias (fatias 24, 26, 27, 28 e 29)
+# NPCs — base, NPCs da vila, afinidade/diálogo, presentes, rotinas e lojas (fatias 24, 26, 27, 28, 29 e 30)
 
 ## Estado e recorte implementado
 
@@ -6,7 +6,8 @@
 - **Fatia 26 (aprovada em 06/12/2026):** adicionados os **15 NPCs restantes da vila** (`ashlee`, `jim`, `jenni`, `candice`, `daniel`, `brandon`, `liara`, `katlin`, `jacob`, `thomas`, `cloe`, `abi`, `girafi`, `tiberius`, `fenn`) com definições JSON, aniversários, texturas originais 64×64 e traduções `en_us`/`pt_br` das saudações alcançáveis, além de correções na formatação de placeholders e na renderização infantil/`slim`.
 - **Fatia 27 (aprovada em 06/12/2026, incluindo calibração de `eye_height` e flutuação da Deusa pós-27):** conversa diária em `HfNpcEntity.mobInteract` via `PlayerRelationships.talkTo` (marca `MET` + `TALKED` e soma `+100` RP 1×/dia, com reset no `NewDayEvent`), indicador de 10 corações em `NpcChatScreen`, generalização do botão de informação em `OpenNpcChatPayload`/`NpcChatScreen` e ativação do botão de calendário do `tiberius` (`harvestfestival.npc.tiberius.first` / `tiberius.time` e `harvestfestival.npc.tooltip.calendar`).
 - **Fatia 28 (aprovada em 06/12/2026):** sistema data-driven de presentes por tags (`GiftCategory`, `GiftQuality`, `GiftSubject`, `GiftPreferences`, `GiftRegistry`), status `GIFTED` (diário) e `BIRTHDAY_GIFT` (sazonal) em `RelationStatus`/`RelationshipData`, fluxo cliente → servidor (`GiveNpcGiftPayload` + `NpcGifts` + botão de presente em `NpcChatScreen`), multiplicador de aniversário (`×10` via `NpcBirthdays`) e ativação das falas `.gift*` dos 19 NPCs + genéricas (`adult`/`child`/`elder`) + `harvestfestival.npc.tooltip.gift` em `en_us.json` e `pt_br.json`.
-- **Fatia 29 (implementada em 06/12/2026):** padronização dos nomes `.name` dos 19 NPCs (únicos e idênticos em `en_us.json` e `pt_br.json`, atualizando citações divergentes nos diálogos `pt_br`), base de cidades (`harvestfestival.town`) e rotinas diárias data-driven (`NpcSchedule` opcional em `NpcDefinition` + `NpcScheduleGoal` em `HfNpcEntity`) com agendas transcritas para os 17 NPCs com rotina (`goddess` e `brandon` sem agenda).
+- **Fatia 29 (aprovada em 06/12/2026):** padronização dos nomes `.name` dos 19 NPCs (únicos e idênticos em `en_us.json` e `pt_br.json`, atualizando citações divergentes nos diálogos `pt_br`), base de cidades (`harvestfestival.town`) e rotinas diárias data-driven (`NpcSchedule` opcional em `NpcDefinition` + `NpcScheduleGoal` em `HfNpcEntity`) com agendas transcritas para os 17 NPCs com rotina (`goddess` e `brandon` sem agenda).
+- **Fatia 30 (implementada em 06/12/2026):** integração de lojas no fluxo dos NPCs (`OpenNpcChatPayload` ampliado para 13 campos com `shopOpen` usando `StreamCodec.of`; botão `harvestfestival.npc.tooltip.shop` em `NpcChatScreen` enviando `RequestOpenShopPayload`; botão de horário `harvestfestival.npc.tooltip.clock` via `NpcRegistry.selectShopDialogue` para NPCs com loja sem botão de info prioritário; ativação das falas `.shop` de `jenni`, `yulif`, `brandon`, `jim` e `ashlee`, e ajuste de `jenni.shop.wednesday` para `requires_system: "quests"`). Contrato completo das lojas em [Lojas](shops.md).
 
 ## Evidência consultada no original
 
@@ -67,7 +68,7 @@ Decisões aplicadas na fatia 26:
 - **Nomes padronizados e rotinas diárias (`NpcSchedule`, `NpcScheduleGoal`, `WorldCalendar.timeOfDay`):**
   - Todos os 19 NPCs usam nomes `.name` únicos e idênticos em `en_us.json` e `pt_br.json` (`Abii`, `Ashlee`, `Brandon`, `Candice`, `Cloe`, `Danieru`, `Fenn`, `Harvest Goddess`, `Jade`, `Jakob`, `Jeimmi`, `Jenni`, `Jim`, `Johan`, `Katlin`, `Liara`, `Tiberius`, `Tomas`, `Yulif`), com citações correspondentes corrigidas em `pt_br.json`.
   - `NpcSchedule` (campo opcional `"schedule"` em `NpcDefinition`) suporta `default_location`/`default_distance`/`default_updates_before_teleport` e `entries` por `season`, `weekday` (`sunday..saturday`, ordem original domingo→sábado), `time` (`0..24000`), `location`, `distance` e `updates_before_teleport`, recarregáveis via `/reload`.
-  - `NpcScheduleGoal` (registrado em `HfNpcEntity.registerGoals`, com `navigation.setCanOpenDoors(true)`) permanece inativo quando `offset > 0` (`goddess`), resolve o alvo via `WorldCalendar.get` + `WorldCalendar.timeOfDay` + `TownSavedData.findClosest` + âncora nomeada, caminha ou usa `DefaultRandomPos`, teleporta via `randomTeleport` após `updatesBeforeTeleport` tentativas falhas, alinha rotação para `anchor.facing()` quando `distance <= 1.0` e perambula quando `distance > 1.0`.
+  - `NpcScheduleGoal` (registrado em `HfNpcEntity.registerGoals`, com `navigation.setCanOpenDoors(true)` e `requiresUpdateEveryTick = true`) permanece inativo quando `offset > 0` (`goddess`), reavalia o alvo a cada 20 ticks via `WorldCalendar.get` + `WorldCalendar.timeOfDay` + `TownSavedData.findClosest` + âncora nomeada, inicia navegação imediata ao detectar mudança de âncora (sem sobrescrever `anchorPos` ao perambular), teleporta via `randomTeleport` após `updatesBeforeTeleport` tentativas falhas, alinha rotação para `anchor.facing()` quando `distance <= 1.0` e perambula quando `distance > 1.0`.
 
 ## Divergências registradas em relação ao original
 
@@ -75,10 +76,6 @@ Decisões aplicadas na fatia 26:
 2. Definições de NPC e diálogos em JSON de datapack (`data/harvestfestival/npcs/...`) + `en_us.json`/`pt_br.json`, em vez de registro Java + `.lang` legado.
 3. Invocação administrativa via `/hf npc summon <id>` (ou `/summon harvestfestival:npc`) em vez de `ItemNPCSpawner` acoplado a cidade.
 4. Sem construções automáticas (`buildings`), lojas, quests, festivais ou casamento nesta fatia.
-16. Nomes `.name` padronizados e idênticos nos 19 NPCs entre `en_us.json` e `pt_br.json` por decisão do responsável na fatia 29 (removendo títulos como `Mayor Jeimmi`/`Granny Katlin` e nomes traduzidos em `pt_br` como `Déborah`/`James`/`Jéssica`/`Alice`/`Dionísio`/`Íris`/`Eduardo`/`Anastácia`/`Tibério`/`Bernardo`/`Jonas`/`Lara`/`Jacob`).
-17. Rotinas diárias data-driven em JSON (`NpcSchedule` dentro dos arquivos `data/harvestfestival/npcs/...`), usando `floorKey` em vez de `lowerKey` do `Schedule.java` original (corrigindo falha em entradas exatas de início de estação/dia/hora) e mantendo entradas de festivais e condições de convite adiadas até as fatias 31/32.
-18. Em `katlin.json`, a entrada de domingo 06:00 (`church.pew.centre`) foi corrigida a partir do erro de digitação do `HFSchedules.java` original (onde `SATURDAY` aparecia no bloco de domingo e era sobrescrito logo abaixo por `GODDESS_POND_FRONT_LEFT`).
-19. `NpcScheduleGoal` teleporta via `LivingEntity#randomTeleport` e alinha rotação para a direção horizontal da âncora quando `distance <= 1.0`.
 5. `liara.greeting15` presente no `pt_BR.lang` original foi omitida porque não existe no `en_US.lang` e a lista de diálogos não depende do idioma.
 6. Hitbox infantil usa a escala de idade vanilla via `isBaby()`/`refreshDimensions()`, sem conferência em execução do tamanho específico do original.
 7. Renderizador próprio sobre `MobRenderer` com camadas `BABY_LAYER`/`BABY_SLIM_LAYER` registradas no mod, pois o vanilla 26.2 não fornece `ModelLayers` infantis para `PlayerModel`.
@@ -90,23 +87,27 @@ Decisões aplicadas na fatia 26:
 13. Presentes da Deusa (`PacketGoddessGift` / arremesso no lago e livro de estatísticas) e multiplicador de Natal (`CHRISTMAS_GIFT ×5`) adiados; a Deusa não recebe botão de presente nesta fatia.
 14. Categorias e preferências de presentes usam tags JSON e datapack recarregável (`data/harvestfestival/tags/item/gifts/` e `gift_preferences/`): tags vanilla como `#minecraft:signs`, `#minecraft:banners` e `#minecraft:small_flowers` incluem variantes modernas do Minecraft 26.2; detecção de bloco-entidade usa `EntityBlock` do 26.2 (ex.: `flower_pot` não é mais `EntityBlock`); itens de sistemas ainda não portados ficam fora das tags.
 15. Tradução para `pt_br` das 8 chaves de presentes ausentes no `pt_BR.lang` original (`tooltip.gift`, `generic.child.gift.no`, `generic.elder.gift.no`, `goddess.gift.no`, `goddess.gift.reject`, `jamie.gift.no`, `katlin.gift.no`, `katlin.gift.reject`).
+16. Nomes `.name` padronizados e idênticos nos 19 NPCs entre `en_us.json` e `pt_br.json` por decisão do responsável na fatia 29 (removendo títulos como `Mayor Jeimmi`/`Granny Katlin` e nomes traduzidos em `pt_br` como `Déborah`/`James`/`Jéssica`/`Alice`/`Dionísio`/`Íris`/`Eduardo`/`Anastácia`/`Tibério`/`Bernardo`/`Jonas`/`Lara`/`Jacob`).
+17. Rotinas diárias data-driven em JSON (`NpcSchedule` dentro dos arquivos `data/harvestfestival/npcs/...`), usando `floorKey` em vez de `lowerKey` do `Schedule.java` original (corrigindo falha em entradas exatas de início de estação/dia/hora) e mantendo entradas de festivais e condições de convite adiadas até as fatias 31/32.
+18. Em `katlin.json`, a entrada de domingo 06:00 (`church.pew.centre`) foi corrigida a partir do erro de digitação do `HFSchedules.java` original (onde `SATURDAY` aparecia no bloco de domingo e era sobrescrito logo abaixo por `GODDESS_POND_FRONT_LEFT`).
+19. `NpcScheduleGoal` teleporta via `LivingEntity#randomTeleport` e alinha rotação para a direção horizontal da âncora quando `distance <= 1.0`.
 
 ## Diálogos pendentes por dependência
 
 As entradas abaixo estão catalogadas nos JSONs com `requires_system` e ignoradas na seleção até que o respectivo sistema exista:
 - `festivals`: falas `.festival.*` dos 19 NPCs (e `CHRISTMAS_GIFT` ×5 na fatia 32).
 - `marriage`: falas `.marriage*` dos NPCs elegíveis (`goddess`, `yulif`, `jade`, `ashlee`, `jim`, `jenni`, `candice`, `daniel`, `brandon`, `liara`, `jacob`, `cloe`, `girafi`, `tiberius`) e placeholders `%2$s`/`%3$s` (fallback `harvestfestival.nolover`).
-- `shops`: falas `.shop` (`yulif`, `ashlee`, `jim`, `daniel`, `brandon`, `liara`, `jacob`, `girafi`), `.buy` (`jade`) e info da `jenni` (`shop` e `shop.wednesday`).
+- `shops`: falas `.shop` dos NPCs cuja loja ainda não foi portada (`girafi`, `liara`, `jacob`), `.buy` (`jade`) e `daniel` (sem loja na 0.6.x) — `jenni`, `yulif`, `brandon`, `jim` e `ashlee` tiveram `.shop` ativados na fatia 30.
 - `buildings`: falas `harvestfestival.npc.builder.*` (`yulif`).
-- `quests`: `tutorial.chicken.reminder.poultry` (`goddess`), `tutorial.cow.reminder.barn` (`yulif`), `trade.seeds.reminder` / `trade.tools.reminder` / `tutorial.supermarket.reminder.supermarket` (`jade`), `tutorial.upgrading.reminder.blacksmith.<id>` (`goddess`, `yulif`, `jade`, `jenni`, `candice`, `jim`), e `trade.bless.reminder` (`thomas`).
+- `quests`: `tutorial.chicken.reminder.poultry` (`goddess`), `tutorial.cow.reminder.barn` (`yulif`), `trade.seeds.reminder` / `trade.tools.reminder` / `tutorial.supermarket.reminder.supermarket` (`jade`), `tutorial.upgrading.reminder.blacksmith.<id>` (`goddess`, `yulif`, `jade`, `jenni`, `candice`, `jim`), `trade.bless.reminder` (`thomas`) e `jenni.shop.wednesday` (`jenni`).
 - **Observação (`jacob`):** `GreetingLocation` no píer do lago de pesca (`harvestfestival.npc.location.harvestfestival.fishing.hole.greeting*`) não possui chave traduzida no original e permanece fora dos JSONs, pendente de cidades (fatia 29).
 
 ## Validação e limitações
 
 - **Automatizada (fatia 29):**
   - `NpcRegistryTest` (11 testes ao todo; +1 novo `allNineteenNpcNamesAreUniqueIdenticalAcrossLanguagesAndConsistentInDialogues` validando os 19 `.name` únicos/idênticos e ausência de nomes divergentes nas falas `pt_br`).
-  - `NpcScheduleTest` (4 testes novos: `WorldCalendar.timeOfDay`, resolução por estação/dia da semana domingo→sábado/horário/fallback, rejeição de JSON inválido e carga das agendas reais dos 19 NPCs).
+  - `NpcScheduleTest` (5 testes novos: `WorldCalendar.timeOfDay`, resolução por estação/dia da semana domingo→sábado/horário/fallback, rejeição de JSON inválido, carga das agendas reais dos 19 NPCs e sequência completa de transições horárias para `yulif` e `ashlee`).
   - `TownSavedDataTest` (3 testes novos) documentado em [Cidades](town.md).
   - `GiftRegistryTest` (6 testes) e `RelationshipGiftTest` (3 testes) preservados.
-  - Suíte total via `.\gradlew.bat build test --rerun`: 416 testes efetivamente executados (8 novos na fatia 29), 0 falhas/erros/ignorados.
+  - Suíte total via `.\gradlew.bat build test --rerun`: 417 testes efetivamente executados (9 novos na fatia 29), 0 falhas/erros/ignorados.
 - **Limitações:** `runClient`, servidor dedicado, movimentação real de NPCs entre âncoras definidas com `/hf town`, abertura de portas e recarga via `/reload` em mundo vivo e cenário 8 não foram executados pelo agente; permanecem para validação manual.

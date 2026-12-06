@@ -36,5 +36,5 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` (
 
 ## Validação e limitações
 
-- **Automatizada:** `TownSavedDataTest` (3 testes novos: round-trip `CODEC` em `NbtOps`/`JsonOps`, busca por proximidade/limite de 256 blocos/desempate e mutações/normalização/remoção de âncoras) executados na suíte total via `.\gradlew.bat build test --rerun` (416 testes, 0 falhas/erros/ignorados).
+- **Automatizada:** `TownSavedDataTest` (3 testes novos: round-trip `CODEC` em `NbtOps`/`JsonOps`, busca por proximidade/limite de 256 blocos/desempate e mutações/normalização/remoção de âncoras) executados na suíte total via `.\gradlew.bat build test --rerun` (417 testes, 0 falhas/erros/ignorados).
 - **Limitações:** `runClient`, servidor dedicado, execução real dos comandos `/hf town` no jogo e salvamento/reabertura de mundo não foram executados pelo agente; permanecem para validação manual.

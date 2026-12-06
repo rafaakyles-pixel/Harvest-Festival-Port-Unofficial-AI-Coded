@@ -1,0 +1,20 @@
+{
+  "id": "harvestfestival:carpenter",
+  "npc": "harvestfestival:yulif",
+  "name_key": "harvestfestival.shop.carpenter",
+  "hours": [
+    { "weekday": "sunday", "open": 9000, "close": 17500 },
+    { "weekday": "monday", "open": 9000, "close": 17500 },
+    { "weekday": "tuesday", "open": 9000, "close": 17500 },
+    { "weekday": "wednesday", "open": 9000, "close": 17500 },
+    { "weekday": "thursday", "open": 9000, "close": 17500 },
+    { "weekday": "friday", "open": 9000, "close": 17500 }
+  ],
+  "listings": [
+    { "id": "oak_log", "item": "minecraft:oak_log", "cost": 10 },
+    { "id": "stone", "item": "minecraft:stone", "cost": 20 },
+    { "id": "shipping_box", "item": "harvestfestival:shipping_box", "cost": 80 },
+    { "id": "old_sprinkler", "item": "harvestfestival:old_sprinkler", "cost": 800 },
+    { "id": "iron_sprinkler", "item": "harvestfestival:iron_sprinkler", "cost": 1500 }
+  ]
+}

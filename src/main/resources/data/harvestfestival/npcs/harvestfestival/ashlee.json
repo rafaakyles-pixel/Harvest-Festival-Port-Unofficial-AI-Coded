@@ -42,7 +42,7 @@
     { "key": "harvestfestival.npc.ashlee.gift.terrible", "type": "gift" },
     { "key": "harvestfestival.npc.ashlee.marriage.reject", "type": "marriage", "requires_system": "marriage" },
     { "key": "harvestfestival.npc.ashlee.marriage.accept", "type": "marriage", "requires_system": "marriage" },
-    { "key": "harvestfestival.npc.ashlee.shop", "type": "shop", "requires_system": "shops" }
+    { "key": "harvestfestival.npc.ashlee.shop", "type": "shop" }
   ],
   "schedule": {
     "default_location": "ashlee",

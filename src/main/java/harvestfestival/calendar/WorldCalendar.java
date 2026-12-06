@@ -1,5 +1,6 @@
 package harvestfestival.calendar;
 
+import java.util.Locale;
 import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.clock.WorldClock;
@@ -32,6 +33,32 @@ public final class WorldCalendar {
     public static void set(MinecraftServer server, CalendarDate date) {
         server.clockManager().setTotalTicks(clock(server), date.atTimeOfDay(ticks(server)));
         DailyUpdates.rebase(server);
+    }
+
+    public static long ticksForTimeOfDay(CalendarDate date, long hfTimeOfDay) {
+        long normalizedHf = Math.floorMod(hfTimeOfDay, CalendarDate.TICKS_PER_DAY);
+        long dayOffset = Math.floorMod(normalizedHf - 6000L, CalendarDate.TICKS_PER_DAY);
+        return Math.addExact(date.startTicks(), dayOffset);
+    }
+
+    public static void setTimeOfDay(MinecraftServer server, long hfTimeOfDay) {
+        server.clockManager().setTotalTicks(clock(server), ticksForTimeOfDay(get(server), hfTimeOfDay));
+        DailyUpdates.rebase(server);
+    }
+
+    public static void addTicks(MinecraftServer server, long delta) {
+        long target = Math.addExact(ticks(server), delta);
+        if (target < 0L) {
+            throw new ArithmeticException("World clock ticks cannot be negative");
+        }
+        server.clockManager().setTotalTicks(clock(server), target);
+    }
+
+    public static String formatTimeOfDay(long hfTimeOfDay) {
+        long normalized = Math.floorMod(hfTimeOfDay, CalendarDate.TICKS_PER_DAY);
+        int hours = (int) (normalized / 1000L);
+        int minutes = (int) ((normalized % 1000L) * 60L / 1000L);
+        return String.format(Locale.ROOT, "%02d:%02d", hours, minutes);
     }
 
     public static void prepareNextDay(MinecraftServer server) {

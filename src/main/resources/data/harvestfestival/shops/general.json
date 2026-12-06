@@ -1,0 +1,46 @@
+{
+  "id": "harvestfestival:general",
+  "npc": "harvestfestival:jenni",
+  "name_key": "harvestfestival.shop.general",
+  "hours": [
+    { "weekday": "monday", "open": 9000, "close": 17000 },
+    { "weekday": "tuesday", "open": 9000, "close": 17000 },
+    { "weekday": "thursday", "open": 9000, "close": 17000 },
+    { "weekday": "friday", "open": 9000, "close": 17000 },
+    { "weekday": "saturday", "open": 11000, "close": 15000 }
+  ],
+  "listings": [
+    { "id": "turnip_seeds", "item": "harvestfestival:turnip_seeds", "cost": 300, "seasons": ["spring"] },
+    { "id": "potato_seeds", "item": "harvestfestival:potato_seeds", "cost": 350, "seasons": ["spring"] },
+    { "id": "cucumber_seeds", "item": "harvestfestival:cucumber_seeds", "cost": 400, "seasons": ["spring"] },
+    { "id": "strawberry_seeds", "item": "harvestfestival:strawberry_seeds", "cost": 800, "seasons": ["spring"] },
+    { "id": "cabbage_seeds", "item": "harvestfestival:cabbage_seeds", "cost": 1500, "seasons": ["spring"] },
+
+    { "id": "onion_seeds", "item": "harvestfestival:onion_seeds", "cost": 350, "seasons": ["summer"] },
+    { "id": "tomato_seeds", "item": "harvestfestival:tomato_seeds", "cost": 500, "seasons": ["summer"] },
+    { "id": "pumpkin_seeds", "item": "harvestfestival:pumpkin_seeds", "cost": 450, "seasons": ["summer"] },
+    { "id": "pineapple_seeds", "item": "harvestfestival:pineapple_seeds", "cost": 2000, "seasons": ["summer"] },
+    { "id": "watermelon_seeds", "item": "harvestfestival:watermelon_seeds", "cost": 250, "seasons": ["summer"] },
+    { "id": "corn_seeds", "item": "harvestfestival:corn_seeds", "cost": 850, "seasons": ["summer"] },
+    { "id": "banana_seeds", "item": "harvestfestival:banana_seeds", "cost": 2500, "seasons": ["summer"] },
+    { "id": "orange_seeds", "item": "harvestfestival:orange_seeds", "cost": 2800, "seasons": ["summer"] },
+    { "id": "peach_seeds", "item": "harvestfestival:peach_seeds", "cost": 3000, "seasons": ["summer"] },
+
+    { "id": "eggplant_seeds", "item": "harvestfestival:eggplant_seeds", "cost": 600, "seasons": ["autumn"] },
+    { "id": "spinach_seeds", "item": "harvestfestival:spinach_seeds", "cost": 350, "seasons": ["autumn"] },
+    { "id": "carrot_seeds", "item": "harvestfestival:carrot_seeds", "cost": 500, "seasons": ["autumn"] },
+    { "id": "sweet_potato_seeds", "item": "harvestfestival:sweet_potato_seeds", "cost": 1000, "seasons": ["autumn"] },
+    { "id": "green_pepper_seeds", "item": "harvestfestival:green_pepper_seeds", "cost": 900, "seasons": ["autumn"] },
+    { "id": "beetroot_seeds", "item": "harvestfestival:beetroot_seeds", "cost": 550, "seasons": ["autumn"] },
+    { "id": "apple_seeds", "item": "harvestfestival:apple_seeds", "cost": 1500, "seasons": ["autumn"] },
+    { "id": "grape_seeds", "item": "harvestfestival:grape_seeds", "cost": 2700, "seasons": ["autumn"] },
+
+    { "id": "grass_seeds", "item": "harvestfestival:grass_seeds", "cost": 500, "seasons": ["spring", "summer", "autumn"] },
+    { "id": "wheat_seeds", "item": "harvestfestival:wheat_seeds", "cost": 150, "seasons": ["spring", "summer", "autumn"] },
+
+    { "id": "hoe", "item": "harvestfestival:hoe", "cost": 500, "stock": 1 },
+    { "id": "sickle", "item": "harvestfestival:sickle", "cost": 500, "stock": 1 },
+    { "id": "watering_can", "item": "harvestfestival:watering_can", "cost": 750, "stock": 1 },
+    { "id": "sugar", "item": "minecraft:sugar", "cost": 25 }
+  ]
+}

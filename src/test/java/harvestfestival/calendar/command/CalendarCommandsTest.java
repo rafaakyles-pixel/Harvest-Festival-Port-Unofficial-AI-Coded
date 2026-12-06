@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.Season;
+import harvestfestival.calendar.WorldCalendar;
 import net.minecraft.commands.CommandSourceStack;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -40,6 +41,51 @@ class CalendarCommandsTest {
         var setDayNode = calendarNode.getChild("set").getChild("season").getChild("day");
         assertNotNull(setDayNode.getCommand());
         assertNotNull(setDayNode.getChild("year").getCommand());
+
+        var timeNode = hfNode.getChild("time");
+        assertNotNull(timeNode);
+        assertNotNull(timeNode.getCommand());
+        assertNotNull(timeNode.getChild("set").getChild("value").getCommand());
+        assertNotNull(timeNode.getChild("add").getChild("ticks").getCommand());
+    }
+
+    @Test
+    void parsesNamedClockAndNumericTimesAndRejectsInvalidInputs() throws Exception {
+        assertEquals(9000L, CalendarCommands.parseTimeOfDay("day"));
+        assertEquals(9000L, CalendarCommands.parseTimeOfDay("DAY"));
+        assertEquals(12000L, CalendarCommands.parseTimeOfDay("noon"));
+        assertEquals(0L, CalendarCommands.parseTimeOfDay("night"));
+        assertEquals(0L, CalendarCommands.parseTimeOfDay("midnight"));
+        assertEquals(6000L, CalendarCommands.parseTimeOfDay("06:00"));
+        assertEquals(9500L, CalendarCommands.parseTimeOfDay("09:30"));
+        assertEquals(17500L, CalendarCommands.parseTimeOfDay("17:30"));
+        assertEquals(23983L, CalendarCommands.parseTimeOfDay("23:59"));
+        assertEquals(0L, CalendarCommands.parseTimeOfDay("0"));
+        assertEquals(23999L, CalendarCommands.parseTimeOfDay("23999"));
+
+        assertThrows(CommandSyntaxException.class, () -> CalendarCommands.parseTimeOfDay("-1"));
+        assertThrows(CommandSyntaxException.class, () -> CalendarCommands.parseTimeOfDay("24000"));
+        assertThrows(CommandSyntaxException.class, () -> CalendarCommands.parseTimeOfDay("24:00"));
+        assertThrows(CommandSyntaxException.class, () -> CalendarCommands.parseTimeOfDay("12:60"));
+        assertThrows(CommandSyntaxException.class, () -> CalendarCommands.parseTimeOfDay(":30"));
+        assertThrows(CommandSyntaxException.class, () -> CalendarCommands.parseTimeOfDay("abc"));
+    }
+
+    @Test
+    void ticksForTimeOfDayPreservesCurrentDateAndFormatsHoursMinutes() {
+        CalendarDate daySeven = CalendarDate.of(7, Season.SPRING, 1);
+        for (long targetTime : new long[]{0L, 3000L, 6000L, 9000L, 12000L, 17500L, 23999L}) {
+            long worldTicks = WorldCalendar.ticksForTimeOfDay(daySeven, targetTime);
+            assertEquals(daySeven, CalendarDate.fromTicks(worldTicks),
+                    "Date must remain on day 7 for HF time " + targetTime);
+            assertEquals(targetTime, WorldCalendar.timeOfDay(worldTicks),
+                    "HF timeOfDay mismatch for " + targetTime);
+        }
+
+        assertEquals("00:00", WorldCalendar.formatTimeOfDay(0L));
+        assertEquals("06:00", WorldCalendar.formatTimeOfDay(6000L));
+        assertEquals("09:30", WorldCalendar.formatTimeOfDay(9500L));
+        assertEquals("17:30", WorldCalendar.formatTimeOfDay(17500L));
     }
 
     @Test

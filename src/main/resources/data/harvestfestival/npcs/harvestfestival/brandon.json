@@ -43,6 +43,6 @@
     { "key": "harvestfestival.npc.brandon.gift.terrible", "type": "gift" },
     { "key": "harvestfestival.npc.brandon.marriage.reject", "type": "marriage", "requires_system": "marriage" },
     { "key": "harvestfestival.npc.brandon.marriage.accept", "type": "marriage", "requires_system": "marriage" },
-    { "key": "harvestfestival.npc.brandon.shop", "type": "shop", "requires_system": "shops" }
+    { "key": "harvestfestival.npc.brandon.shop", "type": "shop" }
   ]
 }

@@ -7,6 +7,7 @@ import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.player.PlayerBirthday;
 import harvestfestival.player.PlayerGold;
 import harvestfestival.player.PlayerRelationships;
+import harvestfestival.shops.ShopRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -244,7 +245,16 @@ public class HfNpcEntity extends PathfinderMob {
                         infoDialogueNumberArg = cal.yearsPassed() > 0 ? cal.yearsPassed() : -1;
                     }
                 }
+                if (infoDialogueKey.isEmpty() && ShopRegistry.INSTANCE.findByNpc(id).isPresent()) {
+                    String shopKey = NpcRegistry.selectShopDialogue(def).orElse("");
+                    if (!shopKey.isEmpty()) {
+                        infoButtonLabelKey = "harvestfestival.npc.tooltip.clock";
+                        infoDialogueKey = shopKey;
+                    }
+                }
             }
+            boolean shopOpen = server != null
+                    && ShopRegistry.INSTANCE.isOpenForNpc(id, WorldCalendar.get(server), WorldCalendar.timeOfDay(server));
             sendChat(
                     serverPlayer,
                     def,
@@ -253,7 +263,8 @@ public class HfNpcEntity extends PathfinderMob {
                     infoButtonLabelKey,
                     infoDialogueKey,
                     infoDialogueNumberArg,
-                    !GODDESS_ID.equals(id));
+                    !GODDESS_ID.equals(id),
+                    shopOpen);
         }
         return InteractionResult.SUCCESS;
     }
@@ -266,7 +277,8 @@ public class HfNpcEntity extends PathfinderMob {
             String infoButtonLabelKey,
             String infoDialogueKey,
             int infoDialogueNumberArg,
-            boolean giftable) {
+            boolean giftable,
+            boolean shopOpen) {
         PacketDistributor.sendToPlayer(player, new OpenNpcChatPayload(
                 getId(),
                 id.toString(),
@@ -279,7 +291,8 @@ public class HfNpcEntity extends PathfinderMob {
                 infoButtonLabelKey,
                 infoDialogueKey,
                 infoDialogueNumberArg,
-                giftable
+                giftable,
+                shopOpen
         ));
     }
 }

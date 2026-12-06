@@ -62,8 +62,11 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.player.command.RelationshipCommands::register);
         NeoForge.EVENT_BUS.addListener(NpcBirthdays::register);
         harvestfestival.npcs.NpcContent.register(modBus);
+        harvestfestival.shops.ShopNetwork.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcRegistry::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.GiftRegistry::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.shops.ShopRegistry::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.shops.ShopStockData::onNewDay);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcCommands::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.town.TownCommands::register);
         NeoForge.EVENT_BUS.addListener(BirthdayCommands::register);

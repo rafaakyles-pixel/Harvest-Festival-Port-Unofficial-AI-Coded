@@ -11,6 +11,7 @@ import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.Season;
 import harvestfestival.calendar.WorldCalendar;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -23,6 +24,10 @@ public final class CalendarCommands {
             Component.translatable("commands.harvestfestival.calendar.invalid_season"));
     private static final SimpleCommandExceptionType OUT_OF_RANGE = new SimpleCommandExceptionType(
             Component.translatable("commands.harvestfestival.calendar.out_of_range"));
+    private static final SimpleCommandExceptionType INVALID_TIME = new SimpleCommandExceptionType(
+            Component.translatable("commands.harvestfestival.time.invalid"));
+    private static final List<String> TIME_SUGGESTIONS = List.of(
+            "day", "noon", "night", "midnight", "06:00", "09:00", "12:00", "18:00", "00:00");
 
     private CalendarCommands() {}
 
@@ -90,6 +95,21 @@ public final class CalendarCommands {
                                                                     IntegerArgumentType.getInteger(context, "day"),
                                                                     IntegerArgumentType.getInteger(context, "year")));
                                                         }))))))
+                .then(Commands.literal("time")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .executes(context -> reportTime(context.getSource(), false))
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("value", StringArgumentType.greedyString())
+                                        .suggests((context, builder) ->
+                                                SharedSuggestionProvider.suggest(TIME_SUGGESTIONS, builder))
+                                        .executes(context -> setTime(
+                                                context.getSource(),
+                                                parseTimeOfDay(StringArgumentType.getString(context, "value"))))))
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("ticks", IntegerArgumentType.integer())
+                                        .executes(context -> addTime(
+                                                context.getSource(),
+                                                IntegerArgumentType.getInteger(context, "ticks"))))))
                 .then(Commands.literal("newDay")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(context -> {
@@ -126,6 +146,85 @@ public final class CalendarCommands {
         } catch (IllegalArgumentException exception) {
             throw INVALID_SEASON.create();
         }
+    }
+
+    static long parseTimeOfDay(String raw) throws CommandSyntaxException {
+        if (raw == null) {
+            throw INVALID_TIME.create();
+        }
+        String trimmed = raw.trim().toLowerCase(Locale.ROOT);
+        switch (trimmed) {
+            case "day" -> {
+                return 9000L;
+            }
+            case "noon" -> {
+                return 12000L;
+            }
+            case "night", "midnight" -> {
+                return 0L;
+            }
+            default -> {}
+        }
+        int colon = trimmed.indexOf(':');
+        if (colon >= 0) {
+            if (colon == 0 || colon == trimmed.length() - 1 || trimmed.indexOf(':', colon + 1) >= 0) {
+                throw INVALID_TIME.create();
+            }
+            try {
+                int hours = Integer.parseInt(trimmed.substring(0, colon));
+                int minutes = Integer.parseInt(trimmed.substring(colon + 1));
+                if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+                    throw INVALID_TIME.create();
+                }
+                long ticks = hours * 1000L + Math.round(minutes * 1000.0D / 60.0D);
+                return Math.min(CalendarDate.TICKS_PER_DAY - 1L, ticks);
+            } catch (NumberFormatException exception) {
+                throw INVALID_TIME.create();
+            }
+        }
+        try {
+            long ticks = Long.parseLong(trimmed);
+            if (ticks < 0L || ticks >= CalendarDate.TICKS_PER_DAY) {
+                throw INVALID_TIME.create();
+            }
+            return ticks;
+        } catch (NumberFormatException exception) {
+            throw INVALID_TIME.create();
+        }
+    }
+
+    private static int setTime(CommandSourceStack source, long hfTimeOfDay) throws CommandSyntaxException {
+        try {
+            WorldCalendar.setTimeOfDay(source.getServer(), hfTimeOfDay);
+        } catch (ArithmeticException exception) {
+            throw OUT_OF_RANGE.create();
+        }
+        return reportTime(source, true);
+    }
+
+    private static int addTime(CommandSourceStack source, int delta) throws CommandSyntaxException {
+        try {
+            WorldCalendar.addTicks(source.getServer(), delta);
+        } catch (ArithmeticException exception) {
+            throw OUT_OF_RANGE.create();
+        }
+        return reportTime(source, true);
+    }
+
+    private static int reportTime(CommandSourceStack source, boolean changed) {
+        var server = source.getServer();
+        long timeOfDay = WorldCalendar.timeOfDay(server);
+        var date = WorldCalendar.get(server);
+        String formatted = WorldCalendar.formatTimeOfDay(timeOfDay);
+        String key = changed ? "commands.harvestfestival.time.set" : "commands.harvestfestival.time.current";
+        source.sendSuccess(() -> Component.translatable(
+                key,
+                formatted,
+                timeOfDay,
+                date.day(),
+                Component.translatable("harvestfestival.season." + date.season().serializedName()),
+                date.year()), changed);
+        return 1;
     }
 
     private static int set(CommandSourceStack source, CalendarDate date) throws CommandSyntaxException {

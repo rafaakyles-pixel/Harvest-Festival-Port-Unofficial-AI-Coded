@@ -4,6 +4,7 @@ import harvestfestival.npcs.GiveNpcGiftPayload;
 import harvestfestival.npcs.NpcDialogueText;
 import harvestfestival.npcs.OpenNpcChatPayload;
 import harvestfestival.player.RelationshipData;
+import harvestfestival.shops.RequestOpenShopPayload;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -49,6 +50,20 @@ public class NpcChatScreen extends Screen {
         rebuildPages();
         int boxX = (this.width - BOX_WIDTH) / 2;
         int boxY = this.height - BOX_HEIGHT - 24;
+        int nextButtonY = boxY - 22;
+        if (payload.shopOpen()) {
+            Component shopLabel = Component.translatable("harvestfestival.npc.tooltip.shop");
+            int shopWidth = Math.min(130, Math.max(72, this.font.width(shopLabel) + 12));
+            this.addRenderableWidget(Button.builder(
+                            shopLabel,
+                            btn -> {
+                                btn.active = false;
+                                ClientPacketDistributor.sendToServer(new RequestOpenShopPayload(payload.entityId()));
+                            })
+                    .bounds(boxX + BOX_WIDTH - shopWidth, nextButtonY, shopWidth, 20)
+                    .build());
+            nextButtonY -= 22;
+        }
         boolean hasInfo = payload.hasInfoButton();
         if (hasInfo) {
             Component label = Component.translatable(payload.infoButtonLabelKey());
@@ -60,21 +75,21 @@ public class NpcChatScreen extends Screen {
                                 this.pageIndex = 0;
                                 rebuildPages();
                             })
-                    .bounds(boxX + BOX_WIDTH - buttonWidth, boxY - 22, buttonWidth, 20)
+                    .bounds(boxX + BOX_WIDTH - buttonWidth, nextButtonY, buttonWidth, 20)
                     .build());
+            nextButtonY -= 22;
         }
         var player = Minecraft.getInstance().player;
         if (payload.giftable() && player != null && !player.getMainHandItem().isEmpty()) {
             Component giftLabel = Component.translatable("harvestfestival.npc.tooltip.gift");
             int giftWidth = Math.min(130, Math.max(72, this.font.width(giftLabel) + 12));
-            int giftY = hasInfo ? boxY - 44 : boxY - 22;
             this.addRenderableWidget(Button.builder(
                             giftLabel,
                             btn -> {
                                 btn.active = false;
                                 ClientPacketDistributor.sendToServer(new GiveNpcGiftPayload(payload.entityId()));
                             })
-                    .bounds(boxX + BOX_WIDTH - giftWidth, giftY, giftWidth, 20)
+                    .bounds(boxX + BOX_WIDTH - giftWidth, nextButtonY, giftWidth, 20)
                     .build());
         }
     }

@@ -56,6 +56,6 @@ public final class NpcGifts {
         }
 
         NpcDefinition def = defOpt.get();
-        npc.sendChat(player, def, id, NpcRegistry.selectGiftDialogue(def, suffix), "", "", -1, false);
+        npc.sendChat(player, def, id, NpcRegistry.selectGiftDialogue(def, suffix), "", "", -1, false, false);
     }
 }

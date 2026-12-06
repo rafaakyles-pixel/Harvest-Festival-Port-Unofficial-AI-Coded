@@ -135,4 +135,43 @@ class NpcScheduleTest {
         assertEquals("church.pew.centre", katlin.resolve(Season.SPRING, DayOfWeek.SUNDAY, 7000L).orElseThrow().location());
         assertEquals("goddess.left", katlin.resolve(Season.SPRING, DayOfWeek.SATURDAY, 7000L).orElseThrow().location());
     }
+
+    @Test
+    void yulifAndAshleeTransitionAcrossDailyTimeMarkers() throws Exception {
+        Map<Identifier, Resource> entries = new LinkedHashMap<>();
+        for (String name : List.of("yulif", "ashlee")) {
+            byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/" + name + ".json");
+            entries.put(Identifier.parse("harvestfestival:npcs/harvestfestival/" + name + ".json"),
+                    new Resource(null, () -> new ByteArrayInputStream(bytes)));
+        }
+        Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(entries, msg -> fail("Unexpected warning: " + msg));
+
+        NpcSchedule yulif = loaded.get(Identifier.parse("harvestfestival:yulif")).schedule().orElseThrow();
+        assertEquals("carpenter.downstairs",
+                yulif.resolve(Season.SPRING, DayOfWeek.SUNDAY, WorldCalendar.timeOfDay(18000L)).orElseThrow().location());
+        assertEquals("carpenter.entrance",
+                yulif.resolve(Season.SPRING, DayOfWeek.SUNDAY, WorldCalendar.timeOfDay(2000L)).orElseThrow().location());
+        assertEquals("carpenter.door",
+                yulif.resolve(Season.SPRING, DayOfWeek.SUNDAY, WorldCalendar.timeOfDay(3000L)).orElseThrow().location());
+        assertEquals("carpenter.downstairs",
+                yulif.resolve(Season.SPRING, DayOfWeek.SUNDAY, WorldCalendar.timeOfDay(11000L)).orElseThrow().location());
+        assertEquals("carpenter.entrance",
+                yulif.resolve(Season.SPRING, DayOfWeek.SUNDAY, WorldCalendar.timeOfDay(15000L)).orElseThrow().location());
+
+        NpcSchedule ashlee = loaded.get(Identifier.parse("harvestfestival:ashlee")).schedule().orElseThrow();
+        assertEquals("carpenter.entrance",
+                ashlee.resolve(Season.SPRING, DayOfWeek.SUNDAY, WorldCalendar.timeOfDay(0L)).orElseThrow().location());
+        assertEquals("church.right",
+                ashlee.resolve(Season.SPRING, DayOfWeek.SUNDAY, WorldCalendar.timeOfDay(1500L)).orElseThrow().location());
+        assertEquals("ashlee",
+                ashlee.resolve(Season.SPRING, DayOfWeek.SUNDAY, WorldCalendar.timeOfDay(6000L)).orElseThrow().location());
+        assertEquals("poultry.work",
+                ashlee.resolve(Season.SPRING, DayOfWeek.MONDAY, WorldCalendar.timeOfDay(0L)).orElseThrow().location());
+        assertEquals("market.front",
+                ashlee.resolve(Season.SPRING, DayOfWeek.MONDAY, WorldCalendar.timeOfDay(7000L)).orElseThrow().location());
+        assertEquals("park.bench",
+                ashlee.resolve(Season.SPRING, DayOfWeek.MONDAY, WorldCalendar.timeOfDay(9000L)).orElseThrow().location());
+        assertEquals("ashlee",
+                ashlee.resolve(Season.SPRING, DayOfWeek.MONDAY, WorldCalendar.timeOfDay(12000L)).orElseThrow().location());
+    }
 }

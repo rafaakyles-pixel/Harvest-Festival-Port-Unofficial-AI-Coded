@@ -40,7 +40,7 @@
     { "key": "harvestfestival.npc.jim.gift.terrible", "type": "gift" },
     { "key": "harvestfestival.npc.jim.marriage.reject", "type": "marriage", "requires_system": "marriage" },
     { "key": "harvestfestival.npc.jim.marriage.accept", "type": "marriage", "requires_system": "marriage" },
-    { "key": "harvestfestival.npc.jim.shop", "type": "shop", "requires_system": "shops" },
+    { "key": "harvestfestival.npc.jim.shop", "type": "shop" },
     { "key": "harvestfestival.quest.tutorial.upgrading.reminder.blacksmith.jim", "type": "quest", "requires_system": "quests" }
   ],
   "schedule": {

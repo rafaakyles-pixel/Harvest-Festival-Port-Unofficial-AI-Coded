@@ -23,25 +23,43 @@ public record OpenNpcChatPayload(
         String infoButtonLabelKey,
         String infoDialogueKey,
         int infoDialogueNumberArg,
-        boolean giftable
+        boolean giftable,
+        boolean shopOpen
 ) implements CustomPacketPayload {
     public static final Type<OpenNpcChatPayload> TYPE =
             new Type<>(Identifier.parse("harvestfestival:open_npc_chat"));
 
-    public static final StreamCodec<ByteBuf, OpenNpcChatPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, OpenNpcChatPayload::entityId,
-            ByteBufCodecs.STRING_UTF8, OpenNpcChatPayload::npcId,
-            ByteBufCodecs.STRING_UTF8, OpenNpcChatPayload::npcNameKey,
-            ByteBufCodecs.STRING_UTF8, OpenNpcChatPayload::texture,
-            ByteBufCodecs.STRING_UTF8, OpenNpcChatPayload::dialogueKey,
-            ByteBufCodecs.VAR_LONG, OpenNpcChatPayload::playerGold,
-            ByteBufCodecs.STRING_UTF8, OpenNpcChatPayload::playerName,
-            ByteBufCodecs.VAR_INT, OpenNpcChatPayload::relationshipPoints,
-            ByteBufCodecs.STRING_UTF8, OpenNpcChatPayload::infoButtonLabelKey,
-            ByteBufCodecs.STRING_UTF8, OpenNpcChatPayload::infoDialogueKey,
-            ByteBufCodecs.VAR_INT, OpenNpcChatPayload::infoDialogueNumberArg,
-            ByteBufCodecs.BOOL, OpenNpcChatPayload::giftable,
-            OpenNpcChatPayload::new
+    public static final StreamCodec<ByteBuf, OpenNpcChatPayload> STREAM_CODEC = StreamCodec.of(
+            (buf, payload) -> {
+                ByteBufCodecs.VAR_INT.encode(buf, payload.entityId);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.npcId);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.npcNameKey);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.texture);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.dialogueKey);
+                ByteBufCodecs.VAR_LONG.encode(buf, payload.playerGold);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.playerName);
+                ByteBufCodecs.VAR_INT.encode(buf, payload.relationshipPoints);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.infoButtonLabelKey);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.infoDialogueKey);
+                ByteBufCodecs.VAR_INT.encode(buf, payload.infoDialogueNumberArg);
+                ByteBufCodecs.BOOL.encode(buf, payload.giftable);
+                ByteBufCodecs.BOOL.encode(buf, payload.shopOpen);
+            },
+            buf -> new OpenNpcChatPayload(
+                    ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.VAR_LONG.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf)
+            )
     );
 
     private static volatile Consumer<OpenNpcChatPayload> clientHandler = payload -> {};

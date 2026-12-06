@@ -28,7 +28,7 @@
     { "key": "harvestfestival.npc.yulif.gift.bad", "type": "gift" },
     { "key": "harvestfestival.npc.yulif.gift.terrible", "type": "gift" },
     { "key": "harvestfestival.npc.yulif.marriage", "type": "marriage", "requires_system": "marriage" },
-    { "key": "harvestfestival.npc.yulif.shop", "type": "shop", "requires_system": "shops" },
+    { "key": "harvestfestival.npc.yulif.shop", "type": "shop" },
     { "key": "harvestfestival.npc.builder", "type": "building", "requires_system": "buildings" },
     { "key": "harvestfestival.quest.tutorial.cow.reminder.barn", "type": "quest", "requires_system": "quests" },
     { "key": "harvestfestival.quest.tutorial.upgrading.reminder.blacksmith.yulif", "type": "quest", "requires_system": "quests" }

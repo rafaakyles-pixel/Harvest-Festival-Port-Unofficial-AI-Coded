@@ -1,0 +1,17 @@
+{
+  "id": "harvestfestival:clockmaker",
+  "npc": "harvestfestival:tiberius",
+  "name_key": "harvestfestival.shop.clockmaker",
+  "hours": [
+    { "weekday": "monday", "open": 8000, "close": 15000 },
+    { "weekday": "tuesday", "open": 8000, "close": 15000 },
+    { "weekday": "wednesday", "open": 8000, "close": 15000 },
+    { "weekday": "thursday", "open": 8000, "close": 15000 },
+    { "weekday": "friday", "open": 8000, "close": 15000 }
+  ],
+  "listings": [
+    { "id": "clock", "item": "minecraft:clock", "cost": 500 },
+    { "id": "compass", "item": "minecraft:compass", "cost": 150 },
+    { "id": "map", "item": "minecraft:map", "cost": 100 }
+  ]
+}

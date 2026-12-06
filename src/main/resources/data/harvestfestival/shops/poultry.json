@@ -1,0 +1,16 @@
+{
+  "id": "harvestfestival:poultry",
+  "npc": "harvestfestival:ashlee",
+  "name_key": "harvestfestival.shop.poultry",
+  "hours": [
+    { "weekday": "monday", "open": 6000, "close": 12000 },
+    { "weekday": "tuesday", "open": 6000, "close": 12000 },
+    { "weekday": "wednesday", "open": 6000, "close": 12000 },
+    { "weekday": "thursday", "open": 6000, "close": 12000 },
+    { "weekday": "friday", "open": 6000, "close": 12000 },
+    { "weekday": "saturday", "open": 6000, "close": 12000 }
+  ],
+  "listings": [
+    { "id": "name_tag", "item": "minecraft:name_tag", "cost": 250 }
+  ]
+}

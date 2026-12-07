@@ -12,7 +12,9 @@ public enum RelationStatus implements StringRepresentable {
     MET(true, false),
     TALKED(false, false),
     GIFTED(false, false),
-    BIRTHDAY_GIFT(false, true);
+    BIRTHDAY_GIFT(false, true),
+    CHRISTMAS_GIFT(false, true),
+    MARRIED(true, false);
 
     private static final RelationStatus[] VALUES = values();
     public static final Codec<RelationStatus> CODEC = StringRepresentable.fromEnum(RelationStatus::values);

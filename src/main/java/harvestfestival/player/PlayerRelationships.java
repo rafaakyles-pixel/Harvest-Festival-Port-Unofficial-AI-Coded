@@ -3,6 +3,7 @@ package harvestfestival.player;
 import harvestfestival.HarvestFestival;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.NewDayEvent;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +50,18 @@ public final class PlayerRelationships {
         return get(player).hasStatus(npcId, status);
     }
 
+    public static Optional<Identifier> getSpouseId(Player player) {
+        return get(player).spouseId();
+    }
+
+    public static boolean isMarried(Player player) {
+        return get(player).isMarried();
+    }
+
+    public static boolean isMarriedTo(Player player, Identifier npcId) {
+        return get(player).isMarriedTo(npcId);
+    }
+
     public static void setPoints(ServerPlayer player, Identifier npcId, int points) {
         setPointsOn(player, npcId, points);
     }
@@ -72,7 +85,18 @@ public final class PlayerRelationships {
 
     /** Applies an accepted gift to an NPC, returning true if GIFTED was newly marked today. */
     public static boolean giveGift(ServerPlayer player, Identifier npcId, int qualityPoints, boolean npcBirthday) {
-        return giveGiftOn(player, npcId, qualityPoints, npcBirthday);
+        return giveGift(player, npcId, qualityPoints, npcBirthday, false);
+    }
+
+    /** Applies an accepted gift with birthday or Christmas bonus, returning true if GIFTED was newly marked today. */
+    public static boolean giveGift(
+            ServerPlayer player, Identifier npcId, int qualityPoints, boolean npcBirthday, boolean christmas) {
+        return giveGiftOn(player, npcId, qualityPoints, npcBirthday, christmas);
+    }
+
+    /** Proposes marriage to an NPC on the server, returning true if the player newly married them. */
+    public static boolean propose(ServerPlayer player, Identifier npcId, boolean marriageCandidate) {
+        return proposeOn(player, npcId, marriageCandidate);
     }
 
     public static void newDay(NewDayEvent event) {
@@ -126,13 +150,28 @@ public final class PlayerRelationships {
     }
 
     static boolean giveGiftOn(IAttachmentHolder holder, Identifier npcId, int qualityPoints, boolean npcBirthday) {
+        return giveGiftOn(holder, npcId, qualityPoints, npcBirthday, false);
+    }
+
+    static boolean giveGiftOn(
+            IAttachmentHolder holder, Identifier npcId, int qualityPoints, boolean npcBirthday, boolean christmas) {
         RelationshipData current = holder.getData(RELATIONSHIPS);
         boolean canGift = !current.hasStatus(npcId, RelationStatus.GIFTED);
-        RelationshipData updated = current.giveGift(npcId, qualityPoints, npcBirthday);
+        RelationshipData updated = current.giveGift(npcId, qualityPoints, npcBirthday, christmas);
         if (!updated.equals(current)) {
             holder.setData(RELATIONSHIPS, updated);
         }
         return canGift && updated.hasStatus(npcId, RelationStatus.GIFTED);
+    }
+
+    static boolean proposeOn(IAttachmentHolder holder, Identifier npcId, boolean marriageCandidate) {
+        RelationshipData current = holder.getData(RELATIONSHIPS);
+        boolean canPropose = current.canPropose(npcId, marriageCandidate);
+        RelationshipData updated = current.propose(npcId, marriageCandidate);
+        if (!updated.equals(current)) {
+            holder.setData(RELATIONSHIPS, updated);
+        }
+        return canPropose && updated.isMarriedTo(npcId);
     }
 
     static void resetDailyOn(IAttachmentHolder holder, CalendarDate previous, CalendarDate currentDate) {

@@ -1,15 +1,17 @@
 package harvestfestival.npcs;
 
 import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.FestivalData;
+import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.town.Town;
 import harvestfestival.town.TownAnchor;
-import harvestfestival.town.TownSavedData;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -44,7 +46,7 @@ public final class NpcScheduleGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (npc.getNpcRenderOffset() > 0.0F || !(npc.level() instanceof ServerLevel serverLevel)) {
+        if (npc.isFloatingNpc() || npc.isTalking() || !(npc.level() instanceof ServerLevel serverLevel)) {
             return false;
         }
         if (anchorPos == null || npc.tickCount >= nextCheckTick) {
@@ -55,7 +57,25 @@ public final class NpcScheduleGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return npc.getNpcRenderOffset() <= 0.0F && anchorPos != null;
+        if (npc.isFloatingNpc() || npc.isTalking() || anchorPos == null) {
+            return false;
+        }
+        if (distanceRequired <= 1.0D) {
+            return true;
+        }
+        return npc.distanceToSqr(Vec3.atBottomCenterOf(anchorPos)) > distanceRequired;
+    }
+
+    Optional<BlockPos> currentAnchorPos() {
+        return Optional.ofNullable(anchorPos);
+    }
+
+    double currentDistanceRequired() {
+        return distanceRequired;
+    }
+
+    boolean isHoldingWorkSpot() {
+        return anchorPos != null && distanceRequired <= 1.0D;
     }
 
     @Override
@@ -82,14 +102,15 @@ public final class NpcScheduleGoal extends Goal {
         MinecraftServer server = level.getServer();
         CalendarDate date = WorldCalendar.get(server);
         long time = WorldCalendar.timeOfDay(server);
+        Optional<Identifier> activeFestival = FestivalData.getActive(server).map(FestivalDefinition::id);
         Optional<NpcSchedule.Target> targetOpt = defOpt.get().schedule().get()
-                .resolve(date.season(), date.weekday(), time);
+                .resolve(date.season(), date.weekday(), time, activeFestival);
         if (targetOpt.isEmpty()) {
             clearTarget();
             return !Objects.equals(previousAnchor, this.anchorPos);
         }
         NpcSchedule.Target target = targetOpt.get();
-        Optional<Town> townOpt = TownSavedData.get(level).findClosest(npc.blockPosition());
+        Optional<Town> townOpt = npc.resolveTown(level);
         Optional<TownAnchor> anchorOpt = townOpt.flatMap(town -> town.anchor(target.location()));
         if (anchorOpt.isEmpty()) {
             clearTarget();
@@ -149,15 +170,6 @@ public final class NpcScheduleGoal extends Goal {
         return npc.getNavigation().createPath(BlockPos.containing(towards), 0);
     }
 
-    private Path createPathAroundAnchor() {
-        int range = Math.max(1, (int) distanceRequired / 2);
-        Vec3 away = DefaultRandomPos.getPosAway(npc, range, 3, Vec3.atBottomCenterOf(anchorPos));
-        if (away == null) {
-            return null;
-        }
-        return npc.getNavigation().createPath(BlockPos.containing(away), 0);
-    }
-
     @Override
     public void tick() {
         if (!(npc.level() instanceof ServerLevel serverLevel)) {
@@ -194,11 +206,6 @@ public final class NpcScheduleGoal extends Goal {
                 npc.setYRot(yaw);
                 npc.setYHeadRot(yaw);
                 npc.setYBodyRot(yaw);
-            } else if (distanceRequired > 1.0D && scheduleTimer % 300 == 0) {
-                Path path = createPathAroundAnchor();
-                if (path != null) {
-                    npc.getNavigation().moveTo(path, MOVE_SPEED);
-                }
             }
         }
         scheduleTimer++;

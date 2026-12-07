@@ -32,6 +32,7 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
     public static final NpcRegistry INSTANCE = new NpcRegistry();
     public static final String TIBERIUS_FIRST_KEY = "harvestfestival.npc.tiberius.first";
     public static final String TIBERIUS_TIME_KEY = "harvestfestival.npc.tiberius.time";
+    public static final String GENERIC_SHOP_FESTIVAL_CLOSED_KEY = "harvestfestival.npc.shop.closed_festival";
     private static final String DIRECTORY = "npcs";
 
     public record CalendarDialogue(String key, int yearsPassed) {}
@@ -78,6 +79,10 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
         return active.keySet();
     }
 
+    public boolean isMarriageCandidate(Identifier npcId) {
+        return get(npcId).map(NpcDefinition::marriageCandidate).orElse(false);
+    }
+
     public static Optional<String> selectGreeting(NpcDefinition npc, RandomSource random) {
         return selectGreeting(npc, random, id -> false);
     }
@@ -89,6 +94,27 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
                 .filter(entry -> "greeting".equals(entry.type()))
                 .toList();
         if (candidates.isEmpty()) return Optional.empty();
+        return Optional.of(candidates.get(random.nextInt(candidates.size())).key());
+    }
+
+    public static Optional<String> selectFestivalDialogue(
+            NpcDefinition npc, Identifier festivalId, RandomSource random) {
+        return selectFestivalDialogue(npc, festivalId, random, id -> false);
+    }
+
+    public static Optional<String> selectFestivalDialogue(
+            NpcDefinition npc, Identifier festivalId, RandomSource random, Predicate<Identifier> completedQuests) {
+        if (festivalId == null) {
+            return Optional.empty();
+        }
+        List<NpcDefinition.DialogueEntry> candidates = npc.dialogues().stream()
+                .filter(entry -> entry.isSelectable(completedQuests))
+                .filter(entry -> "festival".equals(entry.type()))
+                .filter(entry -> entry.festival().map(festivalId::equals).orElse(false))
+                .toList();
+        if (candidates.isEmpty()) {
+            return Optional.empty();
+        }
         return Optional.of(candidates.get(random.nextInt(candidates.size())).key());
     }
 
@@ -138,6 +164,15 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
         return "harvestfestival.npc.generic." + npc.age().name().toLowerCase(Locale.ROOT) + ".gift." + suffix;
     }
 
+    public static Optional<String> selectMarriageDialogue(NpcDefinition npc, boolean accepted) {
+        String targetKey = npc.id().getNamespace() + ".npc." + npc.id().getPath()
+                + ".marriage." + (accepted ? "accept" : "reject");
+        boolean available = npc.dialogues().stream()
+                .filter(NpcDefinition.DialogueEntry::isAvailable)
+                .anyMatch(entry -> "marriage".equals(entry.type()) && targetKey.equals(entry.key()));
+        return available ? Optional.of(targetKey) : Optional.empty();
+    }
+
     public static Optional<String> selectShopDialogue(NpcDefinition npc) {
         return selectShopDialogue(npc, id -> false);
     }
@@ -161,5 +196,15 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
             }
         }
         return Optional.of(candidates.getFirst().key());
+    }
+
+    public static String selectShopFestivalClosedDialogue(
+            NpcDefinition npc, Predicate<Identifier> completedQuests) {
+        return npc.dialogues().stream()
+                .filter(entry -> entry.isSelectable(completedQuests))
+                .filter(entry -> "shop_festival_closed".equals(entry.type()))
+                .map(NpcDefinition.DialogueEntry::key)
+                .findFirst()
+                .orElse(GENERIC_SHOP_FESTIVAL_CLOSED_KEY);
     }
 }

@@ -1,5 +1,6 @@
 package harvestfestival.npcs.client;
 
+import harvestfestival.npcs.CloseNpcChatPayload;
 import harvestfestival.npcs.GiveNpcGiftPayload;
 import harvestfestival.npcs.NpcDialogueText;
 import harvestfestival.npcs.OpenNpcChatPayload;
@@ -41,11 +42,21 @@ public class NpcChatScreen extends Screen {
     private List<List<FormattedCharSequence>> pages = List.of();
     private int pageIndex;
     private boolean showingInfoDialogue;
+    private boolean showingShopClosedDialogue;
     private boolean previewingQuestOffer;
+    private boolean suppressCloseNotify;
 
     public NpcChatScreen(OpenNpcChatPayload payload) {
         super(Component.translatable(payload.npcNameKey()));
         this.payload = payload;
+    }
+
+    int entityId() {
+        return payload.entityId();
+    }
+
+    void suppressCloseNotify() {
+        this.suppressCloseNotify = true;
     }
 
     @Override
@@ -70,6 +81,7 @@ public class NpcChatScreen extends Screen {
                                     if (showPreviewFirst) {
                                         this.previewingQuestOffer = true;
                                         this.showingInfoDialogue = false;
+                                        this.showingShopClosedDialogue = false;
                                         this.pageIndex = 0;
                                         this.rebuildWidgets();
                                     } else {
@@ -93,7 +105,23 @@ public class NpcChatScreen extends Screen {
                             shopLabel,
                             btn -> {
                                 btn.active = false;
+                                this.suppressCloseNotify = true;
                                 ClientPacketDistributor.sendToServer(new RequestOpenShopPayload(payload.entityId()));
+                            })
+                    .bounds(boxX + BOX_WIDTH - shopWidth, nextButtonY, shopWidth, 20)
+                    .build());
+            nextButtonY -= 22;
+        } else if (payload.hasShopClosedDialogue()) {
+            Component shopLabel = Component.translatable("harvestfestival.npc.tooltip.shop");
+            int shopWidth = Math.min(130, Math.max(72, this.font.width(shopLabel) + 12));
+            this.addRenderableWidget(Button.builder(
+                            shopLabel,
+                            btn -> {
+                                this.showingShopClosedDialogue = true;
+                                this.showingInfoDialogue = false;
+                                this.previewingQuestOffer = false;
+                                this.pageIndex = 0;
+                                this.rebuildWidgets();
                             })
                     .bounds(boxX + BOX_WIDTH - shopWidth, nextButtonY, shopWidth, 20)
                     .build());
@@ -107,6 +135,7 @@ public class NpcChatScreen extends Screen {
                             label,
                             btn -> {
                                 this.showingInfoDialogue = true;
+                                this.showingShopClosedDialogue = false;
                                 this.previewingQuestOffer = false;
                                 this.pageIndex = 0;
                                 this.rebuildWidgets();
@@ -134,6 +163,8 @@ public class NpcChatScreen extends Screen {
         String formatted;
         if (showingInfoDialogue) {
             formatted = formatInfoDialogue();
+        } else if (showingShopClosedDialogue && payload.hasShopClosedDialogue()) {
+            formatted = formatText(payload.shopClosedDialogueKey());
         } else if (previewingQuestOffer && payload.hasQuestPreview()) {
             formatted = formatText(payload.questPreviewDialogueKey());
         } else {
@@ -162,13 +193,23 @@ public class NpcChatScreen extends Screen {
         Language lang = Language.getInstance();
         String raw = lang.getOrDefault(key);
         String noLover = lang.getOrDefault("harvestfestival.nolover");
+        String playerLover = payload.hasPlayerSpouse() ? lang.getOrDefault(payload.playerSpouseNameKey()) : noLover;
+        String npcLover = payload.marriedToNpc() ? payload.playerName() : noLover;
         String npcName = lang.getOrDefault(payload.npcNameKey());
-        return NpcDialogueText.format(raw, payload.playerGold(), noLover, payload.playerName(), npcName);
+        return NpcDialogueText.format(raw, payload.playerGold(), playerLover, npcLover, payload.playerName(), npcName);
     }
 
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        if (!suppressCloseNotify) {
+            ClientPacketDistributor.sendToServer(new CloseNpcChatPayload(payload.entityId()));
+        }
     }
 
     @Override
@@ -191,6 +232,10 @@ public class NpcChatScreen extends Screen {
         }
 
         graphics.text(this.font, this.title, boxX + 12, boxY - 12, 0xFFFFFFFF, true);
+        if (payload.marriedToNpc()) {
+            Component spouseBadge = Component.translatable("harvestfestival.npc.spouse_badge");
+            graphics.text(this.font, spouseBadge, boxX + 12 + this.font.width(this.title) + 6, boxY - 12, 0xFFFF80AB, true);
+        }
 
         List<FormattedCharSequence> current = pages.get(Math.min(pageIndex, pages.size() - 1));
         for (int i = 0; i < current.size(); i++) {

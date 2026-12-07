@@ -8,8 +8,13 @@ public final class NpcDialogueText {
     private NpcDialogueText() {}
 
     public static String format(String raw, long gold, String noLover, String playerName, String npcName) {
+        return format(raw, gold, noLover, noLover, playerName, npcName);
+    }
+
+    public static String format(
+            String raw, long gold, String playerLover, String npcLover, String playerName, String npcName) {
         try {
-            return String.format(Locale.ROOT, raw, gold, noLover, noLover, playerName, npcName);
+            return String.format(Locale.ROOT, raw, gold, playerLover, npcLover, playerName, npcName);
         } catch (IllegalFormatException ex) {
             return raw;
         }

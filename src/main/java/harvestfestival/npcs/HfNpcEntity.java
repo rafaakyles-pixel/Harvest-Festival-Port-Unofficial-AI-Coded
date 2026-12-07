@@ -2,6 +2,8 @@ package harvestfestival.npcs;
 
 import com.mojang.logging.LogUtils;
 import harvestfestival.calendar.DailyWeather;
+import harvestfestival.calendar.FestivalData;
+import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.Weather;
 import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.player.PlayerBirthday;
@@ -11,7 +13,13 @@ import harvestfestival.quests.PlayerQuests;
 import harvestfestival.quests.QuestActions;
 import harvestfestival.quests.QuestEngine;
 import harvestfestival.shops.ShopRegistry;
+import harvestfestival.town.Town;
+import harvestfestival.town.TownSavedData;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -20,20 +28,33 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
@@ -41,9 +62,28 @@ import org.slf4j.Logger;
 public class HfNpcEntity extends PathfinderMob {
     private static final Logger LOGGER = LogUtils.getLogger();
     public static final String DEFAULT_NPC_ID = "harvestfestival:jamie";
+    public static final double DEFAULT_MOVEMENT_SPEED = 0.5D;
+    public static final double DEFAULT_FOLLOW_RANGE = 32.0D;
+    public static final int HURT_REGENERATION_DURATION = 200;
+    public static final int HURT_REGENERATION_AMPLIFIER = 0;
+    public static final int PLAYER_ATTACK_RP_PENALTY = -10;
+    static final double MAX_TALK_DISTANCE_SQR = 64.0D;
     private static final float BASE_EYE_HEIGHT = 1.62F;
     static final Identifier GODDESS_ID = Identifier.parse("harvestfestival:goddess");
     private static final Identifier TIBERIUS_ID = Identifier.parse("harvestfestival:tiberius");
+
+    public enum BindResult {
+        NOT_APPLICABLE,
+        NO_TOWN,
+        BOUND,
+        DUPLICATE_DISCARDED
+    }
+
+    private UUID talkingPlayerId;
+    private UUID townId;
+    private boolean townBindingVerified;
+    private NpcAvoidHostilesGoal avoidHostilesGoal;
+    private NpcScheduleGoal scheduleGoal;
 
     private static final EntityDataAccessor<String> DATA_NPC_ID =
             SynchedEntityData.defineId(HfNpcEntity.class, EntityDataSerializers.STRING);
@@ -63,19 +103,31 @@ public class HfNpcEntity extends PathfinderMob {
     public HfNpcEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
+        this.setPathfindingMalus(PathType.WATER, -1.0F);
         this.getNavigation().setCanOpenDoors(true);
         this.refreshDimensions();
     }
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(1, new NpcScheduleGoal(this));
+        this.avoidHostilesGoal = new NpcAvoidHostilesGoal(this);
+        this.scheduleGoal = new NpcScheduleGoal(this);
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, this.avoidHostilesGoal);
+        this.goalSelector.addGoal(2, new NpcTalkingGoal(this));
+        this.goalSelector.addGoal(3, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(4, this.scheduleGoal);
+        this.goalSelector.addGoal(5, new NpcWanderGoal(this));
+        this.goalSelector.addGoal(6, new CalmLookAtGoal(this, Player.class, 8.0F, 0.02F));
+        this.goalSelector.addGoal(7, new CalmLookAtGoal(this, HfNpcEntity.class, 5.0F, 0.02F));
+        this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.25D);
+                .add(Attributes.MOVEMENT_SPEED, DEFAULT_MOVEMENT_SPEED)
+                .add(Attributes.FOLLOW_RANGE, DEFAULT_FOLLOW_RANGE);
     }
 
     @Override
@@ -165,6 +217,68 @@ public class HfNpcEntity extends PathfinderMob {
         return this.entityData.get(DATA_EYE_HEIGHT);
     }
 
+    public boolean isFloatingNpc() {
+        return getNpcRenderOffset() > 0.0F;
+    }
+
+    public boolean hasSchedule() {
+        return NpcRegistry.INSTANCE.get(getNpcId()).flatMap(NpcDefinition::schedule).isPresent();
+    }
+
+    boolean isFleeing() {
+        return avoidHostilesGoal != null && avoidHostilesGoal.isFleeing();
+    }
+
+    boolean isHoldingWorkSpot() {
+        return scheduleGoal != null && scheduleGoal.isHoldingWorkSpot();
+    }
+
+    Optional<BlockPos> currentScheduleAnchor() {
+        return scheduleGoal != null ? scheduleGoal.currentAnchorPos() : Optional.empty();
+    }
+
+    double currentScheduleDistance() {
+        return scheduleGoal != null ? scheduleGoal.currentDistanceRequired() : NpcSchedule.Target.DEFAULT_DISTANCE;
+    }
+
+    public void startTalking(ServerPlayer player) {
+        this.talkingPlayerId = player != null ? player.getUUID() : null;
+    }
+
+    public void stopTalking(ServerPlayer player) {
+        if (player != null && player.getUUID().equals(this.talkingPlayerId)) {
+            this.talkingPlayerId = null;
+        }
+    }
+
+    public Optional<ServerPlayer> getTalkingPlayer() {
+        if (talkingPlayerId == null || !(level() instanceof ServerLevel serverLevel)) {
+            return Optional.empty();
+        }
+        ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(talkingPlayerId);
+        if (player == null
+                || !player.isAlive()
+                || player.isRemoved()
+                || player.isSpectator()
+                || player.level() != serverLevel
+                || distanceToSqr(player) > MAX_TALK_DISTANCE_SQR) {
+            talkingPlayerId = null;
+            return Optional.empty();
+        }
+        return Optional.of(player);
+    }
+
+    public boolean isTalking() {
+        return getTalkingPlayer().isPresent();
+    }
+
+    public static void handleCloseChat(ServerPlayer player, int entityId) {
+        Entity target = player.level().getEntity(entityId);
+        if (target instanceof HfNpcEntity npc) {
+            npc.stopTalking(player);
+        }
+    }
+
     @Override
     public boolean isBaby() {
         return this.entityData.get(DATA_IS_CHILD);
@@ -183,9 +297,156 @@ public class HfNpcEntity extends PathfinderMob {
         return false;
     }
 
+    public static boolean isInvulnerableNpc(Identifier npcId) {
+        return GODDESS_ID.equals(npcId);
+    }
+
+    static boolean shouldApplyHurtReactions(Identifier npcId, boolean bypassesInvulnerability) {
+        return !isInvulnerableNpc(npcId) && !bypassesInvulnerability;
+    }
+
+    static MobEffectInstance createHurtRegenerationEffect() {
+        return new MobEffectInstance(
+                MobEffects.REGENERATION,
+                HURT_REGENERATION_DURATION,
+                HURT_REGENERATION_AMPLIFIER,
+                true,
+                false);
+    }
+
+    static Vec3 computeInWallEscapeTarget(double x, double y, double z, RandomSource random) {
+        return new Vec3(
+                x + random.nextInt(20) - 10.0D,
+                y + random.nextInt(3),
+                z + random.nextInt(20) - 10.0D);
+    }
+
+    static Optional<UUID> parseUuid(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(UUID.fromString(raw));
+        } catch (IllegalArgumentException ex) {
+            return Optional.empty();
+        }
+    }
+
+    public Optional<UUID> getTownId() {
+        return Optional.ofNullable(townId);
+    }
+
+    public void setTownId(@Nullable UUID townId) {
+        this.townId = townId;
+        this.townBindingVerified = false;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide()
+                && level() instanceof ServerLevel serverLevel
+                && isAlive()
+                && !isRemoved()
+                && !isInvulnerableNpc(getNpcId())
+                && (!townBindingVerified || (townId == null && tickCount % 20 == 0))) {
+            tryBindToTown(serverLevel);
+        }
+    }
+
+    public BindResult tryBindToTown(ServerLevel level) {
+        Identifier npcId = getNpcId();
+        if (isInvulnerableNpc(npcId)) {
+            this.townId = null;
+            this.townBindingVerified = true;
+            return BindResult.NOT_APPLICABLE;
+        }
+        TownSavedData townData = TownSavedData.get(level);
+        Optional<Town> townOpt = townId != null ? townData.findById(townId) : Optional.empty();
+        if (townId != null && townOpt.isEmpty()) {
+            this.townId = null;
+        }
+        if (townOpt.isEmpty()) {
+            townOpt = townData.findClosest(blockPosition());
+        }
+        if (townOpt.isEmpty()) {
+            this.townBindingVerified = true;
+            return BindResult.NO_TOWN;
+        }
+        Town town = townOpt.get();
+        if (NpcTownRespawn.isDuplicateInhabitant(
+                npcId,
+                getUUID(),
+                town,
+                uuid -> NpcTownRespawn.isLivingNpcLoaded(level, uuid, npcId))) {
+            this.discard();
+            return BindResult.DUPLICATE_DISCARDED;
+        }
+        this.townId = town.id();
+        this.townBindingVerified = true;
+        townData.registerInhabitant(town.id(), npcId, getUUID());
+        return BindResult.BOUND;
+    }
+
+    public Optional<Town> resolveTown(ServerLevel level) {
+        if (level == null) {
+            return Optional.empty();
+        }
+        TownSavedData townData = TownSavedData.get(level);
+        if (townId != null) {
+            Optional<Town> bound = townData.findById(townId);
+            if (bound.isPresent()) {
+                return bound;
+            }
+            this.townId = null;
+            this.townBindingVerified = false;
+        }
+        Optional<Town> closest = townData.findClosest(blockPosition());
+        if (closest.isPresent() && !isInvulnerableNpc(getNpcId())) {
+            if (tryBindToTown(level) == BindResult.DUPLICATE_DISCARDED) {
+                return Optional.empty();
+            }
+            if (townId != null) {
+                return townData.findById(townId);
+            }
+        }
+        return closest;
+    }
+
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
-        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (isInvulnerableNpc(getNpcId())) {
+            return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        }
+        return super.isInvulnerableTo(level, source);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        boolean hurt = super.hurtServer(level, source, amount);
+        if (hurt && shouldApplyHurtReactions(getNpcId(), source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))) {
+            if (source.getEntity() instanceof ServerPlayer attacker) {
+                PlayerRelationships.addPoints(attacker, getNpcId(), PLAYER_ATTACK_RP_PENALTY);
+            }
+            if (isAlive()) {
+                this.addEffect(createHurtRegenerationEffect());
+                if (source.is(DamageTypes.IN_WALL)) {
+                    Vec3 target = computeInWallEscapeTarget(getX(), getY(), getZ(), getRandom());
+                    this.randomTeleport(target.x, target.y, target.z, false);
+                }
+            }
+        }
+        return hurt;
+    }
+
+    @Override
+    public void die(DamageSource cause) {
+        if (level() instanceof ServerLevel serverLevel
+                && !isInvulnerableNpc(getNpcId())
+                && townId != null) {
+            TownSavedData.get(serverLevel).markInhabitantDead(townId, getNpcId(), getUUID());
+        }
+        super.die(cause);
     }
 
     @Override
@@ -201,12 +462,33 @@ public class HfNpcEntity extends PathfinderMob {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putString("NpcId", getNpcIdString());
+        if (townId != null) {
+            output.putString("TownId", townId.toString());
+        }
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         input.getString("NpcId").ifPresent(this::setNpcId);
+        this.townId = input.getString("TownId").flatMap(HfNpcEntity::parseUuid).orElse(null);
+        this.townBindingVerified = false;
+        normalizeBaseAttributes();
+    }
+
+    static void normalizeBaseAttributes(AttributeInstance movementSpeed, AttributeInstance followRange) {
+        if (movementSpeed != null && movementSpeed.getBaseValue() < DEFAULT_MOVEMENT_SPEED) {
+            movementSpeed.setBaseValue(DEFAULT_MOVEMENT_SPEED);
+        }
+        if (followRange != null && followRange.getBaseValue() < DEFAULT_FOLLOW_RANGE) {
+            followRange.setBaseValue(DEFAULT_FOLLOW_RANGE);
+        }
+    }
+
+    private void normalizeBaseAttributes() {
+        normalizeBaseAttributes(
+                this.getAttribute(Attributes.MOVEMENT_SPEED),
+                this.getAttribute(Attributes.FOLLOW_RANGE));
     }
 
     @Override
@@ -226,7 +508,10 @@ public class HfNpcEntity extends PathfinderMob {
             NpcDefinition def = defOpt.get();
             PlayerRelationships.talkTo(serverPlayer, id);
             Predicate<Identifier> completedQuests = q -> PlayerQuests.isCompleted(serverPlayer, q);
-            String greetingKey = NpcRegistry.selectGreeting(def, getRandom(), completedQuests)
+            var server = serverPlayer.level().getServer();
+            String greetingKey = FestivalData.getActive(server)
+                    .flatMap(festival -> NpcRegistry.selectFestivalDialogue(def, festival.id(), getRandom(), completedQuests))
+                    .or(() -> NpcRegistry.selectGreeting(def, getRandom(), completedQuests))
                     .orElse("harvestfestival.npc.error");
             sendChatWithContext(serverPlayer, def, id, greetingKey);
         }
@@ -265,14 +550,25 @@ public class HfNpcEntity extends PathfinderMob {
                 }
             }
         }
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActive(server);
         boolean shopOpen = server != null
                 && ShopRegistry.INSTANCE.isOpenForNpc(
-                        id, WorldCalendar.get(server), WorldCalendar.timeOfDay(server), completedQuests);
+                        id, WorldCalendar.get(server), WorldCalendar.timeOfDay(server), completedQuests, activeFestival);
+        boolean closedForFestival = server != null
+                && !shopOpen
+                && ShopRegistry.INSTANCE.findByNpc(id).isPresent()
+                && activeFestival.isPresent()
+                && !activeFestival.get().shopsOpen();
+        String shopClosedDialogueKey = closedForFestival
+                ? NpcRegistry.selectShopFestivalClosedDialogue(def, completedQuests)
+                : "";
         var questOffer = QuestActions.selectOfferForPlayer(serverPlayer, id);
         String questId = questOffer.map(offer -> offer.questId().toString()).orElse("");
         String questButtonLabelKey = questOffer.map(QuestEngine.QuestOffer::initialButtonLabelKey).orElse("");
         String questTitleKey = questOffer.map(QuestEngine.QuestOffer::titleKey).orElse("");
         String questPreviewDialogueKey = questOffer.map(QuestEngine.QuestOffer::previewDialogueKey).orElse("");
+        boolean giftable = !GODDESS_ID.equals(id)
+                || serverPlayer.getMainHandItem().is(NpcContent.BLUE_FEATHER.get());
         sendChat(
                 serverPlayer,
                 def,
@@ -281,8 +577,9 @@ public class HfNpcEntity extends PathfinderMob {
                 infoButtonLabelKey,
                 infoDialogueKey,
                 infoDialogueNumberArg,
-                !GODDESS_ID.equals(id),
+                giftable,
                 shopOpen,
+                shopClosedDialogueKey,
                 questId,
                 questButtonLabelKey,
                 questTitleKey,
@@ -303,6 +600,42 @@ public class HfNpcEntity extends PathfinderMob {
             String questButtonLabelKey,
             String questTitleKey,
             String questPreviewDialogueKey) {
+        sendChat(
+                player,
+                def,
+                id,
+                dialogueKey,
+                infoButtonLabelKey,
+                infoDialogueKey,
+                infoDialogueNumberArg,
+                giftable,
+                shopOpen,
+                "",
+                questId,
+                questButtonLabelKey,
+                questTitleKey,
+                questPreviewDialogueKey);
+    }
+
+    void sendChat(
+            ServerPlayer player,
+            NpcDefinition def,
+            Identifier id,
+            String dialogueKey,
+            String infoButtonLabelKey,
+            String infoDialogueKey,
+            int infoDialogueNumberArg,
+            boolean giftable,
+            boolean shopOpen,
+            String shopClosedDialogueKey,
+            String questId,
+            String questButtonLabelKey,
+            String questTitleKey,
+            String questPreviewDialogueKey) {
+        Optional<Identifier> spouseOpt = PlayerRelationships.getSpouseId(player);
+        String playerSpouseNameKey = spouseOpt.map(s -> s.getNamespace() + ".npc." + s.getPath() + ".name").orElse("");
+        boolean marriedToNpc = spouseOpt.map(id::equals).orElse(false);
+        startTalking(player);
         PacketDistributor.sendToPlayer(player, new OpenNpcChatPayload(
                 getId(),
                 id.toString(),
@@ -320,7 +653,33 @@ public class HfNpcEntity extends PathfinderMob {
                 questId,
                 questButtonLabelKey,
                 questTitleKey,
-                questPreviewDialogueKey
+                questPreviewDialogueKey,
+                playerSpouseNameKey,
+                marriedToNpc,
+                shopClosedDialogueKey
         ));
+    }
+
+    private static final class CalmLookAtGoal extends LookAtPlayerGoal {
+        private final HfNpcEntity npc;
+
+        CalmLookAtGoal(
+                HfNpcEntity npc,
+                Class<? extends LivingEntity> targetType,
+                float distance,
+                float probability) {
+            super(npc, targetType, distance, probability);
+            this.npc = npc;
+        }
+
+        @Override
+        public boolean canUse() {
+            return !npc.isFleeing() && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !npc.isFleeing() && super.canContinueToUse();
+        }
     }
 }

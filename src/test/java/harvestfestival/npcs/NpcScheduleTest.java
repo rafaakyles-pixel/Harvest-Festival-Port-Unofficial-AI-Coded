@@ -3,6 +3,7 @@ package harvestfestival.npcs;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
+import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.Season;
 import harvestfestival.calendar.WorldCalendar;
 import java.io.ByteArrayInputStream;
@@ -137,6 +138,30 @@ class NpcScheduleTest {
     }
 
     @Test
+    void allScheduledEntriesUseReachableDailyTimesAndCandiceResolvesCleanly() throws Exception {
+        Map<Identifier, Resource> entries = new LinkedHashMap<>();
+        for (String name : SCHEDULED_NPC_IDS) {
+            byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/" + name + ".json");
+            entries.put(Identifier.parse("harvestfestival:npcs/harvestfestival/" + name + ".json"),
+                    new Resource(null, () -> new ByteArrayInputStream(bytes)));
+        }
+        Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(entries, msg -> fail("Unexpected warning: " + msg));
+
+        for (String name : SCHEDULED_NPC_IDS) {
+            NpcSchedule schedule = loaded.get(Identifier.fromNamespaceAndPath("harvestfestival", name))
+                    .schedule().orElseThrow();
+            for (NpcSchedule.Entry entry : schedule.entries()) {
+                assertTrue(entry.time() >= 0L && entry.time() < CalendarDate.TICKS_PER_DAY,
+                        "Unreachable schedule time " + entry.time() + " in " + name);
+            }
+        }
+
+        NpcSchedule candice = loaded.get(Identifier.parse("harvestfestival:candice")).schedule().orElseThrow();
+        assertEquals("market.customer", candice.resolve(Season.SPRING, DayOfWeek.SUNDAY, 23750L).orElseThrow().location());
+        assertEquals("candice", candice.resolve(Season.SPRING, DayOfWeek.MONDAY, 0L).orElseThrow().location());
+    }
+
+    @Test
     void yulifAndAshleeTransitionAcrossDailyTimeMarkers() throws Exception {
         Map<Identifier, Resource> entries = new LinkedHashMap<>();
         for (String name : List.of("yulif", "ashlee")) {
@@ -173,5 +198,79 @@ class NpcScheduleTest {
                 ashlee.resolve(Season.SPRING, DayOfWeek.MONDAY, WorldCalendar.timeOfDay(9000L)).orElseThrow().location());
         assertEquals("ashlee",
                 ashlee.resolve(Season.SPRING, DayOfWeek.MONDAY, WorldCalendar.timeOfDay(12000L)).orElseThrow().location());
+    }
+
+    @Test
+    void holidaySchedulesTakePrecedenceOverNormalScheduleAndFallbackWhenAbsent() throws Exception {
+        var json = new Gson().fromJson("""
+                {
+                  "default_location": "home",
+                  "entries": [
+                    { "season": "spring", "weekday": "sunday", "time": 0, "location": "normal_bed" },
+                    { "season": "spring", "weekday": "sunday", "time": 9000, "location": "normal_work" }
+                  ],
+                  "holiday_entries": [
+                    { "festival": "harvestfestival:cooking", "time": 6000, "location": "park.centre", "distance": 1.5, "updates_before_teleport": 3 },
+                    { "festival": "harvestfestival:cooking", "time": 18000, "location": "home" }
+                  ]
+                }
+                """, JsonObject.class);
+
+        NpcSchedule custom = NpcSchedule.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        Identifier cooking = Identifier.parse("harvestfestival:cooking");
+        Identifier harvest = Identifier.parse("harvestfestival:harvest");
+
+        // Before first holiday time marker (6000), falls back to normal schedule
+        assertEquals("normal_bed",
+                custom.resolve(Season.SPRING, DayOfWeek.SUNDAY, 3000L, Optional.of(cooking)).orElseThrow().location());
+        // During festival window, holiday overrides normal_work
+        var holidaySpot = custom.resolve(Season.SPRING, DayOfWeek.SUNDAY, 10000L, Optional.of(cooking)).orElseThrow();
+        assertEquals("park.centre", holidaySpot.location());
+        assertEquals(1.5D, holidaySpot.distance());
+        assertEquals(3, holidaySpot.updatesBeforeTeleport());
+        // Festival without holiday entries falls back to normal schedule
+        assertEquals("normal_work",
+                custom.resolve(Season.SPRING, DayOfWeek.SUNDAY, 10000L, Optional.of(harvest)).orElseThrow().location());
+
+        // Real 17 scheduled NPCs: validate reachable holiday times and key festival targets
+        Map<Identifier, Resource> entries = new LinkedHashMap<>();
+        for (String name : SCHEDULED_NPC_IDS) {
+            byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/" + name + ".json");
+            entries.put(Identifier.parse("harvestfestival:npcs/harvestfestival/" + name + ".json"),
+                    new Resource(null, () -> new ByteArrayInputStream(bytes)));
+        }
+        Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(entries, msg -> fail("Unexpected warning: " + msg));
+        for (String name : SCHEDULED_NPC_IDS) {
+            NpcSchedule schedule = loaded.get(Identifier.fromNamespaceAndPath("harvestfestival", name))
+                    .schedule().orElseThrow();
+            assertFalse(schedule.holidayEntries().isEmpty(), "Expected holiday_entries for " + name);
+            for (NpcSchedule.HolidayEntry holiday : schedule.holidayEntries()) {
+                assertTrue(holiday.time() >= 0L && holiday.time() < CalendarDate.TICKS_PER_DAY,
+                        "Unreachable holiday schedule time " + holiday.time() + " in " + name);
+            }
+        }
+
+        NpcSchedule yulif = loaded.get(Identifier.parse("harvestfestival:yulif")).schedule().orElseThrow();
+        assertEquals("park.bench",
+                yulif.resolve(Season.SPRING, DayOfWeek.MONDAY, 9000L, Optional.of(cooking)).orElseThrow().location());
+        assertEquals("noodles",
+                yulif.resolve(Season.WINTER, DayOfWeek.WEDNESDAY, 17000L,
+                        Optional.of(Identifier.parse("harvestfestival:new_years_eve"))).orElseThrow().location());
+
+        NpcSchedule daniel = loaded.get(Identifier.parse("harvestfestival:daniel")).schedule().orElseThrow();
+        assertEquals("festival.sheep.danieru",
+                daniel.resolve(Season.AUTUMN, DayOfWeek.FRIDAY, 6000L,
+                        Optional.of(Identifier.parse("harvestfestival:sheep"))).orElseThrow().location());
+        // Daniel has no cooking entries, so he falls back to normal schedule
+        assertEquals("blacksmith.work",
+                daniel.resolve(Season.SPRING, DayOfWeek.SUNDAY, 10000L, Optional.of(cooking)).orElseThrow().location());
+
+        NpcSchedule girafi = loaded.get(Identifier.parse("harvestfestival:girafi")).schedule().orElseThrow();
+        assertEquals("newyear.right",
+                girafi.resolve(Season.SPRING, DayOfWeek.MONDAY, 11500L,
+                        Optional.of(Identifier.parse("harvestfestival:new_years"))).orElseThrow().location());
+        assertEquals("girafi",
+                girafi.resolve(Season.WINTER, DayOfWeek.SUNDAY, 6000L,
+                        Optional.of(Identifier.parse("harvestfestival:starry_night"))).orElseThrow().location());
     }
 }

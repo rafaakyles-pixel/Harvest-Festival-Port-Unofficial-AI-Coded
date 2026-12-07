@@ -21,8 +21,13 @@ public final class NpcClient {
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
-        OpenNpcChatPayload.setClientHandler(payload ->
-                Minecraft.getInstance().setScreenAndShow(new NpcChatScreen(payload)));
+        OpenNpcChatPayload.setClientHandler(payload -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.gui.screen() instanceof NpcChatScreen current && current.entityId() == payload.entityId()) {
+                current.suppressCloseNotify();
+            }
+            mc.setScreenAndShow(new NpcChatScreen(payload));
+        });
     }
 
     @SubscribeEvent

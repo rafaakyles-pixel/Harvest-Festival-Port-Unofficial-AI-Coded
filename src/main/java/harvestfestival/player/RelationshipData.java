@@ -4,13 +4,16 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.Season;
 import io.netty.buffer.ByteBuf;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
@@ -19,10 +22,13 @@ import net.minecraft.resources.Identifier;
 public record RelationshipData(Map<Identifier, Integer> points, Map<Identifier, Set<RelationStatus>> statuses) {
     public static final int MIN_POINTS = 0;
     public static final int MAX_POINTS = 50_000;
+    public static final int MARRIAGE_REQUIREMENT = MAX_POINTS;
     public static final int MAX_HEARTS = 10;
     public static final int POINTS_PER_HEART = 5_000;
     public static final int DAILY_TALK_BONUS = 100;
     public static final int BIRTHDAY_GIFT_MULTIPLIER = 10;
+    public static final int CHRISTMAS_GIFT_MULTIPLIER = 5;
+    public static final int CHRISTMAS_DAY = 25;
     public static final RelationshipData EMPTY = new RelationshipData(Map.of(), Map.of());
 
     private static final Codec<Map<Identifier, Integer>> POINTS_CODEC =
@@ -108,6 +114,45 @@ public record RelationshipData(Map<Identifier, Integer> points, Map<Identifier, 
         return statuses.getOrDefault(npcId, Set.of());
     }
 
+    public Optional<Identifier> spouseId() {
+        return statuses.entrySet().stream()
+                .filter(entry -> entry.getValue().contains(RelationStatus.MARRIED))
+                .map(Map.Entry::getKey)
+                .min(Comparator.comparing(Identifier::toString));
+    }
+
+    public boolean isMarried() {
+        return spouseId().isPresent();
+    }
+
+    public boolean isMarriedTo(Identifier npcId) {
+        Objects.requireNonNull(npcId, "npcId");
+        return hasStatus(npcId, RelationStatus.MARRIED);
+    }
+
+    public boolean hasMarriageEligibleCandidate(Predicate<Identifier> isMarriageCandidate) {
+        Objects.requireNonNull(isMarriageCandidate, "isMarriageCandidate");
+        for (var entry : points.entrySet()) {
+            if (entry.getValue() >= MARRIAGE_REQUIREMENT && isMarriageCandidate.test(entry.getKey())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean canPropose(Identifier npcId, boolean marriageCandidate) {
+        Objects.requireNonNull(npcId, "npcId");
+        return marriageCandidate && !isMarried() && points(npcId) >= MARRIAGE_REQUIREMENT;
+    }
+
+    /** Records marriage with an eligible NPC when single and at least 50,000 RP. */
+    public RelationshipData propose(Identifier npcId, boolean marriageCandidate) {
+        if (!canPropose(npcId, marriageCandidate)) {
+            return this;
+        }
+        return withStatus(npcId, RelationStatus.MARRIED).withStatus(npcId, RelationStatus.MET);
+    }
+
     public RelationshipData withPoints(Identifier npcId, int value) {
         Objects.requireNonNull(npcId, "npcId");
         int clamped = clampPoints(value);
@@ -160,8 +205,17 @@ public record RelationshipData(Map<Identifier, Integer> points, Map<Identifier, 
         return next;
     }
 
+    public static boolean isChristmas(CalendarDate date) {
+        return date != null && date.season() == Season.WINTER && date.day() == CHRISTMAS_DAY;
+    }
+
     /** Applies an accepted (non-blacklisted) gift; no-op when already GIFTED today. */
     public RelationshipData giveGift(Identifier npcId, int qualityPoints, boolean npcBirthday) {
+        return giveGift(npcId, qualityPoints, npcBirthday, false);
+    }
+
+    /** Applies an accepted gift with birthday (x10) or Christmas (x5) seasonal multiplier. */
+    public RelationshipData giveGift(Identifier npcId, int qualityPoints, boolean npcBirthday, boolean christmas) {
         Objects.requireNonNull(npcId, "npcId");
         if (hasStatus(npcId, RelationStatus.GIFTED)) {
             return this;
@@ -171,6 +225,9 @@ public record RelationshipData(Map<Identifier, Integer> points, Map<Identifier, 
         if (npcBirthday && !hasStatus(npcId, RelationStatus.BIRTHDAY_GIFT)) {
             next = next.withStatus(npcId, RelationStatus.BIRTHDAY_GIFT);
             delta *= BIRTHDAY_GIFT_MULTIPLIER;
+        } else if (christmas && !hasStatus(npcId, RelationStatus.CHRISTMAS_GIFT)) {
+            next = next.withStatus(npcId, RelationStatus.CHRISTMAS_GIFT);
+            delta *= CHRISTMAS_GIFT_MULTIPLIER;
         }
         if (delta != 0L) {
             next = next.withPoints(npcId, clampPoints((long) next.points(npcId) + delta))

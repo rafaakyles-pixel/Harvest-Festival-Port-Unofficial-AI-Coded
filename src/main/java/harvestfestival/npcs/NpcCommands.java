@@ -3,11 +3,15 @@ package harvestfestival.npcs;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import harvestfestival.town.Town;
+import harvestfestival.town.TownSavedData;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -46,7 +50,19 @@ public final class NpcCommands {
         }
         entity.setNpcId(npcId.toString());
         entity.setPos(pos.x, pos.y + entity.getNpcRenderOffset(), pos.z);
+        if (!HfNpcEntity.isInvulnerableNpc(npcId)) {
+            Optional<Town> closestTown = TownSavedData.get(level).findClosest(BlockPos.containing(pos));
+            if (closestTown.isPresent() && NpcTownRespawn.isDuplicateInhabitant(
+                    npcId,
+                    entity.getUUID(),
+                    closestTown.get(),
+                    uuid -> NpcTownRespawn.isLivingNpcLoaded(level, uuid, npcId))) {
+                source.sendFailure(Component.translatable("commands.harvestfestival.npc.duplicate", npcId.toString()));
+                return 0;
+            }
+        }
         level.addFreshEntity(entity);
+        entity.tryBindToTown(level);
         source.sendSuccess(() -> Component.translatable("commands.harvestfestival.npc.summoned", npcId.toString()), true);
         return 1;
     }

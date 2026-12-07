@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:new_years",
+  "season": "spring",
+  "day": 1,
+  "name_key": "harvestfestival.festival.new_years",
+  "shops_open": false
+}

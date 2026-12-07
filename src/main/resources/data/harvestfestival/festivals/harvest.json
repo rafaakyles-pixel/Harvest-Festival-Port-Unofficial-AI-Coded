@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:harvest",
+  "season": "autumn",
+  "day": 9,
+  "name_key": "harvestfestival.festival.harvest",
+  "shops_open": false
+}

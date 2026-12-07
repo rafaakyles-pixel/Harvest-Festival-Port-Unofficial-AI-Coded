@@ -95,8 +95,13 @@ public record ShopDefinition(
     }
 
     public List<ShopListing> listingsFor(Season season, Predicate<Identifier> completedQuests) {
+        return listingsFor(season, completedQuests, false);
+    }
+
+    public List<ShopListing> listingsFor(
+            Season season, Predicate<Identifier> completedQuests, boolean marriageEligible) {
         return listings.stream()
-                .filter(listing -> listing.isAvailableFor(season, completedQuests))
+                .filter(listing -> listing.isAvailableFor(season, completedQuests, marriageEligible))
                 .toList();
     }
 

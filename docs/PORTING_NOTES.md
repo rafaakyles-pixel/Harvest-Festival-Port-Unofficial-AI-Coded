@@ -23,12 +23,12 @@ Não há tabela global acumulativa nem diário de fatias neste arquivo.
 
 | Quando consultar | Contrato vigente |
 | --- | --- |
-| Base de NPCs e 19 NPCs iniciais da vila (fatias 24, 26, 27, 28, 29, 30 e 31), nomes padronizados, diálogos condicionados, corações, botão do Tiberius, presentes por tags (`GiftRegistry`), rotinas diárias (`NpcSchedule`), lojas, missões e pendências | [NPCs](porting/npcs.md) |
+| Base de NPCs e 19 NPCs iniciais da vila (fatias 24, 26–35), nomes padronizados, diálogos, presentes, rotinas diárias/festivas (`NpcSchedule`), IA/dano/respawn (`NpcTownRespawn`), lojas, missões e casamento | [NPCs](porting/npcs.md) |
 | Motor de missões (`QuestRegistry`, `PlayerQuests`, `QuestEngine`, `QuestActions`, `QuestCommands`, 11 missões iniciais) | [Missões](porting/quests.md) |
-| Lojas e comércio (`ShopRegistry`, `ShopHours`, `ShopStockData`, `ShopTransactions`, `NpcShopScreen`, 6 lojas iniciais, requisitos de missão) | [Lojas](porting/shops.md) |
-| Base persistente de cidades por dimensão (`TownSavedData`), âncoras de localização e comando `/hf town` (fatia 29) | [Cidades](porting/town.md) |
-| Ouro, relacionamentos com NPCs (`GIFTED`/`BIRTHDAY_GIFT`), attachments, sincronização, aniversários do jogador/NPCs | [Jogador](porting/jogador.md) |
-| Relógio, datas, clima diário/previsão, virada do dia, qualquer consumidor de `NewDayEvent` | [Calendário](porting/calendario.md) |
+| Lojas e comércio (`ShopRegistry`, `ShopHours`, `ShopStockData`, `ShopTransactions`, `NpcShopScreen`, 6 lojas iniciais, requisitos de missão/casamento e bloqueio em festivais) | [Lojas](porting/shops.md) |
+| Base persistente de cidades por dimensão (`TownSavedData`), âncoras, habitantes e comando `/hf town` (fatias 29 e 35) | [Cidades](porting/town.md) |
+| Ouro, relacionamentos com NPCs (`GIFTED`/`BIRTHDAY_GIFT`/`CHRISTMAS_GIFT`/`MARRIED`), attachments, sincronização, aniversários do jogador (notificação `year > 1`) e NPCs | [Jogador](porting/jogador.md) |
+| Relógio, datas, clima diário/previsão, festivais (`FestivalRegistry`/`FestivalData`/`shops_open`/`/hf festival`), virada do dia e consumidores de `NewDayEvent` | [Calendário](porting/calendario.md) |
 | Caixa, fila, preços por item/tag, venda e pagamento | [Remessas](porting/remessas.md) |
 | Enxada/regador/foice até mystril, carga/área/nível/durabilidade, água, esforço e solo | [Ferramentas](porting/ferramentas.md) |
 | Cultivos até a 19-A, estação nula no Nether/End para todos os HF; 19-B integralmente adiada com levantamento preservado; transformação em vanilla, grama dupla, loot e política delimitada | [Cultivos](porting/cultivos.md) |
@@ -53,6 +53,8 @@ Aceites globais das fatias 15, 16, 17, 18 e 19-A registrados em [STATUS](STATUS.
 - `NewDayEvent` notifica uma transição observada; não compensa dias pulados nem promete transação durável contra crash.
 - Remessas fixam preço no depósito e pagam na próxima virada com o jogador conectado. Não pagam offline nem ao reconectar; comportamento aceito em 08/11/2026.
 - A futura escolha de aniversário pelo jogador deve reutilizar API/attachment existentes, validando autorização; escolha e efeitos continuam adiados.
+- **Decisões de escopo e compatibilidade (06/12/2026):** descartados do núcleo próprio pesca (`fishing`), culinária (`cooking`), dimensão de mineração e `MobHandler` (mantém spawns vanilla); substituídos na Fase 4 por integrações orientadas a tags com **Farmer's Delight + Hands-On Delight**, **Starcatcher (+ Hands-On Fishing)**, **MrCrayfish's Furniture Mod: Refurbished** e **Serene Seasons**, além de `harvestfestival.minerals` no mundo e tags comuns (`#c:ingots/copper`, `#c:ingots/gold`, `#c:ingots/silver`, `#harvestfestival:building_stone`).
+- **Adaptações survival aprovadas (06/12/2026):** NPCs fogem de mobs hostis e sofrem dano/respawn (Fatia 35); início survival via ritual da Deusa terá guia in-game sem geração natural da flor; edifícios terão fundação/base automática e avisos na prévia; calendário terá duração configurável, e inverno rigoroso ganhará Estufa por tag (`#harvestfestival:greenhouse_glass`).
 - Cultivos avaliam farmland com `moisture=7` ou precipitação agrícola antes da passagem diária de solo; sem precipitação, secagem 7→3→0 e retorno à terra sem planta seguem vigentes. Integração 21-B, tag de biomas aprovada e regra distinta de preparo/carga em [Cultivos](porting/cultivos.md#chuva-agrícola--fatia-21-b). Migração de prepared_soil e pisoteio da fatia 11 mantidos, sem compensação retroativa. Clima diário em [Calendário](porting/calendario.md#clima-diário--fatia-21-a); inverno físico/visual permanece na C.
 - Rega ampliada por autorização de 16/11/2026: qualquer bloco pode iniciar a área existente, com alterações/custos somente em solos aceitos pelas regras; regadores são exceção à negação de uso da política vanilla. Geometria, permissões e limites em [Ferramentas](porting/ferramentas.md#ampliação-autorizada-da-rega--16112026).
 

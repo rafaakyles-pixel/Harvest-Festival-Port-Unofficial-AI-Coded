@@ -8,6 +8,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
 import harvestfestival.HarvestFestival;
 import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.FestivalDefinition;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.Comparator;
@@ -95,6 +96,18 @@ public final class ShopRegistry extends SimplePreparableReloadListener<ShopRegis
         return active.byId().keySet();
     }
 
+    public static boolean isOpen(
+            ShopDefinition shop,
+            CalendarDate date,
+            long timeOfDay,
+            Predicate<Identifier> completedQuests,
+            Optional<FestivalDefinition> activeFestival) {
+        if (activeFestival != null && activeFestival.isPresent() && !activeFestival.get().shopsOpen()) {
+            return false;
+        }
+        return shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests);
+    }
+
     public boolean isOpenForNpc(Identifier npcId, CalendarDate date, long timeOfDay) {
         return isOpenForNpc(npcId, date, timeOfDay, id -> false);
     }
@@ -104,8 +117,17 @@ public final class ShopRegistry extends SimplePreparableReloadListener<ShopRegis
             CalendarDate date,
             long timeOfDay,
             Predicate<Identifier> completedQuests) {
+        return isOpenForNpc(npcId, date, timeOfDay, completedQuests, Optional.empty());
+    }
+
+    public boolean isOpenForNpc(
+            Identifier npcId,
+            CalendarDate date,
+            long timeOfDay,
+            Predicate<Identifier> completedQuests,
+            Optional<FestivalDefinition> activeFestival) {
         return findByNpc(npcId)
-                .map(shop -> shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests))
+                .map(shop -> isOpen(shop, date, timeOfDay, completedQuests, activeFestival))
                 .orElse(false);
     }
 

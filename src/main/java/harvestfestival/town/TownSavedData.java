@@ -80,7 +80,7 @@ public final class TownSavedData extends SavedData {
         if (existing == null) {
             return false;
         }
-        towns.put(townId, new Town(existing.id(), newCenter, existing.anchors()));
+        towns.put(townId, new Town(existing.id(), newCenter, existing.anchors(), existing.inhabitants()));
         setDirty();
         return true;
     }
@@ -93,7 +93,7 @@ public final class TownSavedData extends SavedData {
         String normalized = Town.normalizeLocation(location);
         Map<String, TownAnchor> updated = new LinkedHashMap<>(existing.anchors());
         updated.put(normalized, new TownAnchor(pos, facing));
-        towns.put(townId, new Town(existing.id(), existing.center(), updated));
+        towns.put(townId, new Town(existing.id(), existing.center(), updated, existing.inhabitants()));
         setDirty();
         return true;
     }
@@ -109,7 +109,63 @@ public final class TownSavedData extends SavedData {
         }
         Map<String, TownAnchor> updated = new LinkedHashMap<>(existing.anchors());
         updated.remove(normalized);
-        towns.put(townId, new Town(existing.id(), existing.center(), updated));
+        towns.put(townId, new Town(existing.id(), existing.center(), updated, existing.inhabitants()));
+        setDirty();
+        return true;
+    }
+
+    public boolean registerInhabitant(UUID townId, Identifier npcId, UUID entityUuid) {
+        if (townId == null || npcId == null || entityUuid == null) {
+            return false;
+        }
+        Town existing = towns.get(townId);
+        if (existing == null) {
+            return false;
+        }
+        Optional<UUID> next = Optional.of(entityUuid);
+        if (next.equals(existing.inhabitants().get(npcId))) {
+            return false;
+        }
+        Map<Identifier, Optional<UUID>> updated = new LinkedHashMap<>(existing.inhabitants());
+        updated.put(npcId, next);
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated));
+        setDirty();
+        return true;
+    }
+
+    public boolean markInhabitantDead(UUID townId, Identifier npcId, UUID expectedEntityUuid) {
+        if (townId == null || npcId == null) {
+            return false;
+        }
+        Town existing = towns.get(townId);
+        if (existing == null || !existing.hasInhabitant(npcId)) {
+            return false;
+        }
+        Optional<UUID> current = existing.inhabitantUuid(npcId);
+        if (current.isEmpty()) {
+            return false;
+        }
+        if (expectedEntityUuid != null && !expectedEntityUuid.equals(current.get())) {
+            return false;
+        }
+        Map<Identifier, Optional<UUID>> updated = new LinkedHashMap<>(existing.inhabitants());
+        updated.put(npcId, Optional.empty());
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated));
+        setDirty();
+        return true;
+    }
+
+    public boolean removeInhabitant(UUID townId, Identifier npcId) {
+        if (townId == null || npcId == null) {
+            return false;
+        }
+        Town existing = towns.get(townId);
+        if (existing == null || !existing.hasInhabitant(npcId)) {
+            return false;
+        }
+        Map<Identifier, Optional<UUID>> updated = new LinkedHashMap<>(existing.inhabitants());
+        updated.remove(npcId);
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated));
         setDirty();
         return true;
     }

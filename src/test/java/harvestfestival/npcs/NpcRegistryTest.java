@@ -8,6 +8,8 @@ import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.Season;
 import harvestfestival.calendar.Weather;
+import harvestfestival.player.RelationStatus;
+import harvestfestival.player.RelationshipData;
 import io.netty.buffer.Unpooled;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -53,7 +55,7 @@ class NpcRegistryTest {
     );
 
     private static final Set<String> ALLOWED_PENDING_SYSTEMS = Set.of(
-            "festivals", "marriage", "shops", "quests", "buildings"
+            "shops", "quests", "buildings"
     );
 
     private static byte[] readClasspathResource(String path) throws Exception {
@@ -323,7 +325,9 @@ class NpcRegistryTest {
                         "",
                         "",
                         "",
-                        ""
+                        "",
+                        "",
+                        false
                 ),
                 new OpenNpcChatPayload(
                         7,
@@ -342,7 +346,9 @@ class NpcRegistryTest {
                         "",
                         "",
                         "",
-                        ""
+                        "",
+                        "",
+                        false
                 ),
                 new OpenNpcChatPayload(
                         99,
@@ -361,17 +367,19 @@ class NpcRegistryTest {
                         "",
                         "",
                         "",
-                        ""
+                        "",
+                        "harvestfestival.npc.jenni.name",
+                        false
                 ),
                 new OpenNpcChatPayload(
                         105,
                         "harvestfestival:jenni",
                         "harvestfestival.npc.jenni.name",
-                        "harvestfestival.textures/entity/jenni.png",
+                        "harvestfestival:textures/entity/jenni.png",
                         "harvestfestival.npc.jenni.greeting1",
                         1500L,
                         "Steve",
-                        10_000,
+                        50_000,
                         "harvestfestival.npc.tooltip.clock",
                         "harvestfestival.npc.jenni.shop",
                         -1,
@@ -380,7 +388,9 @@ class NpcRegistryTest {
                         "harvestfestival:open_wednesdays",
                         "harvestfestival.npc.tooltip.quest.talk",
                         "harvestfestival.quest.open_wednesdays.title",
-                        ""
+                        "",
+                        "harvestfestival.npc.jenni.name",
+                        true
                 ),
                 new OpenNpcChatPayload(
                         106,
@@ -399,7 +409,32 @@ class NpcRegistryTest {
                         "harvestfestival:deliver_turnips",
                         "harvestfestival.npc.tooltip.quest.talk",
                         "harvestfestival.quest.deliver_turnips.title",
-                        "harvestfestival.quest.deliver_turnips.start"
+                        "harvestfestival.quest.deliver_turnips.start",
+                        "",
+                        false,
+                        ""
+                ),
+                new OpenNpcChatPayload(
+                        107,
+                        "harvestfestival:jenni",
+                        "harvestfestival.npc.jenni.name",
+                        "harvestfestival:textures/entity/jenni.png",
+                        "harvestfestival.npc.jenni.festival.cooking1",
+                        500L,
+                        "Steve",
+                        1_000,
+                        "harvestfestival.npc.tooltip.clock",
+                        "harvestfestival.npc.jenni.shop",
+                        -1,
+                        true,
+                        false,
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        false,
+                        "harvestfestival.npc.jenni.shop.festival_closed"
                 )
         );
         var buffer = Unpooled.buffer();
@@ -407,12 +442,20 @@ class NpcRegistryTest {
             assertFalse(payloads.get(0).hasQuestButton());
             assertFalse(payloads.get(0).hasQuestTitle());
             assertFalse(payloads.get(0).hasQuestPreview());
+            assertFalse(payloads.get(0).hasPlayerSpouse());
+            assertFalse(payloads.get(0).hasShopClosedDialogue());
+            assertTrue(payloads.get(2).hasPlayerSpouse());
+            assertFalse(payloads.get(2).marriedToNpc());
             assertTrue(payloads.get(3).hasQuestButton());
             assertTrue(payloads.get(3).hasQuestTitle());
             assertFalse(payloads.get(3).hasQuestPreview());
+            assertTrue(payloads.get(3).hasPlayerSpouse());
+            assertTrue(payloads.get(3).marriedToNpc());
             assertTrue(payloads.get(4).hasQuestButton());
             assertTrue(payloads.get(4).hasQuestTitle());
             assertTrue(payloads.get(4).hasQuestPreview());
+            assertFalse(payloads.get(5).shopOpen());
+            assertTrue(payloads.get(5).hasShopClosedDialogue());
             for (OpenNpcChatPayload payload : payloads) {
                 OpenNpcChatPayload.STREAM_CODEC.encode(buffer, payload);
                 assertEquals(payload, OpenNpcChatPayload.STREAM_CODEC.decode(buffer));
@@ -421,6 +464,11 @@ class NpcRegistryTest {
             var giftPayload = new GiveNpcGiftPayload(12345);
             GiveNpcGiftPayload.STREAM_CODEC.encode(buffer, giftPayload);
             assertEquals(giftPayload, GiveNpcGiftPayload.STREAM_CODEC.decode(buffer));
+            assertFalse(buffer.isReadable());
+
+            var closePayload = new CloseNpcChatPayload(67890);
+            CloseNpcChatPayload.STREAM_CODEC.encode(buffer, closePayload);
+            assertEquals(closePayload, CloseNpcChatPayload.STREAM_CODEC.decode(buffer));
             assertFalse(buffer.isReadable());
         } finally {
             buffer.release();
@@ -578,5 +626,244 @@ class NpcRegistryTest {
                         "Legacy divergent NPC name found in pt_br key '" + entry.getKey() + "': " + value);
             }
         }
+    }
+
+    @Test
+    void allNineteenNpcsHaveActiveFestivalDialoguesAndTranslatedKeysForAllEightFestivals() throws Exception {
+        List<Identifier> festivals = List.of(
+                Identifier.parse("harvestfestival:new_years"),
+                Identifier.parse("harvestfestival:cooking"),
+                Identifier.parse("harvestfestival:chicken"),
+                Identifier.parse("harvestfestival:cow"),
+                Identifier.parse("harvestfestival:harvest"),
+                Identifier.parse("harvestfestival:sheep"),
+                Identifier.parse("harvestfestival:starry_night"),
+                Identifier.parse("harvestfestival:new_years_eve")
+        );
+
+        Map<Identifier, Resource> entries = new LinkedHashMap<>();
+        for (String name : ALL_NPC_IDS) {
+            byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/" + name + ".json");
+            entries.put(
+                    Identifier.parse("harvestfestival:npcs/harvestfestival/" + name + ".json"),
+                    new Resource(null, () -> new ByteArrayInputStream(bytes)));
+        }
+        Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(entries, msg -> fail("Unexpected warning: " + msg));
+
+        JsonObject enUs = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/en_us.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+        JsonObject ptBr = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/pt_br.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+
+        Pattern legacyEnNames = Pattern.compile("\\b(Abi|Jaimii|Jamie|Jacob|Girafi)\\b");
+        RandomSource random = RandomSource.create(99L);
+
+        for (String npcName : ALL_NPC_IDS) {
+            NpcDefinition def = loaded.get(Identifier.fromNamespaceAndPath("harvestfestival", npcName));
+            assertNotNull(def);
+
+            long festivalEntries = def.dialogues().stream()
+                    .filter(e -> "festival".equals(e.type()) && e.isAvailable())
+                    .count();
+            assertEquals(16L, festivalEntries, "Expected 16 active festival dialogues for " + npcName);
+
+            for (Identifier festivalId : festivals) {
+                Optional<String> selected = NpcRegistry.selectFestivalDialogue(def, festivalId, random);
+                assertTrue(selected.isPresent(), "Missing festival dialogue for " + npcName + " on " + festivalId);
+                String key = selected.get();
+                assertTrue(enUs.has(key), "Missing en_us festival dialogue: " + key);
+                assertTrue(ptBr.has(key), "Missing pt_br festival dialogue: " + key);
+            }
+
+            assertEquals(Optional.empty(),
+                    NpcRegistry.selectFestivalDialogue(def, Identifier.parse("harvestfestival:unknown"), random));
+            assertEquals(Optional.empty(), NpcRegistry.selectFestivalDialogue(def, null, random));
+        }
+
+        for (var entry : enUs.entrySet()) {
+            if (entry.getKey().startsWith("harvestfestival.npc.") && entry.getKey().contains(".festival.")) {
+                String enVal = entry.getValue().getAsString();
+                assertFalse(legacyEnNames.matcher(enVal).find(),
+                        "Legacy NPC name found in en_us key '" + entry.getKey() + "': " + enVal);
+                assertTrue(ptBr.has(entry.getKey()), "Missing pt_br key for " + entry.getKey());
+                String ptVal = ptBr.get(entry.getKey()).getAsString();
+                assertEquals(enVal.contains("%4$s"), ptVal.contains("%4$s"),
+                        "Placeholder mismatch for " + entry.getKey());
+            }
+        }
+
+        for (String cmdKey : List.of(
+                "commands.harvestfestival.festival.unknown",
+                "commands.harvestfestival.festival.none",
+                "commands.harvestfestival.festival.get.natural",
+                "commands.harvestfestival.festival.get.override",
+                "commands.harvestfestival.festival.set",
+                "commands.harvestfestival.festival.cleared",
+                "commands.harvestfestival.festival.clear_none")) {
+            assertTrue(enUs.has(cmdKey), "Missing en_us key: " + cmdKey);
+            assertTrue(ptBr.has(cmdKey), "Missing pt_br key: " + cmdKey);
+        }
+    }
+
+    @Test
+    void marriageCandidatesDialoguesProposalResolutionAndPlaceholders() throws Exception {
+        Set<String> expectedEligible = Set.of(
+                "goddess", "yulif", "jade", "ashlee", "jim", "jenni", "candice",
+                "daniel", "brandon", "liara", "jacob", "cloe", "girafi", "tiberius"
+        );
+        Set<String> expectedIneligible = Set.of("abi", "fenn", "jamie", "katlin", "thomas");
+
+        Map<Identifier, Resource> entries = new LinkedHashMap<>();
+        for (String name : ALL_NPC_IDS) {
+            byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/" + name + ".json");
+            entries.put(
+                    Identifier.parse("harvestfestival:npcs/harvestfestival/" + name + ".json"),
+                    new Resource(null, () -> new ByteArrayInputStream(bytes)));
+        }
+        Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(entries, msg -> fail("Unexpected warning: " + msg));
+
+        JsonObject enUs = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/en_us.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+        JsonObject ptBr = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/pt_br.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+
+        for (String id : expectedEligible) {
+            NpcDefinition def = loaded.get(Identifier.fromNamespaceAndPath("harvestfestival", id));
+            assertNotNull(def);
+            assertTrue(def.marriageCandidate(), "Expected marriage_candidate=true for " + id);
+
+            String acceptKey = NpcRegistry.selectMarriageDialogue(def, true).orElseThrow();
+            String rejectKey = NpcRegistry.selectMarriageDialogue(def, false).orElseThrow();
+            assertEquals("harvestfestival.npc." + id + ".marriage.accept", acceptKey);
+            assertEquals("harvestfestival.npc." + id + ".marriage.reject", rejectKey);
+            assertTrue(enUs.has(acceptKey), "Missing en_us: " + acceptKey);
+            assertTrue(ptBr.has(acceptKey), "Missing pt_br: " + acceptKey);
+            assertTrue(enUs.has(rejectKey), "Missing en_us: " + rejectKey);
+            assertTrue(ptBr.has(rejectKey), "Missing pt_br: " + rejectKey);
+        }
+
+        for (String id : expectedIneligible) {
+            NpcDefinition def = loaded.get(Identifier.fromNamespaceAndPath("harvestfestival", id));
+            assertNotNull(def);
+            assertFalse(def.marriageCandidate(), "Expected marriage_candidate=false for " + id);
+            assertTrue(NpcRegistry.selectMarriageDialogue(def, true).isEmpty());
+            assertTrue(NpcRegistry.selectMarriageDialogue(def, false).isEmpty());
+        }
+
+        // Proposal resolution: eligible + single + 50_000 RP (including goddess)
+        NpcDefinition goddess = loaded.get(Identifier.parse("harvestfestival:goddess"));
+        NpcDefinition jenni = loaded.get(Identifier.parse("harvestfestival:jenni"));
+        NpcDefinition jade = loaded.get(Identifier.parse("harvestfestival:jade"));
+        NpcDefinition abi = loaded.get(Identifier.parse("harvestfestival:abi"));
+        NpcDefinition katlin = loaded.get(Identifier.parse("harvestfestival:katlin"));
+
+        RelationshipData goddessReady = RelationshipData.EMPTY.withPoints(goddess.id(), 50_000);
+        assertEquals(
+                new NpcGifts.ProposalOutcome(true, true, "harvestfestival.npc.goddess.marriage.accept"),
+                NpcGifts.resolveMarriageProposal(goddess, goddessReady));
+
+        RelationshipData jenniLow = RelationshipData.EMPTY.withPoints(jenni.id(), 49_999);
+        assertEquals(
+                new NpcGifts.ProposalOutcome(false, false, "harvestfestival.npc.jenni.marriage.reject"),
+                NpcGifts.resolveMarriageProposal(jenni, jenniLow));
+
+        RelationshipData marriedToJenni = RelationshipData.EMPTY
+                .withPoints(jenni.id(), 50_000)
+                .withPoints(jade.id(), 50_000)
+                .propose(jenni.id(), true);
+        assertEquals(
+                new NpcGifts.ProposalOutcome(false, false, NpcGifts.ALREADY_MARRIED_DIALOGUE_KEY),
+                NpcGifts.resolveMarriageProposal(jade, marriedToJenni));
+        assertEquals(
+                new NpcGifts.ProposalOutcome(false, false, NpcGifts.ALREADY_SPOUSE_DIALOGUE_KEY),
+                NpcGifts.resolveMarriageProposal(jenni, marriedToJenni));
+
+        assertEquals(
+                "Haha, we're already married, Steve! Keep that Blue Feather as a keepsake.",
+                NpcDialogueText.format(enUs.get(NpcGifts.ALREADY_SPOUSE_DIALOGUE_KEY).getAsString(),
+                        0L, "Jenni", "Steve", "Steve", "Jenni"));
+        assertEquals(
+                "Haha, nós já somos casados, Steve! Guarde essa Pena Azul de lembrança.",
+                NpcDialogueText.format(ptBr.get(NpcGifts.ALREADY_SPOUSE_DIALOGUE_KEY).getAsString(),
+                        0L, "Jenni", "Steve", "Steve", "Jenni"));
+        assertEquals(
+                "You're already married to Jenni, Steve! I can't accept this Blue Feather.",
+                NpcDialogueText.format(enUs.get(NpcGifts.ALREADY_MARRIED_DIALOGUE_KEY).getAsString(),
+                        0L, "Jenni", "Nobody", "Steve", "Jade"));
+        assertEquals(
+                "Você já é casado com Jenni, Steve! Não posso aceitar essa Pena Azul.",
+                NpcDialogueText.format(ptBr.get(NpcGifts.ALREADY_MARRIED_DIALOGUE_KEY).getAsString(),
+                        0L, "Jenni", "Nobody", "Steve", "Jade"));
+
+        // Non-marriageable NPCs refuse with gift.no without consuming
+        assertEquals(
+                new NpcGifts.ProposalOutcome(false, false, "harvestfestival.npc.generic.child.gift.no"),
+                NpcGifts.resolveMarriageProposal(abi, RelationshipData.EMPTY.withPoints(abi.id(), 50_000)));
+        assertEquals(
+                new NpcGifts.ProposalOutcome(false, false, "harvestfestival.npc.katlin.gift.no"),
+                NpcGifts.resolveMarriageProposal(katlin, RelationshipData.EMPTY.withPoints(katlin.id(), 50_000)));
+
+        // Placeholders %2$s (player spouse or nolover) and %3$s (NPC spouse or nolover)
+        assertEquals("Lover: Jenni / Steve",
+                NpcDialogueText.format("Lover: %2$s / %3$s", 0L, "Jenni", "Steve", "Steve", "Jenni"));
+        assertEquals("Lover: Nobody / Nobody",
+                NpcDialogueText.format("Lover: %2$s / %3$s", 0L, "Nobody", "Steve", "Jenni"));
+
+        // Blue feather item assets and lang keys
+        for (String key : List.of(
+                "item.harvestfestival.blue_feather",
+                "harvestfestival.nolover",
+                "harvestfestival.npc.spouse_badge",
+                NpcGifts.ALREADY_SPOUSE_DIALOGUE_KEY,
+                NpcGifts.ALREADY_MARRIED_DIALOGUE_KEY)) {
+            assertTrue(enUs.has(key), "Missing en_us key: " + key);
+            assertTrue(ptBr.has(key), "Missing pt_br key: " + key);
+        }
+        readClasspathResource("/assets/harvestfestival/textures/item/blue_feather.png");
+        readClasspathResource("/assets/harvestfestival/items/blue_feather.json");
+        readClasspathResource("/assets/harvestfestival/models/item/blue_feather.json");
+    }
+
+    @Test
+    void shopFestivalClosedDialogueResolvesPerShopkeeperAndFallsBackToGeneric() throws Exception {
+        List<String> shopkeepers = List.of("jenni", "yulif", "brandon", "jim", "ashlee", "tiberius");
+        Map<Identifier, Resource> entries = new LinkedHashMap<>();
+        for (String name : shopkeepers) {
+            byte[] bytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/" + name + ".json");
+            entries.put(Identifier.parse("harvestfestival:npcs/harvestfestival/" + name + ".json"),
+                    new Resource(null, () -> new ByteArrayInputStream(bytes)));
+        }
+        byte[] jadeBytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/jade.json");
+        entries.put(Identifier.parse("harvestfestival:npcs/harvestfestival/jade.json"),
+                new Resource(null, () -> new ByteArrayInputStream(jadeBytes)));
+
+        Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(entries, msg -> fail("Unexpected warning: " + msg));
+        JsonObject enUs = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/en_us.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+        JsonObject ptBr = new Gson().fromJson(
+                new String(readClasspathResource("/assets/harvestfestival/lang/pt_br.json"), StandardCharsets.UTF_8),
+                JsonObject.class);
+
+        for (String name : shopkeepers) {
+            NpcDefinition def = loaded.get(Identifier.fromNamespaceAndPath("harvestfestival", name));
+            assertNotNull(def);
+            String expectedKey = "harvestfestival.npc." + name + ".shop.festival_closed";
+            assertEquals(expectedKey, NpcRegistry.selectShopFestivalClosedDialogue(def, q -> false));
+            assertTrue(enUs.has(expectedKey), "Missing en_us key: " + expectedKey);
+            assertTrue(ptBr.has(expectedKey), "Missing pt_br key: " + expectedKey);
+        }
+
+        NpcDefinition jade = loaded.get(Identifier.parse("harvestfestival:jade"));
+        assertNotNull(jade);
+        assertEquals(
+                NpcRegistry.GENERIC_SHOP_FESTIVAL_CLOSED_KEY,
+                NpcRegistry.selectShopFestivalClosedDialogue(jade, q -> false));
+        assertTrue(enUs.has(NpcRegistry.GENERIC_SHOP_FESTIVAL_CLOSED_KEY));
+        assertTrue(ptBr.has(NpcRegistry.GENERIC_SHOP_FESTIVAL_CLOSED_KEY));
     }
 }

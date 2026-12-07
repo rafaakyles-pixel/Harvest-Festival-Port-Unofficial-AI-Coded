@@ -105,4 +105,19 @@ class CalendarCommandsTest {
         assertEquals(CalendarDate.of(27, Season.WINTER, 5),
                 CalendarCommands.resolveUpdatedDate(current, Season.WINTER, 27, 5));
     }
+
+    @Test
+    void registersFestivalCommandTreeWithGetSetAndClear() {
+        var dispatcher = new CommandDispatcher<CommandSourceStack>();
+        dispatcher.register(FestivalCommands.buildCommand());
+
+        var hfNode = dispatcher.getRoot().getChild("hf");
+        assertNotNull(hfNode);
+        var festivalNode = hfNode.getChild("festival");
+        assertNotNull(festivalNode);
+        assertNotNull(festivalNode.getCommand());
+        assertNotNull(festivalNode.getChild("get").getCommand());
+        assertNotNull(festivalNode.getChild("set").getChild("id").getCommand());
+        assertNotNull(festivalNode.getChild("clear").getCommand());
+    }
 }

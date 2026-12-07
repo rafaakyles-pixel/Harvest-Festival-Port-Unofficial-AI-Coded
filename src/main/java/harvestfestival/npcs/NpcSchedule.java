@@ -8,12 +8,15 @@ import harvestfestival.calendar.Season;
 import harvestfestival.town.Town;
 import java.time.DayOfWeek;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import net.minecraft.resources.Identifier;
 
-/** Data-driven daily schedule resolving an NPC's target town anchor by season, weekday and time of day. */
+/** Data-driven daily schedule resolving an NPC's target town anchor by festival, season, weekday and time of day. */
 public final class NpcSchedule {
     public static final Codec<DayOfWeek> WEEKDAY_CODEC = Codec.STRING.comapFlatMap(
             raw -> switch (raw.trim().toLowerCase(Locale.ROOT)) {
@@ -35,17 +38,26 @@ public final class NpcSchedule {
                     .forGetter(RawSchedule::defaultDistance),
             Codec.intRange(1, 1000).optionalFieldOf("default_updates_before_teleport", Target.DEFAULT_UPDATES_BEFORE_TELEPORT)
                     .forGetter(RawSchedule::defaultUpdatesBeforeTeleport),
-            Entry.CODEC.listOf().optionalFieldOf("entries", List.of()).forGetter(RawSchedule::entries)
+            Entry.CODEC.listOf().optionalFieldOf("entries", List.of()).forGetter(RawSchedule::entries),
+            HolidayEntry.CODEC.listOf().optionalFieldOf("holiday_entries", List.of()).forGetter(RawSchedule::holidayEntries)
     ).apply(i, RawSchedule::new)).flatXmap(NpcSchedule::fromRaw, schedule -> DataResult.success(schedule.toRaw()));
 
     private final Optional<Target> defaultTarget;
     private final List<Entry> entries;
+    private final List<HolidayEntry> holidayEntries;
     private final TreeMap<Season, TreeMap<DayOfWeek, TreeMap<Long, Target>>> seasonalMap;
+    private final Map<Identifier, TreeMap<Long, Target>> holidayMap;
 
     public NpcSchedule(Optional<Target> defaultTarget, List<Entry> entries) {
+        this(defaultTarget, entries, List.of());
+    }
+
+    public NpcSchedule(Optional<Target> defaultTarget, List<Entry> entries, List<HolidayEntry> holidayEntries) {
         this.defaultTarget = defaultTarget;
         this.entries = List.copyOf(entries);
+        this.holidayEntries = List.copyOf(holidayEntries);
         this.seasonalMap = buildIndex(this.entries);
+        this.holidayMap = buildHolidayIndex(this.holidayEntries);
     }
 
     private static DataResult<NpcSchedule> fromRaw(RawSchedule raw) {
@@ -57,9 +69,12 @@ public final class NpcSchedule {
             if (targetResult.isError()) {
                 return DataResult.error(() -> targetResult.error().orElseThrow().message());
             }
-            return DataResult.success(new NpcSchedule(Optional.of(targetResult.getOrThrow()), raw.entries()));
+            return DataResult.success(new NpcSchedule(
+                    Optional.of(targetResult.getOrThrow()),
+                    raw.entries(),
+                    raw.holidayEntries()));
         }
-        return DataResult.success(new NpcSchedule(Optional.empty(), raw.entries()));
+        return DataResult.success(new NpcSchedule(Optional.empty(), raw.entries(), raw.holidayEntries()));
     }
 
     private RawSchedule toRaw() {
@@ -67,7 +82,8 @@ public final class NpcSchedule {
                 defaultTarget.map(Target::location),
                 defaultTarget.map(Target::distance).orElse(Target.DEFAULT_DISTANCE),
                 defaultTarget.map(Target::updatesBeforeTeleport).orElse(Target.DEFAULT_UPDATES_BEFORE_TELEPORT),
-                entries);
+                entries,
+                holidayEntries);
     }
 
     private static TreeMap<Season, TreeMap<DayOfWeek, TreeMap<Long, Target>>> buildIndex(List<Entry> entries) {
@@ -83,6 +99,15 @@ public final class NpcSchedule {
         return map;
     }
 
+    private static Map<Identifier, TreeMap<Long, Target>> buildHolidayIndex(List<HolidayEntry> holidayEntries) {
+        Map<Identifier, TreeMap<Long, Target>> map = new HashMap<>();
+        for (HolidayEntry entry : holidayEntries) {
+            map.computeIfAbsent(entry.festival(), f -> new TreeMap<>())
+                    .put(entry.time(), entry.target());
+        }
+        return Map.copyOf(map);
+    }
+
     /** Preserves the original Weekday enum order (SUNDAY=0 .. SATURDAY=6) for inheritance lookup. */
     static int sundayFirstOrder(DayOfWeek day) {
         return day == DayOfWeek.SUNDAY ? 0 : day.getValue();
@@ -96,11 +121,32 @@ public final class NpcSchedule {
         return entries;
     }
 
+    public List<HolidayEntry> holidayEntries() {
+        return holidayEntries;
+    }
+
     public Optional<Target> resolve(Season season, DayOfWeek weekday, long timeOfDay) {
-        if (defaultTarget.isEmpty() && entries.isEmpty()) {
+        return resolve(season, weekday, timeOfDay, Optional.empty());
+    }
+
+    public Optional<Target> resolve(
+            Season season,
+            DayOfWeek weekday,
+            long timeOfDay,
+            Optional<Identifier> activeFestival) {
+        if (defaultTarget.isEmpty() && entries.isEmpty() && holidayEntries.isEmpty()) {
             return Optional.empty();
         }
         long normalizedTime = Math.floorMod(timeOfDay, CalendarDate.TICKS_PER_DAY);
+        if (activeFestival != null && activeFestival.isPresent()) {
+            TreeMap<Long, Target> festivalHourly = holidayMap.get(activeFestival.get());
+            if (festivalHourly != null) {
+                Long timeKey = festivalHourly.floorKey(normalizedTime);
+                if (timeKey != null) {
+                    return Optional.of(festivalHourly.get(timeKey));
+                }
+            }
+        }
         Season seasonalKey = seasonalMap.floorKey(season);
         if (seasonalKey != null) {
             TreeMap<DayOfWeek, TreeMap<Long, Target>> weekdayMap = seasonalMap.get(seasonalKey);
@@ -165,16 +211,49 @@ public final class NpcSchedule {
         );
     }
 
+    public record HolidayEntry(Identifier festival, long time, Target target) {
+        public static final Codec<HolidayEntry> CODEC = RecordCodecBuilder.<RawHolidayEntry>create(i -> i.group(
+                Identifier.CODEC.fieldOf("festival").forGetter(RawHolidayEntry::festival),
+                Codec.LONG.validate(v -> v >= 0L && v <= CalendarDate.TICKS_PER_DAY
+                        ? DataResult.success(v)
+                        : DataResult.error(() -> "Holiday schedule time out of range [0.." + CalendarDate.TICKS_PER_DAY + "]: " + v))
+                        .fieldOf("time").forGetter(RawHolidayEntry::time),
+                Codec.STRING.fieldOf("location").forGetter(RawHolidayEntry::location),
+                Codec.doubleRange(0.25D, 256.0D).optionalFieldOf("distance", Target.DEFAULT_DISTANCE)
+                        .forGetter(RawHolidayEntry::distance),
+                Codec.intRange(1, 1000).optionalFieldOf("updates_before_teleport", Target.DEFAULT_UPDATES_BEFORE_TELEPORT)
+                        .forGetter(RawHolidayEntry::updatesBeforeTeleport)
+        ).apply(i, RawHolidayEntry::new)).flatXmap(
+                raw -> Target.parse(raw.location(), raw.distance(), raw.updatesBeforeTeleport())
+                        .map(target -> new HolidayEntry(raw.festival(), raw.time(), target)),
+                entry -> DataResult.success(new RawHolidayEntry(
+                        entry.festival(),
+                        entry.time(),
+                        entry.target().location(),
+                        entry.target().distance(),
+                        entry.target().updatesBeforeTeleport()))
+        );
+    }
+
     private record RawSchedule(
             Optional<String> defaultLocation,
             double defaultDistance,
             int defaultUpdatesBeforeTeleport,
-            List<Entry> entries
+            List<Entry> entries,
+            List<HolidayEntry> holidayEntries
     ) {}
 
     private record RawEntry(
             Season season,
             DayOfWeek weekday,
+            long time,
+            String location,
+            double distance,
+            int updatesBeforeTeleport
+    ) {}
+
+    private record RawHolidayEntry(
+            Identifier festival,
             long time,
             String location,
             double distance,

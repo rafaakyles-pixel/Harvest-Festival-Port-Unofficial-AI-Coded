@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.resources.Identifier;
 
-/** Single purchasable entry in a shop catalog with optional season, daily stock, and quest filters. */
+/** Single purchasable entry in a shop catalog with optional season, daily stock, quest, and marriage filters. */
 public record ShopListing(
         String id,
         Identifier item,
@@ -17,7 +17,8 @@ public record ShopListing(
         long cost,
         List<Season> seasons,
         Optional<Integer> stock,
-        Optional<Identifier> requiresQuest
+        Optional<Identifier> requiresQuest,
+        boolean requiresMarriageEligible
 ) {
     public ShopListing(
             String id,
@@ -26,7 +27,18 @@ public record ShopListing(
             long cost,
             List<Season> seasons,
             Optional<Integer> stock) {
-        this(id, item, count, cost, seasons, stock, Optional.empty());
+        this(id, item, count, cost, seasons, stock, Optional.empty(), false);
+    }
+
+    public ShopListing(
+            String id,
+            Identifier item,
+            int count,
+            long cost,
+            List<Season> seasons,
+            Optional<Integer> stock,
+            Optional<Identifier> requiresQuest) {
+        this(id, item, count, cost, seasons, stock, requiresQuest, false);
     }
 
     public static final int MAX_COUNT = 64;
@@ -45,7 +57,8 @@ public record ShopListing(
                     .fieldOf("cost").forGetter(ShopListing::cost),
             Season.CODEC.listOf().optionalFieldOf("seasons", List.of()).forGetter(ShopListing::seasons),
             Codec.intRange(1, MAX_STOCK).optionalFieldOf("stock").forGetter(ShopListing::stock),
-            Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(ShopListing::requiresQuest)
+            Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(ShopListing::requiresQuest),
+            Codec.BOOL.optionalFieldOf("requires_marriage_eligible", false).forGetter(ShopListing::requiresMarriageEligible)
     ).apply(i, ShopListing::new));
 
     public ShopListing {
@@ -78,11 +91,20 @@ public record ShopListing(
     }
 
     public boolean isUnlocked(Predicate<Identifier> completedQuests) {
-        return requiresQuest.isEmpty() || completedQuests.test(requiresQuest.get());
+        return isUnlocked(completedQuests, false);
+    }
+
+    public boolean isUnlocked(Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return (requiresQuest.isEmpty() || completedQuests.test(requiresQuest.get()))
+                && (!requiresMarriageEligible || marriageEligible);
     }
 
     public boolean isAvailableFor(Season season, Predicate<Identifier> completedQuests) {
-        return isAvailableIn(season) && isUnlocked(completedQuests);
+        return isAvailableFor(season, completedQuests, false);
+    }
+
+    public boolean isAvailableFor(Season season, Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return isAvailableIn(season) && isUnlocked(completedQuests, marriageEligible);
     }
 
     public boolean hasStockLimit() {

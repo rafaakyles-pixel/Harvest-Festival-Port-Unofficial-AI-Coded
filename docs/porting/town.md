@@ -1,9 +1,10 @@
-# Cidades (`town`) — base persistente por dimensão e âncoras (fatia 29)
+# Cidades (`town`) — base persistente por dimensão, âncoras e habitantes (fatias 29 e 35)
 
 ## Estado e recorte implementado
 
-- **Fatia 29 (implementada em 06/12/2026):** base mínima persistente de cidades em `harvestfestival.town` (`TownAnchor`, `Town`, `TownSavedData`, `TownCommands`) com centro da cidade e mapa nomeado de âncoras de localização (posição e direção horizontal) por dimensão, além dos comandos `/hf town`.
-- **Fora de escopo:** pacote `harvestfestival.buildings` (`ItemBlueprint`, prévia, colocação automática de blocos/estruturas, `BuildingRegistry` e `EntityAIBuild`), lojas (`shops`, fatia 30), quests (31), festivais (32) e casamento (33).
+- **Fatia 29 (aprovada em 06/12/2026):** base mínima persistente de cidades em `harvestfestival.town` (`TownAnchor`, `Town`, `TownSavedData`, `TownCommands`) com centro da cidade e mapa nomeado de âncoras de localização (posição e direção horizontal) por dimensão, além dos comandos `/hf town`.
+- **Fatia 35 (aprovada em 06/12/2026):** suporte persistente a `inhabitants` (`Map<Identifier, Optional<UUID>>` via `Town.InhabitantEntry`) em `Town` / `TownSavedData` (`registerInhabitant`, `markInhabitantDead`, `removeInhabitant`, preservando habitantes ao editar centro/âncoras), integrado ao vínculo `TownId` e respawn diário em [NPCs](npcs.md).
+- **Fora de escopo:** pacote `harvestfestival.buildings` (`ItemBlueprint`, prévia, colocação automática de blocos/estruturas, `BuildingRegistry` e `EntityAIBuild`).
 
 ## Evidência consultada no original
 
@@ -17,10 +18,11 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` (
 
 ## Arquitetura, formato persistido e APIs verificadas (MC 26.2 / NeoForge 26.2.0.93)
 
-- **Persistência por dimensão (`TownSavedData`):** estende `SavedData` com `SavedDataType("harvestfestival:towns", TownSavedData::new, CODEC)` em `ServerLevel.getDataStorage().computeIfAbsent(TYPE)`. Cada entrada `Town` armazena `id` (`UUIDUtil.STRING_CODEC`), `center` (`BlockPos.CODEC`) e `anchors` (`Codec.unboundedMap(Codec.STRING, TownAnchor.CODEC)`). `TownAnchor` guarda `pos` (`BlockPos`) e `facing` (`Direction.CODEC`, normalizado para eixos horizontais com fallback `Direction.NORTH`).
+- **Persistência por dimensão (`TownSavedData`):** estende `SavedData` com `SavedDataType("harvestfestival:towns", TownSavedData::new, CODEC)` em `ServerLevel.getDataStorage().computeIfAbsent(TYPE)`. Cada entrada `Town` armazena `id` (`UUIDUtil.STRING_CODEC`), `center` (`BlockPos.CODEC`), `anchors` (`Codec.unboundedMap(Codec.STRING, TownAnchor.CODEC)`) e `inhabitants` opcional (`Town.InhabitantEntry.CODEC.listOf()`, onde `entity_uuid` é opcional para manter o registro de habitante morto/desaparecido). `TownAnchor` guarda `pos` (`BlockPos`) e `facing` (`Direction.CODEC`, normalizado para eixos horizontais com fallback `Direction.NORTH`).
 - **Consultas e normalização (`Town` / `TownSavedData`):**
   - `Town.DEFAULT_RANGE = 256.0D`; `Town.normalizeLocation(String)` remove espaços externos, converte para minúsculas (`Locale.ROOT`) e rejeita strings vazias ou com espaços internos.
   - `TownSavedData.get(ServerLevel)` obtém o armazenamento da dimensão; `findClosest(BlockPos)` retorna a cidade de menor distância quadrática ao centro dentro de `range()`.
+  - `Town.hasInhabitant(Identifier)` e `Town.inhabitantUuid(Identifier)` consultam habitantes; `registerInhabitant`, `markInhabitantDead` (com validação de `expectedEntityUuid`) e `removeInhabitant` atualizam `TownSavedData` marcando `setDirty()`. `setCenter`, `setAnchor` e `removeAnchor` preservam `inhabitants`.
   - `createTown`, `getOrCreateTown`, `setCenter`, `setAnchor` e `removeAnchor` marcam `setDirty()`.
 - **Comandos administrativos (`/hf town`, nível `LEVEL_GAMEMASTERS`):**
   - `/hf town create [<pos>]` (cria cidade se não houver outra no alcance de 256 blocos), `/hf town info`, `/hf town list`.
@@ -31,10 +33,10 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` (
 ## Divergências registradas em relação ao original
 
 1. Âncoras de localização nomeadas são armazenadas diretamente em cada `Town` (`Map<String, TownAnchor>`) e definidas via `/hf town anchor set` para testes e uso até que `harvestfestival.buildings` seja portado, em vez de derivar coordenadas dinamicamente a partir de `TownBuilding` + rotação de estrutura.
-2. Persistência via `SavedData` + `Codec` por `ServerLevel` (`harvestfestival:towns`), sem tracker separado cliente/servidor ou sincronização automática de cidades para o cliente nesta fatia.
-3. Sem associação automática de cidade no spawn de `HfNpcEntity` nem respawn diário de habitantes pelo `NewDayEvent` da cidade nesta fatia.
+2. Persistência via `SavedData` + `Codec` por `ServerLevel` (`harvestfestival:towns`), sem tracker separado cliente/servidor ou sincronização automática de cidades para o cliente.
+3. Habitantes persistidos no campo opcional `inhabitants` de `Town` (incluindo registros sem `entity_uuid` após morte) em vez de derivar a lista a partir de `TownBuilding.getInhabitants()`; saves anteriores da fatia 29 sem o campo continuam compatíveis.
 
 ## Validação e limitações
 
-- **Automatizada:** `TownSavedDataTest` (3 testes novos: round-trip `CODEC` em `NbtOps`/`JsonOps`, busca por proximidade/limite de 256 blocos/desempate e mutações/normalização/remoção de âncoras) executados na suíte total via `.\gradlew.bat build test --rerun` (417 testes, 0 falhas/erros/ignorados).
+- **Automatizada:** `TownSavedDataTest` (4 testes ao todo; +1 novo na fatia 35 cobrindo `registerInhabitant`, `markInhabitantDead`, `removeInhabitant`, preservação em edições de centro/âncora, round-trip `CODEC` em `NbtOps`/`JsonOps` e compatibilidade com saves sem `inhabitants`) executados na suíte total via `.\gradlew.bat build test --rerun` (460 testes, 0 falhas/erros/ignorados).
 - **Limitações:** `runClient`, servidor dedicado, execução real dos comandos `/hf town` no jogo e salvamento/reabertura de mundo não foram executados pelo agente; permanecem para validação manual.

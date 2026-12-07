@@ -60,7 +60,7 @@ class ShopRegistryTest {
         ShopDefinition general = table.byId().get(Identifier.parse("harvestfestival:general"));
         assertNotNull(general);
         assertEquals(Identifier.parse("harvestfestival:jenni"), general.npcId());
-        assertEquals(28, general.listings().size());
+        assertEquals(29, general.listings().size());
         assertTrue(general.hours().isOpen(DayOfWeek.MONDAY, 9000));
         assertTrue(general.hours().isOpen(DayOfWeek.TUESDAY, 17000));
         assertFalse(general.hours().isOpen(DayOfWeek.WEDNESDAY, 12000));
@@ -81,6 +81,14 @@ class ShopRegistryTest {
         assertEquals(750L, general.findListing("watering_can").orElseThrow().cost());
         assertEquals(25L, general.findListing("sugar").orElseThrow().cost());
         assertTrue(general.findListing("tutorial_turnip_seeds").isEmpty());
+        ShopListing blueFeather = general.findListing("blue_feather").orElseThrow();
+        assertEquals(Identifier.parse("harvestfestival:blue_feather"), blueFeather.item());
+        assertEquals(1000L, blueFeather.cost());
+        assertEquals(java.util.Optional.of(1), blueFeather.stock());
+        assertTrue(blueFeather.seasons().isEmpty());
+        assertTrue(blueFeather.requiresMarriageEligible());
+        assertFalse(blueFeather.isUnlocked(q -> false, false));
+        assertTrue(blueFeather.isUnlocked(q -> false, true));
 
         ShopDefinition carpenter = table.byId().get(Identifier.parse("harvestfestival:carpenter"));
         assertEquals(Identifier.parse("harvestfestival:yulif"), carpenter.npcId());

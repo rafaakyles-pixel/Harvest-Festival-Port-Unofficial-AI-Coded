@@ -21,7 +21,7 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 - [ ] Abas criativas, ordenação, sons, traduções, modelos e texturas — `HFTab`, `CreativeSort`, `HFSounds`, `TextHelper`, `ResourceLoader`; recursos `lang`, `models`, `blockstates`, `textures`, `sounds` e `sounds.json`.
 - [ ] Avanços e gatilhos de progressão — `HFAdvancements`, `EventTrigger`; todos os JSON de `advancements/`.
 - [ ] Comandos administrativos/de diagnóstico de dia, hora, estação, clima, ano, festival, construção, mina, ouro, relações, receitas, notas, ferramentas e missões — `CommandManager`, `HFCommand`, `HFDebugCommand`, `VanillaCommands`, classes `HFCommand*` e `Command*` nos sistemas correspondentes.
-- [ ] Regras configuráveis de criaturas hostis no Overworld — `MobHandler`, `HFCore`.
+- ~~Regras configuráveis de criaturas hostis no Overworld — `MobHandler`, `HFCore`~~ *(descartado em 06/12/2026: spawn vanilla mantido; proteção via jogador e IA de fuga nos NPCs).*
 
 ## Itens e blocos compartilhados (`core`)
 
@@ -96,7 +96,9 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 - [ ] Geração sazonal/diária de ervas, flores, bambu, cogumelos, galhos, tocos, pedras e rochas em tamanhos diferentes — `HFGathering`, `GatheringRegistry`, `GatheringDaily`, `GatheringData`, `GatheringLocation`, `BlockNature`, `BlockWood`, `BlockRock`.
 - [ ] Locais válidos, quantidades/tentativas configuráveis, resistência e coleta por ferramentas — `GatheringRegistry`, `HFGathering`, `ISmashable`, `BlockHFSmashable`, `ItemToolSmashing`.
 
-## Pesca e criação aquática (`fishing`)
+## Pesca e criação aquática (`fishing`) — **Descartada do núcleo (06/12/2026)**
+
+> **Decisão do responsável (06/12/2026):** sistema próprio descartado em favor da integração futura por tags/datapack com **Starcatcher (+ Hands-On Fishing)** na Fase 4. As entradas originais abaixo permanecem apenas como inventário histórico de referência.
 
 - [ ] Varas por nível, anzol próprio, lançamento/recolhimento, iscas e apresentação da linha — `HFFishing`, `ItemFishingRod`, `EntityFishHookHF`, `FishingHelper`, `RenderBait`, `RenderFishHookMixin`.
 - [ ] Espécies, tamanho/peso, estações, horários, níveis, lixo e tesouros — `ItemFish`, `ItemJunk`, `FishingAPI`, `ConditionTier`, `ConditionTime`, `SetWeight`; `loot_tables/gameplay/fishing/`.
@@ -104,15 +106,19 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 - [ ] Criatório flutuante, reprodução por dias, capacidade e desgaste — `BlockHatchery`, `ItemBlockFishing`, `TileHatchery`, `FishingAPI`.
 - [ ] Coleção de peixes e associação de espécies reproduzíveis/iscas — `FishingAPI`, `PageFishing`, `TrackingServer`.
 
-## Mineração (`mining`)
+## Mineração (`mining` → reduzida a `harvestfestival.minerals` em 06/12/2026)
 
-- [ ] Dimensão de mineração, geração de andares/chunks, controle de minas e renovação de minérios — `HFMining`, `MiningProvider`, `MiningChunk`, `MineManager`, `MiningDaily`, `MiningRegistry`.
-- [ ] Portal, escadas, elevador, teleporte e progresso de andar — `BlockPortal`, `BlockLadder`, `BlockElevator`, `TileElevator`, `ItemBlockElevator`, `TeleportPlayer`, `MiningHelper`, `PacketSyncMineFloor`.
-- [ ] Minérios, pedras, chão de mina, materiais, gemas e utensílios de mineração — `BlockOre`, `BlockStone`, `BlockDirt`, `ItemMaterial`, `ItemMiningTool`.
-- [ ] Loot por estação, faixa/exatidão/múltiplo/final de andar e itens já obtidos — `Seasonal`, `Obtained`, `FloorCondition`, `Between`, `Between100`, `Exact`, `EndsIn`, `From`, `MultipleOf`; `loot_tables/gameplay/mining/`.
-- [ ] Animais sombrios e seus drops/invocadores — `EntityDarkChick`, `EntityDarkChicken`, `EntityDarkCow`, `EntityDarkSheep`, `ItemDarkDrop`, `ItemDarkSpawner`.
+> **Decisão do responsável (06/12/2026):** dimensão de mineração, andares, portal, elevador e animais sombrios descartados. Em seu lugar, `harvestfestival.minerals` adicionará os minérios/materiais no mundo (Overworld/Deepslate) para upgrades e loja do Brandon, usando tags `#c:ingots/copper` e `#c:ingots/gold` para os metais vanilla.
 
-## Culinária (`cooking`)
+- [ ] Dimensão de mineração, geração de andares/chunks, controle de minas e renovação de minérios — `HFMining`, `MiningProvider`, `MiningChunk`, `MineManager`, `MiningDaily`, `MiningRegistry` *(dimensão descartada)*.
+- [ ] Portal, escadas, elevador, teleporte e progresso de andar — `BlockPortal`, `BlockLadder`, `BlockElevator`, `TileElevator`, `ItemBlockElevator`, `TeleportPlayer`, `MiningHelper`, `PacketSyncMineFloor` *(descartado com a dimensão)*.
+- [ ] Minérios, pedras, chão de mina, materiais, gemas e utensílios de mineração — `BlockOre`, `BlockStone`, `BlockDirt`, `ItemMaterial`, `ItemMiningTool` *(portados apenas minérios/materiais/gemas em `harvestfestival.minerals`)*.
+- [ ] Loot por estação, faixa/exatidão/múltiplo/final de andar e itens já obtidos — `Seasonal`, `Obtained`, `FloorCondition`, `Between`, `Between100`, `Exact`, `EndsIn`, `From`, `MultipleOf`; `loot_tables/gameplay/mining/` *(descartado com a dimensão)*.
+- [ ] Animais sombrios e seus drops/invocadores — `EntityDarkChick`, `EntityDarkChicken`, `EntityDarkCow`, `EntityDarkSheep`, `ItemDarkDrop`, `ItemDarkSpawner` *(descartados)*.
+
+## Culinária (`cooking`) — **Descartada do núcleo (06/12/2026)**
+
+> **Decisão do responsável (06/12/2026):** sistema próprio descartado em favor da integração futura com **Farmer's Delight + Hands-On Delight** e **MrCrayfish's Furniture Mod: Refurbished** na Fase 4 (lojas `cafe`/`kitchen` e concurso de culinária serão orientados por tags).
 
 - [ ] Ingredientes, refeições, equivalências e receitas próprias/vanilla — `HFIngredients`, `HFRecipes`, `Ingredient`, `IngredientStack`, `ItemIngredients`, `ItemMeal`, `RecipeBuilder`, `RecipeHF`, `RecipeVanilla`, `RecipeMaker`, `RecipeHelper`, `CookingAPI`.
 - [ ] Bancada, panela, frigideira, forno e mixer; utensílios, aquecimento e preparo — `BlockCookware`, `ItemUtensil`, `TileCooking`, `TileCounter`, `TilePot`, `TileFryingPan`, `TileOven`, `TileMixer`, `TileHeatable`, `CookingHelper`.
@@ -212,6 +218,10 @@ Planejamento em 05/12/2026: fatia 23 testada e aprovada pelo responsável; prime
 - [ ] **Adiada — Morpheus:** adaptação do sono coletivo; `Morpheus` e `SleepHandlerOverworld` estão comentados; `HFTools` ainda detecta o mod para configuração. Interfaces externas em `src/api/java/net/quetzi/morpheus/api/`.
 - [ ] **Adiada — JEI:** dependência declarada em `build.gradle`; nenhum plugin/import de JEI encontrado no Java desta cópia. Não presumir categorias de receitas implementadas. Classes principais de integração: nenhuma localizada.
 - [ ] **Adiada — MixinBooter/MixinExtras:** infraestrutura legada de carregamento/injeção, não conteúdo de gameplay — `InitMixins`, `HFModInfo`, `RenderFishHookMixin`, `build.gradle`. Não transportar a dependência legada automaticamente ao NeoForge.
+- [ ] **Planejada (06/12/2026) — Farmer's Delight + Hands-On Delight:** integração futura na Fase 4 substituindo a culinária própria e integrando cultivos sobrepostos/pratos às lojas, presentes, remessas e concursos.
+- [ ] **Planejada (06/12/2026) — Starcatcher (+ Hands-On Fishing):** integração futura na Fase 4 substituindo o sistema de pesca próprio e alimentando loja `baitshop`, remessas, presentes e coleções.
+- [ ] **Planejada (06/12/2026) — MrCrayfish's Furniture Mod: Refurbished:** integração futura na Fase 4 para móveis e culinária em interiores.
+- [ ] **Planejada (06/12/2026) — Serene Seasons:** integração futura na Fase 4 via contrato de estações e estufa (`#harvestfestival:greenhouse_glass`).
 
 
 ## Cobertura da árvore de referência

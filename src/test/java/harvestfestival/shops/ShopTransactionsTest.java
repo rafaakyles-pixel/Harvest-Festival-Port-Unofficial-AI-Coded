@@ -2,6 +2,7 @@ package harvestfestival.shops;
 
 import com.google.gson.Gson;
 import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.Season;
 import io.netty.buffer.Unpooled;
 import java.io.ByteArrayInputStream;
@@ -37,10 +38,10 @@ class ShopTransactionsTest {
     @Test
     void seasonalListingFilterAndStockDataPersistenceAndDailyReset() throws Exception {
         ShopDefinition general = loadRealShop("general");
-        assertEquals(11, general.listingsForSeason(Season.SPRING).size());
-        assertEquals(15, general.listingsForSeason(Season.SUMMER).size());
-        assertEquals(14, general.listingsForSeason(Season.AUTUMN).size());
-        assertEquals(4, general.listingsForSeason(Season.WINTER).size());
+        assertEquals(12, general.listingsForSeason(Season.SPRING).size());
+        assertEquals(16, general.listingsForSeason(Season.SUMMER).size());
+        assertEquals(15, general.listingsForSeason(Season.AUTUMN).size());
+        assertEquals(5, general.listingsForSeason(Season.WINTER).size());
 
         ShopListing hoe = general.findListing("hoe").orElseThrow();
         ShopListing sugar = general.findListing("sugar").orElseThrow();
@@ -202,5 +203,66 @@ class ShopTransactionsTest {
         } finally {
             buf.release();
         }
+    }
+
+    @Test
+    void marriageEligibleListingGatesSnapshotAndPurchase() throws Exception {
+        ShopDefinition general = loadRealShop("general");
+        ShopListing blueFeather = general.findListing("blue_feather").orElseThrow();
+        CalendarDate winterMonday = CalendarDate.of(1, Season.WINTER, 1);
+        while (winterMonday.weekday() != DayOfWeek.MONDAY) {
+            winterMonday = CalendarDate.of(winterMonday.day() + 1, Season.WINTER, 1);
+        }
+
+        assertEquals(4, general.listingsFor(Season.WINTER, q -> false, false).size());
+        assertTrue(general.listingsFor(Season.WINTER, q -> false, false).stream()
+                .noneMatch(l -> "blue_feather".equals(l.id())));
+        assertEquals(5, general.listingsFor(Season.WINTER, q -> false, true).size());
+        assertTrue(general.listingsFor(Season.WINTER, q -> false, true).stream()
+                .anyMatch(l -> "blue_feather".equals(l.id())));
+
+        assertEquals(ShopTransactions.RejectionReason.MARRIAGE_ELIGIBILITY_REQUIRED,
+                ShopTransactions.validatePurchase(
+                        general, blueFeather, winterMonday, 12000L, 0, 5000L, 1, q -> false, false).reason());
+        var allowed = ShopTransactions.validatePurchase(
+                general, blueFeather, winterMonday, 12000L, 0, 5000L, 1, q -> false, true);
+        assertTrue(allowed.isAllowed());
+        assertEquals(1000L, allowed.totalCost());
+        assertEquals(ShopTransactions.RejectionReason.OUT_OF_STOCK,
+                ShopTransactions.validatePurchase(
+                        general, blueFeather, winterMonday, 12000L, 0, 5000L, 2, q -> false, true).reason());
+    }
+
+    @Test
+    void festivalsWithShopsOpenFalseBlockShopOpeningAndPurchases() throws Exception {
+        ShopDefinition general = loadRealShop("general");
+        ShopListing turnipSeeds = general.findListing("turnip_seeds").orElseThrow();
+        CalendarDate springMonday = CalendarDate.of(1, Season.SPRING, 1);
+        assertEquals(DayOfWeek.MONDAY, springMonday.weekday());
+
+        var closedFestival = new FestivalDefinition(
+                Identifier.parse("harvestfestival:new_years"),
+                Season.SPRING,
+                1,
+                "harvestfestival.festival.new_years",
+                false);
+        var openFestival = new FestivalDefinition(
+                Identifier.parse("harvestfestival:open_market"),
+                Season.SPRING,
+                1,
+                "harvestfestival.festival.market",
+                true);
+
+        assertTrue(ShopRegistry.isOpen(general, springMonday, 12000L, q -> false, Optional.empty()));
+        assertFalse(ShopRegistry.isOpen(general, springMonday, 12000L, q -> false, Optional.of(closedFestival)));
+        assertTrue(ShopRegistry.isOpen(general, springMonday, 12000L, q -> false, Optional.of(openFestival)));
+
+        assertEquals(ShopTransactions.RejectionReason.SHOP_CLOSED,
+                ShopTransactions.validatePurchase(
+                        general, turnipSeeds, springMonday, 12000L, 0, 1000L, 1,
+                        q -> false, false, Optional.of(closedFestival)).reason());
+        assertTrue(ShopTransactions.validatePurchase(
+                general, turnipSeeds, springMonday, 12000L, 0, 1000L, 1,
+                q -> false, false, Optional.of(openFestival)).isAllowed());
     }
 }

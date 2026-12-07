@@ -6,6 +6,22 @@ Fatia 20: cinco árvores e dois aspersores implementados em harvestfestival.crop
 
 ## Leitura do grafo
 
+### Decisão de escopo e novos pacotes aprovados (06/12/2026)
+
+Por decisão explícita do responsável em 06/12/2026, após a conclusão do plano de NPCs (Fatias 24–33):
+- **Novos pacotes aprovados para a Fase 3 (produção e testes):**
+  - `harvestfestival.knowledge` e `harvestfestival.knowledge.client` (calendário visual, livro de estatísticas extensível por tags, notas, caixa de correio e cartas);
+  - `harvestfestival.buildings` e `harvestfestival.buildings.client` (templates modernos, blueprints, prévia 3D, fundação automática, avisos, `EntityAIBuild` e `BuildingFestival`);
+  - `harvestfestival.gathering` (coleta diária sazonal ao redor da cidade, flores e ritual da Deusa);
+  - `harvestfestival.animals` e `harvestfestival.animals.client` (vacas, ovelhas, galinhas, produtos `Sizeable`, cochos/ninhos/incubadora e `PageAnimals`);
+  - `harvestfestival.minerals` (geração natural de minérios no Overworld/Deepslate e materiais/gemas para upgrades e aspersores, **sem dimensão de mina**).
+- **Sistemas descartados do núcleo próprio → movidos para compatibilidade/integração na Fase 4:**
+  - `fishing` próprio descartado (substituído por integração futura com **Starcatcher + Hands-On Fishing**);
+  - `cooking` próprio descartado (substituído por integração futura com **Farmer's Delight + Hands-On Delight** e **MrCrayfish's Furniture Mod: Refurbished**);
+  - Dimensão própria de `mining` (portal, andares, elevador e animais sombrios) descartada em favor de minérios no mundo em `harvestfestival.minerals` + uso de tags (`#c:ingots/copper`, `#c:ingots/gold`, `#c:ingots/silver`);
+  - `MobHandler` (restrição de spawn hostil acima de Y=60) descartado: mantém spawn vanilla e adiciona fuga de mobs hostis na IA dos NPCs.
+- **Ordem de marcos aprovada:** Marco 1 (`34–35` NPCs Vivos) → Marco 2 (`36–40` Interface Completa + Cenário 8) → Marco 3 (`41–45` Mundo Construível + Início Survival com Guia) → Marco 4 (`46-A/B/C` Alimentação Conjunta, Calendário Configurável/Tags Survival e Estufa `#harvestfestival:greenhouse_glass` preparada para **Serene Seasons**) → Marco 5 (`47` Coleta + Machado/Martelo → `48` Animais → `49` Minérios no Mundo + Ferreiro/Padre → `50` Correio/Quadro/Avanços/Festivais).
+
 Prioridade aprovada pelo responsável em 05/12/2026: 23 testada e aprovada pelo responsável → 24, primeiro exemplar persistente de NPC → 25, quebra de ervas daninhas HF pela foice → 26, continuação de NPCs a delimitar. [Contrato aprovado da 24](porting/npcs.md). A resposta explícita «Aprovado» autoriza `harvestfestival.npcs`/`harvestfestival.npcs.client` para produção e testes e o recorte administrativo sem cidade, IA de rotina, dano e interação. Implementação pendente; não aprova outros pacotes. O ciclo NPC–cidade–construção–missões continua real; a proposta não o substitui por sistemas fictícios. A 25 usa tools/crops existentes e não depende dos NPCs, nem habilita coleta diária geral ou ferramentas especiais de madeira/pedra; 19-B permanece adiada.
 
 `A --> B` significa **A usa B**, e não ordem de inicialização. O original contém ciclos e acesso indireto por `HFApi`/`HFTrackers`; portanto não existe uma ordenação topológica de todos os pacotes atuais. `LoadOrder` ordena registros, não elimina dependências de execução. O grafo abaixo resume relações funcionais; a matriz de imports ao final complementa com acoplamentos estáticos, inclusive de renderização e inicialização.

@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:new_years_eve",
+  "season": "winter",
+  "day": 30,
+  "name_key": "harvestfestival.festival.new_years_eve",
+  "shops_open": false
+}

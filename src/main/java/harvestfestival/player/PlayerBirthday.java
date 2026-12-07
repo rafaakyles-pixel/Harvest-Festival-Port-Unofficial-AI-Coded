@@ -2,9 +2,12 @@ package harvestfestival.player;
 
 import harvestfestival.HarvestFestival;
 import harvestfestival.calendar.BirthdayDate;
+import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.NewDayEvent;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.function.Supplier;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +39,24 @@ public final class PlayerBirthday {
     public static void set(ServerPlayer player, BirthdayDate date) { setOn(player, date); }
 
     public static void clear(ServerPlayer player) { clearOn(player); }
+
+    public static boolean isBirthdayNotificationDue(Optional<BirthdayDate> birthday, CalendarDate today) {
+        return today != null && today.year() > 1L && birthday.isPresent() && birthday.get().matches(today);
+    }
+
+    public static Optional<Component> birthdayAnnouncement(Optional<BirthdayDate> birthday, CalendarDate today) {
+        if (!isBirthdayNotificationDue(birthday, today)) {
+            return Optional.empty();
+        }
+        return Optional.of(Component.translatable("harvestfestival.player.birthday.today"));
+    }
+
+    public static void onNewDay(NewDayEvent event) {
+        CalendarDate today = event.getCurrentDate();
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            birthdayAnnouncement(get(player), today).ifPresent(player::sendSystemMessage);
+        }
+    }
 
     static void setOn(IAttachmentHolder holder, BirthdayDate date) {
         holder.setData(BIRTHDAY, Optional.of(date));

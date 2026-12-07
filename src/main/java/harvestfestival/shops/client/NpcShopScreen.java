@@ -1,5 +1,6 @@
 package harvestfestival.shops.client;
 
+import harvestfestival.npcs.CloseNpcChatPayload;
 import harvestfestival.shops.OpenShopPayload;
 import harvestfestival.shops.PurchaseShopItemPayload;
 import harvestfestival.shops.ShopOfferSnapshot;
@@ -150,6 +151,12 @@ public class NpcShopScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        ClientPacketDistributor.sendToServer(new CloseNpcChatPayload(payload.entityId()));
     }
 
     @Override

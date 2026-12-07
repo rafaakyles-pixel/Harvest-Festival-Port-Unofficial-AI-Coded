@@ -57,6 +57,7 @@ public final class HarvestFestival {
         PlayerGold.register(modBus);
         harvestfestival.player.PlayerBedMemory.register(modBus);
         PlayerBirthday.register(modBus);
+        NeoForge.EVENT_BUS.addListener(PlayerBirthday::onNewDay);
         harvestfestival.player.PlayerRelationships.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.player.PlayerRelationships::newDay);
         NeoForge.EVENT_BUS.addListener(harvestfestival.player.command.RelationshipCommands::register);
@@ -72,6 +73,7 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.shops.ShopRegistry::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.shops.ShopStockData::onNewDay);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcCommands::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcTownRespawn::onNewDay);
         NeoForge.EVENT_BUS.addListener(harvestfestival.town.TownCommands::register);
         NeoForge.EVENT_BUS.addListener(BirthdayCommands::register);
         NeoForge.EVENT_BUS.addListener(NpcBirthdayCommands::register);
@@ -87,6 +89,9 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.command.WeatherCommands::register);
         NeoForge.EVENT_BUS.addListener(GoldCommands::register);
         NeoForge.EVENT_BUS.addListener(CalendarCommands::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.FestivalRegistry::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.FestivalData::onNewDay);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.command.FestivalCommands::register);
         LOGGER.info("Harvest Festival loaded with persistent player gold and the world calendar.");
     }
 }

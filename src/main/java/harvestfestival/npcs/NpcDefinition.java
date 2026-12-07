@@ -19,7 +19,8 @@ public record NpcDefinition(
         boolean slim,
         Identifier texture,
         List<DialogueEntry> dialogues,
-        Optional<NpcSchedule> schedule
+        Optional<NpcSchedule> schedule,
+        boolean marriageCandidate
 ) {
     public NpcDefinition(
             Identifier id,
@@ -30,7 +31,20 @@ public record NpcDefinition(
             boolean slim,
             Identifier texture,
             List<DialogueEntry> dialogues) {
-        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, Optional.empty());
+        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, Optional.empty(), false);
+    }
+
+    public NpcDefinition(
+            Identifier id,
+            Age age,
+            float height,
+            float offset,
+            Optional<Float> eyeHeight,
+            boolean slim,
+            Identifier texture,
+            List<DialogueEntry> dialogues,
+            Optional<NpcSchedule> schedule) {
+        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, schedule, false);
     }
 
     public static final Codec<NpcDefinition> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -42,7 +56,8 @@ public record NpcDefinition(
             Codec.BOOL.optionalFieldOf("slim", false).forGetter(NpcDefinition::slim),
             Identifier.CODEC.fieldOf("texture").forGetter(NpcDefinition::texture),
             DialogueEntry.CODEC.listOf().optionalFieldOf("dialogues", List.of()).forGetter(NpcDefinition::dialogues),
-            NpcSchedule.CODEC.optionalFieldOf("schedule").forGetter(NpcDefinition::schedule)
+            NpcSchedule.CODEC.optionalFieldOf("schedule").forGetter(NpcDefinition::schedule),
+            Codec.BOOL.optionalFieldOf("marriage_candidate", false).forGetter(NpcDefinition::marriageCandidate)
     ).apply(i, NpcDefinition::new));
 
     public String nameKey() {
@@ -69,14 +84,25 @@ public record NpcDefinition(
             Optional<String> weather,
             Optional<String> requiresSystem,
             Optional<Identifier> requiresQuest,
-            Optional<Identifier> requiresNotQuest
+            Optional<Identifier> requiresNotQuest,
+            Optional<Identifier> festival
     ) {
         public DialogueEntry(
                 String key,
                 String type,
                 Optional<String> weather,
                 Optional<String> requiresSystem) {
-            this(key, type, weather, requiresSystem, Optional.empty(), Optional.empty());
+            this(key, type, weather, requiresSystem, Optional.empty(), Optional.empty(), Optional.empty());
+        }
+
+        public DialogueEntry(
+                String key,
+                String type,
+                Optional<String> weather,
+                Optional<String> requiresSystem,
+                Optional<Identifier> requiresQuest,
+                Optional<Identifier> requiresNotQuest) {
+            this(key, type, weather, requiresSystem, requiresQuest, requiresNotQuest, Optional.empty());
         }
 
         public static final Codec<DialogueEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -85,7 +111,8 @@ public record NpcDefinition(
                 Codec.STRING.optionalFieldOf("weather").forGetter(DialogueEntry::weather),
                 Codec.STRING.optionalFieldOf("requires_system").forGetter(DialogueEntry::requiresSystem),
                 Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(DialogueEntry::requiresQuest),
-                Identifier.CODEC.optionalFieldOf("requires_not_quest").forGetter(DialogueEntry::requiresNotQuest)
+                Identifier.CODEC.optionalFieldOf("requires_not_quest").forGetter(DialogueEntry::requiresNotQuest),
+                Identifier.CODEC.optionalFieldOf("festival").forGetter(DialogueEntry::festival)
         ).apply(i, DialogueEntry::new));
 
         public boolean isAvailable() {

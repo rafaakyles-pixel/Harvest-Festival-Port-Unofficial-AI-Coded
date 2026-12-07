@@ -1,12 +1,17 @@
 package harvestfestival.shops;
 
 import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.FestivalData;
+import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.npcs.HfNpcEntity;
+import harvestfestival.npcs.NpcRegistry;
 import harvestfestival.player.PlayerGold;
+import harvestfestival.player.PlayerRelationships;
 import harvestfestival.quests.PlayerQuests;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -31,6 +36,7 @@ public final class ShopTransactions {
         SHOP_CLOSED,
         OUT_OF_SEASON,
         QUEST_REQUIRED,
+        MARRIAGE_ELIGIBILITY_REQUIRED,
         OUT_OF_STOCK,
         INSUFFICIENT_GOLD,
         OVERFLOW,
@@ -64,17 +70,49 @@ public final class ShopTransactions {
             long playerGold,
             int quantity,
             Predicate<Identifier> completedQuests) {
+        return validatePurchase(shop, listing, date, timeOfDay, purchasedToday, playerGold, quantity, completedQuests, false);
+    }
+
+    public static PurchaseCheck validatePurchase(
+            ShopDefinition shop,
+            ShopListing listing,
+            CalendarDate date,
+            long timeOfDay,
+            int purchasedToday,
+            long playerGold,
+            int quantity,
+            Predicate<Identifier> completedQuests,
+            boolean marriageEligible) {
+        return validatePurchase(
+                shop, listing, date, timeOfDay, purchasedToday, playerGold, quantity,
+                completedQuests, marriageEligible, Optional.empty());
+    }
+
+    public static PurchaseCheck validatePurchase(
+            ShopDefinition shop,
+            ShopListing listing,
+            CalendarDate date,
+            long timeOfDay,
+            int purchasedToday,
+            long playerGold,
+            int quantity,
+            Predicate<Identifier> completedQuests,
+            boolean marriageEligible,
+            Optional<FestivalDefinition> activeFestival) {
         if (quantity < 1 || quantity > MAX_PURCHASE_QUANTITY) {
             return new PurchaseCheck(RejectionReason.INVALID_QUANTITY, 0L);
         }
-        if (!shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
+        if (!ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
             return new PurchaseCheck(RejectionReason.SHOP_CLOSED, 0L);
         }
         if (!listing.isAvailableIn(date.season())) {
             return new PurchaseCheck(RejectionReason.OUT_OF_SEASON, 0L);
         }
-        if (!listing.isUnlocked(completedQuests)) {
+        if (listing.requiresQuest().isPresent() && !completedQuests.test(listing.requiresQuest().get())) {
             return new PurchaseCheck(RejectionReason.QUEST_REQUIRED, 0L);
+        }
+        if (listing.requiresMarriageEligible() && !marriageEligible) {
+            return new PurchaseCheck(RejectionReason.MARRIAGE_ELIGIBILITY_REQUIRED, 0L);
         }
         if (listing.hasStockLimit()) {
             int remaining = listing.remainingStock(purchasedToday);
@@ -116,7 +154,8 @@ public final class ShopTransactions {
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
         Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
-        if (!shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActive(server);
+        if (!ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
             return;
         }
         sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
@@ -142,9 +181,10 @@ public final class ShopTransactions {
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
         Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActive(server);
         var listingOpt = shop.findListing(payload.listingId());
         if (listingOpt.isEmpty()) {
-            if (shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
+            if (ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
                 sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
             }
             return;
@@ -152,7 +192,7 @@ public final class ShopTransactions {
         ShopListing listing = listingOpt.get();
         Item item = BuiltInRegistries.ITEM.getOptional(listing.item()).orElse(Items.AIR);
         if (item == Items.AIR) {
-            if (shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
+            if (ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
                 sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
             }
             return;
@@ -160,6 +200,7 @@ public final class ShopTransactions {
 
         ShopStockData stockData = ShopStockData.get(server.overworld());
         int purchasedToday = stockData.getPurchased(shop.id(), listing.id());
+        boolean marriageEligible = isMarriageEligible(player);
         PurchaseCheck check = validatePurchase(
                 shop,
                 listing,
@@ -168,9 +209,11 @@ public final class ShopTransactions {
                 purchasedToday,
                 PlayerGold.get(player),
                 payload.quantity(),
-                completedQuests);
+                completedQuests,
+                marriageEligible,
+                activeFestival);
         if (!check.isAllowed()) {
-            if (shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests)) {
+            if (ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
                 sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
             }
             return;
@@ -214,6 +257,10 @@ public final class ShopTransactions {
         }
     }
 
+    private static boolean isMarriageEligible(ServerPlayer player) {
+        return PlayerRelationships.get(player).hasMarriageEligibleCandidate(NpcRegistry.INSTANCE::isMarriageCandidate);
+    }
+
     private static void sendOpenShopSnapshot(
             ServerPlayer player,
             HfNpcEntity npc,
@@ -222,8 +269,9 @@ public final class ShopTransactions {
             CalendarDate date,
             Predicate<Identifier> completedQuests) {
         ShopStockData stockData = ShopStockData.get(server.overworld());
+        boolean marriageEligible = isMarriageEligible(player);
         List<ShopOfferSnapshot> offers = new ArrayList<>();
-        for (ShopListing listing : shop.listingsFor(date.season(), completedQuests)) {
+        for (ShopListing listing : shop.listingsFor(date.season(), completedQuests, marriageEligible)) {
             Item item = BuiltInRegistries.ITEM.getOptional(listing.item()).orElse(Items.AIR);
             if (item == Items.AIR) {
                 continue;

@@ -28,8 +28,54 @@ public record OpenNpcChatPayload(
         String questId,
         String questButtonLabelKey,
         String questTitleKey,
-        String questPreviewDialogueKey
+        String questPreviewDialogueKey,
+        String playerSpouseNameKey,
+        boolean marriedToNpc,
+        String shopClosedDialogueKey
 ) implements CustomPacketPayload {
+    public OpenNpcChatPayload(
+            int entityId,
+            String npcId,
+            String npcNameKey,
+            String texture,
+            String dialogueKey,
+            long playerGold,
+            String playerName,
+            int relationshipPoints,
+            String infoButtonLabelKey,
+            String infoDialogueKey,
+            int infoDialogueNumberArg,
+            boolean giftable,
+            boolean shopOpen,
+            String questId,
+            String questButtonLabelKey,
+            String questTitleKey,
+            String questPreviewDialogueKey,
+            String playerSpouseNameKey,
+            boolean marriedToNpc) {
+        this(
+                entityId,
+                npcId,
+                npcNameKey,
+                texture,
+                dialogueKey,
+                playerGold,
+                playerName,
+                relationshipPoints,
+                infoButtonLabelKey,
+                infoDialogueKey,
+                infoDialogueNumberArg,
+                giftable,
+                shopOpen,
+                questId,
+                questButtonLabelKey,
+                questTitleKey,
+                questPreviewDialogueKey,
+                playerSpouseNameKey,
+                marriedToNpc,
+                "");
+    }
+
     public static final Type<OpenNpcChatPayload> TYPE =
             new Type<>(Identifier.parse("harvestfestival:open_npc_chat"));
 
@@ -52,6 +98,9 @@ public record OpenNpcChatPayload(
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.questButtonLabelKey);
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.questTitleKey);
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.questPreviewDialogueKey);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.playerSpouseNameKey);
+                ByteBufCodecs.BOOL.encode(buf, payload.marriedToNpc);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.shopClosedDialogueKey);
             },
             buf -> new OpenNpcChatPayload(
                     ByteBufCodecs.VAR_INT.decode(buf),
@@ -70,6 +119,9 @@ public record OpenNpcChatPayload(
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf)
             )
     );
@@ -96,6 +148,14 @@ public record OpenNpcChatPayload(
         return hasQuestButton() && !questPreviewDialogueKey.isEmpty();
     }
 
+    public boolean hasPlayerSpouse() {
+        return !playerSpouseNameKey.isEmpty();
+    }
+
+    public boolean hasShopClosedDialogue() {
+        return !shopClosedDialogueKey.isEmpty();
+    }
+
     @Override
     public Type<OpenNpcChatPayload> type() {
         return TYPE;
@@ -113,6 +173,12 @@ public record OpenNpcChatPayload(
                 context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer serverPlayer) {
                         NpcGifts.handle(serverPlayer, payload.entityId());
+                    }
+                }));
+        registrar.playToServer(CloseNpcChatPayload.TYPE, CloseNpcChatPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        HfNpcEntity.handleCloseChat(serverPlayer, payload.entityId());
                     }
                 }));
     }

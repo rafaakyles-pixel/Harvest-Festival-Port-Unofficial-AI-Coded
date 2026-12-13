@@ -36,11 +36,11 @@ Consultar para vendas, fila, preços e pagamentos.
 
 - O usuário autorizou explicitamente preço gravado no próprio item para testes anteriores ao sistema por tags. Usa `minecraft:custom_data` com `SellValue` numérico positivo, equivalente ao override original. Itens vazios, sem preço, com zero ou valor negativo são recusados sem consumo. Os preços por item/tag são definidos na seção de regras abaixo.
 - Referências consultadas: `BlockStorage.hasShippedItem/onBlockActivated`, `TileShipping`, `ShippingRegistry.getSellValue`, `TrackingServer.addForShipping/newDay`, `PlayerTrackerServer.newDay`, `NewDayHandler` e `EntityHelper.getPlayerFromUUID`. O depósito manual original envia uma unidade para quem interage, independentemente do dono da caixa; fixa o preço no depósito. O port preserva esse caminho, incluindo consumir uma unidade no criativo. Agachar não deposita.
-- `harvestfestival:shipping_box` é um bloco simples, sem tela ou entidade de bloco. Não armazena a fila no chunk: o attachment `harvestfestival:shipping_queue` pertence ao jogador e usa `copyOnDeath`. Quebrar a caixa ou descarregar seu chunk não elimina as remessas. Modelo provisório usa textura vanilla de barril; tag `minecraft:mineable/axe` e loot table em JSON. Disponível por `/give`, sem receita nesta fatia.
+- `harvestfestival:shipping_box` foi introduzido inicialmente na Fatia 5 como bloco simples sem tela ou entidade de bloco, e evoluído na Fatia 37-B para `EntityBlock` + `ShippingBoxBlockEntity` (persistindo apenas o `UUID` opcional do dono para funis e fallback de drops; ver seção específica abaixo). Não armazena a fila no chunk: o attachment `harvestfestival:shipping_queue` pertence ao jogador e usa `copyOnDeath`. Quebrar a caixa ou descarregar seu chunk não elimina as remessas. Modelo provisório usa textura vanilla de barril; tag `minecraft:mineable/axe` e loot table em JSON. Disponível por `/give`, sem receita nesta fatia.
 - Cada entrada contém cópia de uma unidade do item, incluindo componentes, e valor `long` fixado no depósito. A fila usa snapshots imutáveis; alterar o item restante não muda o preço aceito. A fila é consumida no servidor pelo evento diário existente, e a soma usa `PlayerGold.addTo`, também utilizado por `PlayerGold.add`; não há segundo saldo nem segunda implementação da aritmética. Preservados os valores negativos e overflow de `long` do saldo original.
 - O consumidor percorre jogadores conectados. Sem jogador conectado, sua fila permanece salva e aguarda um novo evento diário com ele presente; entrar ou reabrir o mundo não dispara pagamento por si só. Não foram adicionados pagamentos retroativos, manipulação de arquivos de jogadores offline nem mudança no detector diário.
 - Após consumir a fila, eventos repetidos encontram-na vazia e não pagam novamente os mesmos itens. A garantia é por remessa consumida, não um bloqueio global por data: itens novos entram numa nova fila. Ouro e fila são serializados no mesmo NBT de jogador, e a atualização síncrona ocorre na thread do servidor sem salvamento intermediário. Isso cobre salvamento normal e reabertura; não é promessa de transação durável contra crash, falha de disco ou exceções de outros mods.
-- Outros caminhos originais (funis, itens lançados e cesta), proprietário da caixa para automação e histórico de remessas permanecem fora desta implementação manual.
+- Na Fatia 5 inicial, funis, itens lançados, cesta, proprietário da caixa e histórico de remessas ficaram fora da entrega manual; histórico/tracking foi entregue na Fatia 37-A e dono/drop/funil na Fatia 37-B (permanecendo fora de escopo apenas a cesta portátil `EntityBasket`/`TileBasket`).
 
 ### APIs verificadas e testes
 
@@ -77,3 +77,70 @@ Fatia 13: trigo HF entrega minecraft:wheat e reutiliza a regra existente c:crops
 Fatia 14: onion/spinach integram c:crops/<espécie> e c:crops, preço 100/prioridade 0 por dados; sementes integram c:seeds sem preço. Novo teste deposita nove unidades de cada espécie, grava/reabre NBT comprimido e paga 900 uma única vez por fila. Nenhuma mudança no algoritmo econômico; integra 20 testes novos/139 totais executados. Aceite manual, dedicado/multiplayer e cenário 8 pendentes.
 
 15-A: produtos vanilla em c:crops/carrot=160, beetroot=120, potato=80 e poisonous_potato=1, todos com prioridade 0 e agregados em c:crops. Venenosa tem tag separada, não pertence à tag potato. A regra específica antiga de cenoura foi substituída por tag, conservando 160; datapacks com regra por item continuam tendo precedência. Sementes HF estão em c:seeds, sem regra de preço. HFCrops define preços normais e registra venenosa explicitamente por 1. Teste deposita uma unidade de cada produto, rejeita sementes sem consumi-las, descarta preços ativos, persiste fila em NBT comprimido e paga 361 uma única vez. Não altera algoritmos de preço/fila, política offline ou usos alimentares vanilla; teste não comprova servidor/cliente real.
+
+---
+
+## Integração com Tracking e Resumo Matinal — Fatia 37-A
+
+### Evidência consultada no original
+
+Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/`:
+- `player/tracking/TrackingServer.newDay`: envia `PacketRenderSold(toBeShipped)` ao jogador titular quando `HFCore.DISPLAY_SHIPPED_LIST && !toBeShipped.isEmpty()`, soma cada `StackSold` em `shipped` e marca em `obtained`.
+- `player/packet/PacketRenderSold.java`: no cliente, registra `TrackingRenderer(sold)` e toca `HFSounds.SHIPPED`.
+- `player/tracking/TrackingRenderer.java` e `core/HFCore.java`: `TrackingRenderer` desliza a lista para cima a partir da base da tela, mantém visível por `DISPLAY_SHIPPED_TICKS_ON_SCREEN` (`500` no contador de renderização do evento `RenderGameOverlayEvent.Pre` em `ElementType.HOTBAR`), desenha ícone (`StackRenderHelper`), moeda (`gui_elements.png`, `244, 0, 12x12`) e valor formatado em `Locale.ENGLISH`, e depois desliza para baixo antes de se desregistrar.
+
+### Contrato implementado e divergências
+
+- **Liquidação em `PlayerShipping` (`harvestfestival.player`):**
+  - `PlayerShipping.pay(IAttachmentHolder)` agora retorna `Optional<MorningShippingSummaryPayload>`: agrega a fila por `Identifier` do item em ordem de depósito (`count` somado e `gold` somado), limpa `QUEUE`, credita `totalGold` via `PlayerGold.addTo`, registra o lote em `PlayerTracking.recordShippedBatchOn` (somando `shipped` e marcando `obtained`) e retorna o resumo quando houver entradas válidas.
+  - `PlayerShipping.newDay(NewDayEvent)` envia `MorningShippingSummaryPayload` via `PacketDistributor.sendToPlayer(player, summary)` apenas ao jogador titular conectado na virada do dia; jogadores offline mantêm o comportamento vigente (fila aguarda próxima virada com o jogador conectado).
+- **Payload e estado puro (`harvestfestival.player`):**
+  - `MorningShippingSummaryPayload(List<Entry> items, long totalGold)` com `Entry(Identifier itemId, int count, long gold)` (`count > 0`) registrado em `PlayerNetwork` (`RegisterPayloadHandlersEvent`, `playToClient` com `harvestfestival:morning_shipping_summary`).
+  - `MorningShippingSummaryState`: máquina de estados por ticks (`SLIDING_IN` → `HOLDING` → `SLIDING_OUT` → `FINISHED`) com `DEFAULT_HOLD_TICKS = 200` (10 s em 20 TPS), `SLIDE_IN_PX_PER_TICK = 2`, `SLIDE_OUT_PX_PER_TICK = 2`, `ROW_HEIGHT = 20`, `BOTTOM_MARGIN = 6` e teto `MAX_VISIBLE_ITEMS = 8` (com linha adicional `+N outros...` e linha `Total` quando há 2 ou mais tipos de itens distintos).
+- **HUD cliente (`harvestfestival.player.client`):**
+  - `MorningShippingSummaryOverlay` registrado em `PlayerClient` via `RegisterGuiLayersEvent` acima de `VanillaGuiLayers.HOTBAR` (`LAYER_ID = harvestfestival:morning_shipping_summary`). Oculta-se quando `mc.gui.hud.isHidden()`.
+  - `PlayerClient` avança a animação em `ClientTickEvent.Post` (pausando quando `mc.isPaused()` e limpando se sair do nível) e zera o estado transitório em `ClientPlayerNetworkEvent.LoggingOut`.
+- **Divergências intencionais registradas:**
+  - Agrupamento por `Identifier` de item com contagem acumulada no ícone e linha adicional `Total` quando há múltiplos itens distintos (em vez de entradas `StackSold` separadas por metadado).
+  - Temporização baseada em ticks do cliente (`ClientTickEvent.Post`, `200` ticks = 10 s) em vez de contagem de quadros em `RenderGameOverlayEvent.Pre` (`500` frames no original), garantindo duração independente de FPS.
+  - Limite de `8` itens visíveis no resumo matinal (`+N outros...`) para evitar estouro em telas baixas.
+  - Sem reprodução sonora (`HFSounds.SHIPPED` ainda não portado) e sem opções de configuração dedicadas para ocultar/ajustar ticks do resumo matinal.
+
+### APIs conferidas e validação
+
+- Conferidas nos fontes locais `minecraft-patched-26.2.0.93-sources.jar` / `neoforge-26.2.0.93-sources.jar`: `RegisterGuiLayersEvent`, `VanillaGuiLayers.HOTBAR`, `ClientTickEvent.Post`, `ClientPlayerNetworkEvent.LoggingOut`, `GuiGraphicsExtractor` (`item`, `itemDecorations(Font, ItemStack, int, int, String)`, `blit`, `text`, `guiHeight`), `RenderPipelines.GUI_TEXTURED`, `PacketDistributor.sendToPlayer`.
+- **Testes novos (Fatia 37-A):** 3 em `MorningShippingSummaryTest` (round-trip `STREAM_CODEC` e despacho cliente de `MorningShippingSummaryPayload`; máquina de estados `SLIDING_IN`/`HOLDING`/`SLIDING_OUT`/`FINISHED` e interpolação `partialTick`; limite `MAX_VISIBLE_ITEMS`, `overflowCount`, `hasTotalRow`, `formatGold`, textura `gui_elements.png` e chaves `en_us`/`pt_br`) além do teste de integração em `PlayerTrackingTest`. Limite: renderização visual, temporização em mundo e `runClient` não executados pelo agente.
+
+---
+
+## Caixa de Remessas com BlockEntity, Dono, Drop e Funil — Fatia 37-B
+
+### Evidência consultada no original
+
+Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/core/`:
+- `block/BlockStorage.java`: `SHIPPING_AABB` (`0..1` em X/Z e `0..0.6` em Y), `onBlockActivated` (depósito manual de 1 unidade para quem interage, agachar retorna `false`), `onBlockPlacedBy` (define `TileShipping.setOwner(UUID)` ao posicionar por jogador), `getPlayer` (prioriza `item.getThrower()` se conectado e recorre a `TileShipping.getOwner()`) e `onEntityCollidedWithBlock` (no servidor, quando `ItemEntity` colide, valida `sell > 0`, envia 1 unidade para o destinatário resolvido, decrementa o stack e chama `setDead()` se zerar).
+- `tile/TileShipping.java`: persiste `UUID owner` opcional e expõe `IItemHandler` somente-inserção (1 slot vazio, extração 0) exigindo `owner != null`, `sell > 0` e tracker conectado no servidor (recusa sem consumir caso offline/ausente ou sem preço).
+
+### Contrato implementado e divergências
+
+- **Bloco, forma e `BlockEntity` (`harvestfestival`):**
+  - `ShippingBoxBlock` implementa `EntityBlock`, expõe `SHAPE = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.6, 1.0)` em `getShape` (com `.noOcclusion()` em `ShippingContent.SHIPPING_BOX`) para permitir entrada de `ItemEntity` no volume `entityInside`, mantém `useItemOn` manual (1 unidade para o jogador interagindo, agachar retorna `PASS`) e grava `shippingBox.setOwner(player.getUUID())` em `setPlacedBy` quando posicionado por `ServerPlayer`.
+  - `ShippingBoxBlockEntity` (`ShippingContent.SHIPPING_BOX_ENTITY`) persiste `UUID owner` opcional sob a chave `"owner"` via `ValueOutput.storeNullable`/`ValueInput.read` com `UUIDUtil.CODEC`.
+- **Coleta por drop (`ShippingBoxBlock.entityInside`):**
+  - No servidor (`ServerLevel`), ao colidir um `ItemEntity` vivo com stack não vazio, resolve o destinatário (`resolveDropRecipient`) priorizando `itemEntity.getOwner()` conectado (`ServerPlayer`) e recorrendo ao `owner` conectado da `ShippingBoxBlockEntity`.
+  - Se houver `ServerPlayer` conectado e `ShippingPrices.INSTANCE.price(stack) > 0`, deposita 1 unidade por vez via `PlayerShipping.depositInto`, atualiza o `ItemEntity` com `setItem(copy)` ou `setItem(ItemStack.EMPTY)` + `discard()` ao zerar; caso contrário (sem preço ou destinatário ausente/offline), recusa sem consumir o item.
+- **Automação por funil (`ShippingItemHandler` e `RegisterCapabilitiesEvent`):**
+  - `ShippingContent.registerCapabilities` registra `Capabilities.Item.BLOCK` para `SHIPPING_BOX_ENTITY` em todas as faces e `null`.
+  - `ShippingItemHandler` estende `SnapshotJournal<Integer>` e implementa `ResourceHandler<ItemResource>` somente-inserção (1 slot virtual sempre vazio/não extraível): exige dono conectado no servidor e `ShippingPrices.price > 0`; reporta capacidade `0` em `getCapacityAsLong(0, ItemResource.EMPTY)` quando o dono está ausente/offline para que `ResourceHandlerUtil.isFull` evite extrações indevidas de funis; acumula entradas transacionais por `updateSnapshots` e só efetiva `PlayerShipping.depositCommitted` em `onRootCommit`.
+- **Utilidades em `harvestfestival.player`:**
+  - `ShippingQueue.append(ItemStack, long, int)`, `PlayerShipping.depositCommitted`, e visibilidade pública de `ShippingPrices.INSTANCE`, `ShippingPrices.price`, `PlayerShipping.depositInto` e `PlayerShipping.pay`.
+- **Divergências intencionais registradas:**
+  - Persistência do dono via `ValueOutput`/`ValueInput` + `UUIDUtil.CODEC` (`"owner"`), omitindo quando nulo em vez de string `"Owner"` em `NBTTagCompound`.
+  - Capability moderna `Capabilities.Item.BLOCK` (`ResourceHandler<ItemResource>` + `SnapshotJournal`) no lugar de `IItemHandler` / `EmptyHandler`: suporta inserção em lote até `maxStackSize` (não apenas `1` unidade fixa no retorno) e reversão transacional automática ao abortar/simular.
+  - Modelo visual do bloco permanece provisório (`minecraft:block/barrel_side` em `cube_all`), utilizando `SHAPE` (`0..0.6` em Y) para colisão/interação/entrada de itens até futura entrega visual.
+  - Coleta por drop verifica `ItemEntity.getOwner()` (`EntityReference` UUID no Minecraft 26.2) diretamente como `ServerPlayer`, em vez de busca por nome de jogador (`getThrower()` string do 1.12.2).
+
+### APIs verificadas e validação
+
+- Conferidas nos fontes locais `minecraft-patched-26.2.0.93-sources.jar` e `neoforge-26.2.0.93-sources.jar`: `EntityBlock`, `BlockBehaviour.getShape`/`entityInside`/`InsideBlockEffectApplier`, `Block.setPlacedBy`, `ItemEntity.getOwner`/`setItem`/`discard`, `ValueOutput.storeNullable`, `UUIDUtil.CODEC`, `Capabilities.Item.BLOCK`, `RegisterCapabilitiesEvent.registerBlockEntity`, `ResourceHandler<ItemResource>`, `ItemResource`, `SnapshotJournal`, `TransferPreconditions`, `ResourceHandlerUtil.isFull`/`move`, `Transaction` e `VanillaInventoryCodeHooks.insertHook`.
+- **Testes novos (Fatia 37-B):** 4 testes em `ShippingBoxTest` cobrindo: (a) persistência `ValueOutput`/`ValueInput` + `BlockEntity.loadStatic` do dono opcional, bounds de `SHAPE` e capability registrada em todas as faces/`null`; (b) resolução de destinatário em drops (lançador → dono, recusa sem consumo offline/sem preço, consumo unitário); (c) contrato transacional completo de `ShippingItemHandler` (simulação sem commit, aborts aninhados, inserção unitária/em lote/parcial com `ResourceHandlerUtil.move`, `extract == 0`, rejeição offline/sem preço e retomada online); (d) integração completa de funil + drop com `PlayerShipping.pay`, `PlayerGold`, `PlayerTracking` e `MorningShippingSummaryPayload`. Aceite global informado pelo responsável em 07/12/2026 (sem atribuir cobertura individual não informada). Limite: testes unitários em memória; `runClient` e validação em mundo não executados pelo agente.

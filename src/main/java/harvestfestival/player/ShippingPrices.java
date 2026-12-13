@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 public final class ShippingPrices extends SimplePreparableReloadListener<ShippingPrices.Table> {
-    static final ShippingPrices INSTANCE = new ShippingPrices();
+    public static final ShippingPrices INSTANCE = new ShippingPrices();
     private static final String DIRECTORY = "shipping_prices";
     private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
     private static final Consumer<String> WARN = message -> LogUtils.getLogger().warn(message);
@@ -84,7 +84,7 @@ public final class ShippingPrices extends SimplePreparableReloadListener<Shippin
         active = prices;
     }
 
-    long price(ItemStack stack) {
+    public long price(ItemStack stack) {
         return active.price(stack, WARN);
     }
 

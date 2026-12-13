@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "harvestfestival:block/calendar"
+    },
+    "facing=west": {
+      "model": "harvestfestival:block/calendar",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "harvestfestival:block/calendar",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "harvestfestival:block/calendar",
+      "y": 270
+    }
+  }
+}

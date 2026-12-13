@@ -120,4 +120,26 @@ class CalendarCommandsTest {
         assertNotNull(festivalNode.getChild("set").getChild("id").getCommand());
         assertNotNull(festivalNode.getChild("clear").getCommand());
     }
+
+    @Test
+    void registersEditCommandTreeOpenToAllPlayers() {
+        var dispatcher = new CommandDispatcher<CommandSourceStack>();
+        dispatcher.register(CalendarCommands.buildCommand());
+
+        var hfNode = dispatcher.getRoot().getChild("hf");
+        assertNotNull(hfNode);
+
+        var editNode = hfNode.getChild("edit");
+        assertNotNull(editNode);
+        assertNull(editNode.getCommand());
+        assertNotNull(editNode.getChild("date").getCommand());
+        assertNotNull(editNode.getChild("gold").getCommand());
+
+        assertTrue(editNode.getRequirement().test(null),
+                "/hf edit must not require gamemaster permissions");
+        assertTrue(editNode.getChild("date").getRequirement().test(null));
+        assertTrue(editNode.getChild("gold").getRequirement().test(null));
+        assertThrows(NullPointerException.class, () -> hfNode.getChild("calendar").getRequirement().test(null));
+        assertThrows(NullPointerException.class, () -> hfNode.getChild("time").getRequirement().test(null));
+    }
 }

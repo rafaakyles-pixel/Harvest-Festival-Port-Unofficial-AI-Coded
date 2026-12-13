@@ -5,6 +5,7 @@ import harvestfestival.town.Town;
 import harvestfestival.town.TownAnchor;
 import harvestfestival.town.TownSavedData;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -57,6 +58,7 @@ public final class NpcTownRespawn {
                 result.add(npcId);
             }
         }
+        result.sort(Comparator.comparing(Identifier::toString));
         return List.copyOf(result);
     }
 

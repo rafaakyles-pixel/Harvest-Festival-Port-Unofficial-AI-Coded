@@ -1,5 +1,7 @@
 # Abas criativas
 
+Fatia 38: `harvestfestival:calendar` adicionada ao final dos itens visíveis da aba Ferramentas e blocos (após `blue_feather`), em pilha de tamanho 64 e com textura original `textures/items/calendar.png`. `CreativeTabsTest` atualizado (`33` itens visíveis distintos).
+
 Fatia 33: `harvestfestival:blue_feather` adicionada ao final dos itens visíveis da aba Ferramentas e blocos (após `weed`), em pilha de tamanho 1 e com textura original `feather_blue.png` → `blue_feather.png`. `CreativeTabsTest` atualizado (32 itens visíveis distintos).
 
 Fatia 22-B: seis galhos/tocos, seis pedras/rochedos e erva daninha adicionados após os aspersores na aba Ferramentas e blocos, nessa ordem, com pilhas normais. Recursos autorizados explicitamente pelo responsável; nenhuma aba nova. Coleta normal, preços e limites no [contrato de cultivos](cultivos.md#esclarecimentos-após-o-aceite--12112026). Teste de conteúdo/ordem atualizado.

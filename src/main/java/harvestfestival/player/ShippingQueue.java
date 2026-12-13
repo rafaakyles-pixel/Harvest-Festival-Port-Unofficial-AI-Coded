@@ -18,8 +18,19 @@ public record ShippingQueue(List<Entry> entries) {
     }
 
     public ShippingQueue append(ItemStack stack, long value) {
-        var updated = new ArrayList<>(entries);
-        updated.add(new Entry(stack, value));
+        return append(stack, value, 1);
+    }
+
+    public ShippingQueue append(ItemStack stack, long value, int count) {
+        if (count <= 0) {
+            throw new IllegalArgumentException("Invalid shipment count: " + count);
+        }
+        var entry = new Entry(stack, value);
+        var updated = new ArrayList<Entry>(entries.size() + count);
+        updated.addAll(entries);
+        for (int i = 0; i < count; i++) {
+            updated.add(entry);
+        }
         return new ShippingQueue(updated);
     }
 

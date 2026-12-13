@@ -5,6 +5,7 @@ import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.NewDayEvent;
 import io.netty.buffer.ByteBuf;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
@@ -36,7 +37,25 @@ public final class PlayerBirthday {
 
     public static Optional<BirthdayDate> get(Player player) { return player.getData(BIRTHDAY); }
 
+    public static Optional<BirthdayDate> getFrom(IAttachmentHolder holder) {
+        return Objects.requireNonNull(holder, "holder").getData(BIRTHDAY);
+    }
+
     public static void set(ServerPlayer player, BirthdayDate date) { setOn(player, date); }
+
+    public static boolean trySetOnce(ServerPlayer player, BirthdayDate date) {
+        return trySetOnceOn(player, date);
+    }
+
+    public static boolean trySetOnceOn(IAttachmentHolder holder, BirthdayDate date) {
+        Objects.requireNonNull(holder, "holder");
+        Objects.requireNonNull(date, "date");
+        if (holder.getData(BIRTHDAY).isPresent()) {
+            return false;
+        }
+        setOn(holder, date);
+        return true;
+    }
 
     public static void clear(ServerPlayer player) { clearOn(player); }
 
@@ -62,7 +81,7 @@ public final class PlayerBirthday {
         holder.setData(BIRTHDAY, Optional.of(date));
     }
 
-    static void clearOn(IAttachmentHolder holder) {
+    public static void clearOn(IAttachmentHolder holder) {
         holder.setData(BIRTHDAY, Optional.empty());
     }
 }

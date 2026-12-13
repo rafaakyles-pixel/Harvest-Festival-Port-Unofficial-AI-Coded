@@ -8,6 +8,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.EditHudPayload;
+import harvestfestival.calendar.HudEditTarget;
 import harvestfestival.calendar.Season;
 import harvestfestival.calendar.WorldCalendar;
 import java.util.Arrays;
@@ -17,7 +19,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class CalendarCommands {
     private static final SimpleCommandExceptionType INVALID_SEASON = new SimpleCommandExceptionType(
@@ -121,7 +125,18 @@ public final class CalendarCommands {
                             context.getSource().sendSuccess(
                                     () -> Component.translatable("commands.harvestfestival.calendar.next_day"), true);
                             return 1;
-                        }));
+                        }))
+                .then(Commands.literal("edit")
+                        .then(Commands.literal("date")
+                                .executes(context -> openHudEditor(context.getSource(), HudEditTarget.DATE)))
+                        .then(Commands.literal("gold")
+                                .executes(context -> openHudEditor(context.getSource(), HudEditTarget.GOLD))));
+    }
+
+    private static int openHudEditor(CommandSourceStack source, HudEditTarget target) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PacketDistributor.sendToPlayer(player, new EditHudPayload(target));
+        return 1;
     }
 
     static CalendarDate resolveUpdatedDate(CalendarDate current, Season season, int rawDay, long rawYear) {

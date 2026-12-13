@@ -65,6 +65,8 @@ public final class NpcBirthdays extends SimplePreparableReloadListener<Map<Ident
 
     public Optional<BirthdayDate> get(Identifier id) { return Optional.ofNullable(active.get(id)); }
 
+    public Map<Identifier, BirthdayDate> all() { return active; }
+
     public boolean isBirthday(Identifier id, CalendarDate date) {
         return get(id).map(birthday -> birthday.matches(date)).orElse(false);
     }

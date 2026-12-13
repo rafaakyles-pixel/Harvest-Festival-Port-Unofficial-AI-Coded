@@ -48,6 +48,15 @@ class OwnerAttachmentSyncTest {
         ));
     }
 
+    @Test void trackingNeverEntersUnfilteredInitialPacketButUpdatesRemainComplete() throws Exception {
+        Identifier turnip = Identifier.parse("harvestfestival:turnip");
+        Identifier apple = Identifier.parse("minecraft:apple");
+        verify(PlayerTracking.TRACKING.get(), List.of(
+                TrackingData.EMPTY,
+                new TrackingData(Set.of(turnip, apple), Map.of(turnip, 12L))
+        ));
+    }
+
     private static <T> void verify(AttachmentType<T> type, List<T> values) throws Exception {
         // Inspect the registered handler, not a separately constructed test substitute.
         var field = AttachmentType.class.getDeclaredField("syncHandler");

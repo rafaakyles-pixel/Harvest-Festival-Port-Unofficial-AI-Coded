@@ -17,7 +17,9 @@ import harvestfestival.crops.CropContent;
 import harvestfestival.crops.CropDefinitions;
 import harvestfestival.crops.CropDailyUpdates;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
@@ -26,7 +28,8 @@ public final class HarvestFestival {
     public static final String MOD_ID = "harvestfestival";
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    public HarvestFestival(IEventBus modBus) {
+    public HarvestFestival(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, harvestfestival.calendar.CalendarHudConfig.SPEC);
         harvestfestival.crops.FieldResources.register(modBus);
         harvestfestival.crops.OrchardContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.crops.TreeDefinitions::register);
@@ -63,6 +66,7 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.player.command.RelationshipCommands::register);
         NeoForge.EVENT_BUS.addListener(NpcBirthdays::register);
         harvestfestival.npcs.NpcContent.register(modBus);
+        harvestfestival.knowledge.KnowledgeContent.register(modBus);
         harvestfestival.quests.PlayerQuests.register(modBus);
         harvestfestival.quests.QuestNetwork.register(modBus);
         harvestfestival.shops.ShopNetwork.register(modBus);
@@ -78,6 +82,9 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(BirthdayCommands::register);
         NeoForge.EVENT_BUS.addListener(NpcBirthdayCommands::register);
         PlayerShipping.register(modBus);
+        harvestfestival.player.PlayerTracking.register(modBus);
+        harvestfestival.player.PlayerTracking.registerEvents();
+        harvestfestival.player.PlayerNetwork.register(modBus);
         ShippingContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(ShippingPrices::register);
         NeoForge.EVENT_BUS.addListener(PlayerShipping::newDay);
@@ -85,6 +92,7 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.ClockRules::register);
         NeoForge.EVENT_BUS.addListener(DailyUpdates::afterTick);
         NeoForge.EVENT_BUS.addListener(DailyUpdates::stopped);
+        harvestfestival.calendar.CalendarNetwork.register(modBus);
         harvestfestival.calendar.DailyWeather.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.command.WeatherCommands::register);
         NeoForge.EVENT_BUS.addListener(GoldCommands::register);

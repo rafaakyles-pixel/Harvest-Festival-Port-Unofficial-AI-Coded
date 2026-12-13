@@ -30,7 +30,7 @@ Quarta fatia aprovada pelo usuário e implementada em 02/11/2026. O original `St
 
 APIs reconferidas nas fontes locais de NeoForge 26.2.0.93 e Minecraft correspondente na 21-E: `AttachmentSync.syncUpdate` aplica `sendToPlayer`, incluindo o titular entre os destinatários; **`syncInitialAttachments` não aplica esse filtro**, corrigindo a afirmação anterior deste contrato. `AttachmentSyncHandler.write` sem bytes no caminho inicial faz o NeoForge omitir o attachment. O handler do port suprime esse caminho e escreve o valor completo nas atualizações filtradas por `holder == recipient`. `IAttachmentHolder.syncData` reenvia ouro/aniversário nos eventos `PlayerLoggedInEvent`, `PlayerRespawnEvent` e `PlayerChangedDimensionEvent`, disparados após a sincronização inicial em `PlayerList`/`ServerPlayer`. Um attachment ausente envia remoção e conserva o padrão zero/vazio. Trata-se de adaptação à implementação exata do NeoForge, sem mudança de gameplay, formato salvo, mixin ou HUD.
 
-`PlayerGold.get(Player)` disponibiliza a leitura do espelho ao futuro HUD. Alterações pela API do mod continuam restritas a `ServerPlayer`. Ler o attachment de outro jogador no cliente não fornece seu saldo real. Nenhuma classe exclusiva do cliente foi importada pelo código comum.
+`PlayerGold.get(Player)` disponibiliza a leitura do espelho ao HUD e às telas do mod. Na **Fatia 36** (aprovada globalmente em 07/12/2026), `CalendarHudOverlay` (`harvestfestival.calendar.client`) passa a exibir continuamente o saldo do titular retornado por `PlayerGold.get(mc.player)` no canto superior direito (editável via `/hf edit gold`). Alterações pela API do mod continuam restritas a `ServerPlayer`. Ler o attachment de outro jogador no cliente não fornece seu saldo real. Nenhuma classe exclusiva do cliente foi importada pelo código comum.
 ### Original e decisões do responsável
 
 No original, `StatsServer.setBirthday` copia a data corrente quando o aniversário ainda é nulo; `SyncHandler.onPlayerLogin` chama essa rotina na entrada. A data inclui dia, estação e ano, persiste em `Birthday` e chega somente ao titular por `PacketSyncBirthday`/`StatsClient`. `PlayerTrackerServer` possui disparo `birthday` quando o ano corrente é maior que 1; `GreetingTime` consulta anos decorridos. Esses efeitos e a atribuição automática não foram portados.
@@ -45,7 +45,7 @@ NPCs já têm aniversários no original: `HFNPCs.register` recebe dia/estação 
 
 Attachment `harvestfestival:birthday`, dentro dos attachments do jogador: composto com campo opcional `date`, cujo valor contém `season` (spring/summer/autumn/winter) e `day` inteiro. Ausência é representada por attachment inexistente ou composto sem `date`; não há data sentinela nem ano artificial persistido. `clear` grava `Optional.empty()` pelo `setData`, permitindo sincronizar a limpeza. `copyOnDeath()` conserva o estado no renascimento.
 
-`PlayerBirthday.get(Player)` lê também o espelho cliente. `set(ServerPlayer, BirthdayDate)` e `clear(ServerPlayer)` alteram o dado no servidor. **A futura escolha pelo jogador deverá chamar essa mesma API, após validar sua própria autorização, e usar o mesmo attachment/formato; não deve criar outro armazenamento nem depender do comando administrativo.** Nenhum mecanismo de escolha foi incluído agora.
+`PlayerBirthday.get(Player)` lê também o espelho cliente; `getFrom(IAttachmentHolder)` expõe leitura sobre holders de anexo. `set(ServerPlayer, BirthdayDate)` e `clear(ServerPlayer)` (e `clearOn(IAttachmentHolder)`) alteram o dado no servidor. Na **Fatia 38**, a escolha única pela `CalendarScreen` (`ChooseBirthdayPayload` / `CalendarBirthdaySelection`) valida estação/dia (`1..30`) e autorização estrita (`sender == target`) e chama `PlayerBirthday.trySetOnce` / `trySetOnceOn` diretamente sobre o attachment existente `PlayerBirthday.BIRTHDAY`, permitindo definir somente quando ausente; redefinição ou limpeza permanecem restritas a `/hf birthday`. Detalhes em [Conhecimento e interfaces](knowledge.md).
 
 Os comandos seguem o estilo do ouro: `/hf birthday [player] get`, `set <season> <day>` e `clear`; alvo omitido usa o executor jogador, console informa jogador conectado, nomes e seletores de jogador único são aceitos. Todos os comandos desta fatia exigem `LEVEL_GAMEMASTERS`. Dias inválidos são recusados, sem clamp; estações reutilizam `CalendarCommands.seasonArgument`/`getSeason` e aceitam maiúsculas/minúsculas.
 
@@ -101,3 +101,31 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/`:
 - **Testes novos (Fatia 28):** 3 em `RelationshipGiftTest` (round-trip `CODEC`/NBT e `STREAM_CODEC` com `GIFTED`/`BIRTHDAY_GIFT` + leitura de save legado só com `met`/`talked`; `giveGiftOn` único/dia e `qualityPoints == 0` sem `GIFTED`; multiplicador `×10` 1×/estação, clamp em 0 para negativo e reset diário de `GIFTED` vs sazonal de `BIRTHDAY_GIFT`).
 - **Testes novos (Fatia 32):** 2 em `RelationshipGiftTest` (ordinais `0..4`, `CHRISTMAS_GIFT ×5` em `winter` 25 1×/estação, prioridade de `BIRTHDAY_GIFT ×10` sobre Natal, round-trip NBT/`STREAM_CODEC`, reset diário vs sazonal; notificação de aniversário com data ausente, ano 1 suprimido, ano `>= 2` ativo e chaves `en_us`/`pt_br`).
 - **Testes novos (Fatia 33):** 1 em `RelationshipGiftTest` (6 testes totais na classe): ordinal `MARRIED` (`5`), permanência em reset diário/sazonal, elegibilidade apenas com NPC casável e `>= 50_000` RP, recusa de segunda proposta mantendo cônjuge único, round-trip NBT e `STREAM_CODEC`.
+
+---
+
+## Tracking de itens obtidos e enviados — Fatia 37-A
+
+### Evidência consultada no original
+
+Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/`:
+- `player/tracking/Tracking.java`, `TrackingServer.java` e `TrackingClient.java`: mantêm `obtained` (`Set<ItemStackHolder>`), `shipped` (`Set<StackSold>`), `recipes`, `notes`, `unread` e `mineFloorReached`; `addAsObtained` registra o item e sincroniza ao titular (`PacketSyncObtained` / `PacketSyncObtainedSet`).
+- `player/tracking/TrackingServer.newDay`: ao liquidar `toBeShipped`, soma em `shipped` e marca o item em `obtained` (no original filtrado por `CollectionHelper.isInShippingCollection`).
+- `tools/ToolEvents.java`: `ItemPickupEvent` chama `addAsObtained` para ferramentas; demais chamadas em `cooking/`, `fishing/`, `mining/`, `quests/` e `shops/` cobrem obtenção por culinária, pesca, mineração, missões e lojas.
+
+### Formato persistido, eventos e API
+
+- `TrackingData` (`harvestfestival.player`): record imutável `(Set<Identifier> obtained, Map<Identifier, Long> shipped)` com `EMPTY`, normalização no construtor (ignora entradas `null` e quantidades `<= 0L`), `MAP_CODEC`/`CODEC` (`obtained` opcional ordenado lexicograficamente e `shipped` opcional via `Codec.unboundedMap(Identifier.CODEC, Codec.LONG)`) e `STREAM_CODEC` (`ByteBufCodecs.collection` + `ByteBufCodecs.map` com `ByteBufCodecs.VAR_LONG`).
+- Métodos puros de consulta e mutação em `TrackingData` preparados para consumo pelo `GuiStats` (Fatia 39): `hasObtained(Identifier)`, `shippedCount(Identifier)`, `obtainedCount()`, `totalShippedCount()` (soma saturada em `Long.MAX_VALUE`), `markObtained(Identifier)`, `recordShipped(Identifier, long)` e `recordShippedBatch(Map<Identifier, Long>)` (ambos somam em `shipped` e marcam em `obtained`).
+- Attachment `harvestfestival:tracking` em `PlayerTracking`: `AttachmentType.builder(() -> TrackingData.EMPTY).serialize(TrackingData.MAP_CODEC).copyOnDeath().sync(new OwnerAttachmentSync<>(TrackingData.STREAM_CODEC))`, registrado também em `OwnerAttachmentSync.registerForRefresh(TRACKING)` para reenvio ao titular em login, respawn e troca dimensional.
+- API pública em `PlayerTracking`: leitura no servidor e espelho cliente do titular via `get(Player)`, `hasObtained(Player, Identifier|Item|ItemStack)` e `getShippedCount(Player, Identifier|Item)`; escrita restrita a `ServerPlayer` via `markObtained(ServerPlayer, Identifier|ItemStack)` e `recordShipped(ServerPlayer, Identifier, long)`.
+- Eventos de aquisição no servidor (`PlayerTracking.registerEvents`, filtrados por `instanceof ServerPlayer`): `ItemEntityPickupEvent.Post` (quando `!original.isEmpty() && current.getCount() < original.getCount()`), `PlayerEvent.ItemCraftedEvent` (`event.getCrafting()`) e `PlayerEvent.ItemSmeltedEvent` (`event.getSmelting()`).
+- **Divergências intencionais registradas:**
+  - Identificação por `Identifier` de item (`BuiltInRegistries.ITEM.getKey`) e contagem `long` em vez de `ItemStackHolder`/metadado numérico `1.12.2` (`StackSold`).
+  - Marcação em `obtained` para qualquer item coletado do chão, fabricado, fundido ou enviado via remessa (sem exigir `CollectionHelper.isInShippingCollection`, mantendo o escopo simplificado para `GuiStats` após descarte de culinária/pesca do núcleo).
+  - `recipes`, `notes`, `unread` e `mineFloorReached` permanecem fora desta fatia (conquistas legadas, culinária, pesca e dimensão de mineração adiadas/descartadas).
+
+### APIs conferidas e validação
+
+- Conferidas nos fontes locais `minecraft-patched-26.2.0.93-sources.jar` e `neoforge-26.2.0.93-sources.jar` (e compiladas no build): `ByteBufCodecs.VAR_LONG`, `ItemEntity.playerTouch` (`EventHooks.fireItemPickupPost`), `ResultSlot.checkTakeAchievements` (`EventHooks.firePlayerCraftingEvent`), `FurnaceResultSlot.checkTakeAchievements` (`EventHooks.firePlayerSmeltedEvent`).
+- **Testes novos (Fatia 37-A):** 4 em `PlayerTrackingTest` (padrão vazio/normalização/saturação/lote, round-trip `MAP_CODEC`/NBT comprimido/`STREAM_CODEC`, isolamento/ignorar vazio+ar/`copyOnDeath` via `AttachmentInternals`, e integração `PlayerShipping.depositInto`/`pay` somando `shipped` e marcando `obtained` sem dupla contagem) e 1 em `OwnerAttachmentSyncTest` (`trackingNeverEntersUnfilteredInitialPacketButUpdatesRemainComplete`). Limite: testes não simulam `ServerPlayer` real disparando eventos de coleta/craft/fornalha nem execução em `runClient`/multiplayer.

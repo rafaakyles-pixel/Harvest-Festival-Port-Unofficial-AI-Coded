@@ -5,6 +5,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.level.Level;
 
 public final class WorldCalendar {
     private WorldCalendar() {}
@@ -17,6 +18,11 @@ public final class WorldCalendar {
         return server.clockManager().getTotalTicks(clock(server));
     }
 
+    /** Returns the synchronized Overworld clock ticks from either server or client level. */
+    public static long ticks(Level level) {
+        return level.getOverworldClockTime();
+    }
+
     /** Returns the Harvest Festival time of day (0..23999), where 0 = 00:00 and 6000 = 06:00. */
     public static long timeOfDay(long worldTicks) {
         return Math.floorMod(worldTicks + 6000L, CalendarDate.TICKS_PER_DAY);
@@ -26,8 +32,16 @@ public final class WorldCalendar {
         return timeOfDay(ticks(server));
     }
 
+    public static long timeOfDay(Level level) {
+        return timeOfDay(ticks(level));
+    }
+
     public static CalendarDate get(MinecraftServer server) {
         return CalendarDate.fromTicks(ticks(server));
+    }
+
+    public static CalendarDate get(Level level) {
+        return CalendarDate.fromTicks(ticks(level));
     }
 
     public static void set(MinecraftServer server, CalendarDate date) {
@@ -55,10 +69,23 @@ public final class WorldCalendar {
     }
 
     public static String formatTimeOfDay(long hfTimeOfDay) {
+        return formatTimeOfDay(hfTimeOfDay, true);
+    }
+
+    /** Formats a Harvest Festival time of day (0..23999) in 24h (HH:MM) or 12h (HH:MMAM/PM) notation. */
+    public static String formatTimeOfDay(long hfTimeOfDay, boolean clock24h) {
         long normalized = Math.floorMod(hfTimeOfDay, CalendarDate.TICKS_PER_DAY);
-        int hours = (int) (normalized / 1000L);
-        int minutes = (int) ((normalized % 1000L) * 60L / 1000L);
-        return String.format(Locale.ROOT, "%02d:%02d", hours, minutes);
+        int hour = (int) (normalized / 1000L);
+        int minute = (int) ((normalized % 1000L) * 60L / 1000L);
+        if (clock24h) {
+            return String.format(Locale.ROOT, "%02d:%02d", hour, minute);
+        }
+        boolean pm = hour >= 12;
+        int displayHour = hour % 12;
+        if (displayHour == 0) {
+            displayHour = 12;
+        }
+        return String.format(Locale.ROOT, "%02d:%02d%s", displayHour, minute, pm ? "PM" : "AM");
     }
 
     public static void prepareNextDay(MinecraftServer server) {

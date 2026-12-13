@@ -180,7 +180,7 @@ class NpcBehaviorTest {
         assertFalse(NpcTownRespawn.isDuplicateInhabitant(goddessId, otherCandidateUuid, town, id -> true));
 
         List<Identifier> toRespawn = NpcTownRespawn.selectInhabitantsToRespawn(town, yulifUuid::equals);
-        assertEquals(List.of(jadeId, brandonId), toRespawn);
+        assertEquals(List.of(brandonId, jadeId), toRespawn);
         assertFalse(toRespawn.contains(goddessId));
 
         Map<Identifier, NpcDefinition> loaded = NpcRegistry.read(

@@ -1,6 +1,7 @@
 package harvestfestival.player;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
+import harvestfestival.core.OwnerAttachmentSync;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.NewDayEvent;
 import java.util.Optional;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 /** Persistent per-player attachment storing NPC relationship points and daily/permanent statuses. */
 public final class PlayerRelationships {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HarvestFestival.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HfCore.MOD_ID);
     public static final Supplier<AttachmentType<RelationshipData>> RELATIONSHIPS = ATTACHMENTS.register(
             "relationships",
             () -> AttachmentType.builder(() -> RelationshipData.EMPTY)
@@ -31,6 +32,7 @@ public final class PlayerRelationships {
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        OwnerAttachmentSync.registerForRefresh(RELATIONSHIPS);
     }
 
     /** On the client, reads the owner's server-synchronized relationship data. */

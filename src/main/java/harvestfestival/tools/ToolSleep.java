@@ -1,6 +1,7 @@
 package harvestfestival.tools;
 
 import harvestfestival.calendar.Season;
+import harvestfestival.calendar.SeasonService;
 import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.tools.mixin.PlayerSleepAccessor;
 import java.util.Set;
@@ -39,7 +40,7 @@ public final class ToolSleep {
     }
     private static boolean restricted(ServerPlayer player, ToolEffortSettings.Rule rule) {
         var server = player.level().getServer();
-        return rule.sleepOnlyAtNight() && restrictedTime(WorldCalendar.ticks(server), WorldCalendar.get(server).season());
+        return rule.sleepOnlyAtNight() && restrictedTime(WorldCalendar.ticks(server), SeasonService.get().getSeason(server));
     }
     static Player.BedSleepingProblem problem(ServerPlayer player, BlockPos pos) {
         if (player.isSleeping() || !player.isAlive()) return Player.BedSleepingProblem.OTHER_PROBLEM;

@@ -1,7 +1,8 @@
 package harvestfestival.crops;
 
 import com.mojang.serialization.MapCodec;
-import harvestfestival.calendar.WorldCalendar;
+import harvestfestival.calendar.SeasonService;
+import harvestfestival.core.HfTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -49,7 +50,7 @@ public final class TreeBlock extends BaseEntityBlock implements BonemealableBloc
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shape(state.getValue(APPEARANCE), false); }
     @Override protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         if (state.getValue(APPEARANCE) == 3) return player.getDestroySpeed(state, pos) / 2F / 30F;
-        return CropBlock.destroyProgress(player.getDestroySpeed(state, pos), false, player.getMainHandItem().is(harvestfestival.tools.SickleItem.SICKLES));
+        return CropBlock.destroyProgress(player.getDestroySpeed(state, pos), false, player.getMainHandItem().is(HfTags.SICKLES));
     }
     public static boolean supports(BlockState plant, LevelReader level, BlockPos pos) {
         var soil = level.getBlockState(pos.below());
@@ -84,12 +85,12 @@ public final class TreeBlock extends BaseEntityBlock implements BonemealableBloc
     static TreeBlockEntity entity(LevelReader level, BlockPos pos) { return level.getBlockEntity(pos) instanceof TreeBlockEntity tree ? tree : null; }
     static void advance(ServerLevel level, BlockPos pos) {
         var tree = entity(level, pos);
-        if (tree != null) TreeGrowth.grow(level, tree, CropDailyUpdates.seasonForDimension(level.dimension(), WorldCalendar.get(level.getServer()).season()));
+        if (tree != null) TreeGrowth.grow(level, tree, CropDailyUpdates.seasonForDimension(level.dimension(), SeasonService.get().getSeason(level.getServer())));
         else {
             var data = TreeProducers.get(level);
             var producer = data.at(pos.above());
             if (producer != null && producer.origin.equals(pos)) data.grow(level, producer,
-                    CropDailyUpdates.seasonForDimension(level.dimension(), WorldCalendar.get(level.getServer()).season()));
+                    CropDailyUpdates.seasonForDimension(level.dimension(), SeasonService.get().getSeason(level.getServer())));
         }
     }
     @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {

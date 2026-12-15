@@ -1,7 +1,16 @@
 license="${mod_license}"
 
 [[mixins]]
-config="harvestfestival.mixins.json"
+config="harvestfestival.calendar.mixins.json"
+
+[[mixins]]
+config="harvestfestival.crops.mixins.json"
+
+[[mixins]]
+config="harvestfestival.tools.mixins.json"
+
+[[mixins]]
+config="harvestfestival.player.mixins.json"
 
 [[mods]]
 modId="${mod_id}"

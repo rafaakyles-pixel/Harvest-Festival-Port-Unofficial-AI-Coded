@@ -215,7 +215,7 @@ public final class CropTestSupport implements AutoCloseable {
         for (var item : List.of(CropContent.ONION.get(), CropContent.ONION_SEEDS.get(), CropContent.SPINACH.get(), CropContent.SPINACH_SEEDS.get(), CropContent.TURNIP.get(), CropContent.TURNIP_SEEDS.get(),
                 CropContent.CUCUMBER.get(), CropContent.CUCUMBER_SEEDS.get(),
                 CropContent.WHEAT_SEEDS.get(), net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.WHEAT_SEEDS,
-                harvestfestival.ShippingContent.SHIPPING_BOX.get().asItem(),
+                harvestfestival.shipping.ShippingContent.SHIPPING_BOX.get().asItem(),
                 harvestfestival.knowledge.KnowledgeContent.CALENDAR_ITEM.get(),
                 harvestfestival.tools.ToolContent.WATERING_CAN.get(), harvestfestival.tools.ToolContent.HOE.get())) {
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());

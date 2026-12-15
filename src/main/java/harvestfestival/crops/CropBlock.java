@@ -1,7 +1,8 @@
 package harvestfestival.crops;
 
 import com.mojang.serialization.MapCodec;
-import harvestfestival.tools.SickleItem;
+import harvestfestival.core.HfTags;
+import harvestfestival.core.SickleContract;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -70,7 +71,7 @@ public final class CropBlock extends BaseEntityBlock {
     }
     @Override protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return destroyProgress(player.getDestroySpeed(state, pos), state.getValue(APPEARANCE) == 3 || state.getValue(WITHERED),
-                player.getMainHandItem().is(SickleItem.SICKLES));
+                player.getMainHandItem().is(HfTags.SICKLES));
     }
     public static float destroyProgress(float speed, boolean dead, boolean sickle) {
         return speed / (dead ? 0.5F : 0.1F) / (sickle ? 10F : 100F);
@@ -135,7 +136,7 @@ public final class CropBlock extends BaseEntityBlock {
     @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
             ItemStack tool, boolean willHarvest, FluidState fluid) {
         if (level instanceof ServerLevel server)
-            return harvestfestival.tools.SickleArea.creativeBreak(server, pos, player, tool,
+            return SickleContract.creativeBreak(server, pos, player, tool,
                     () -> removeByPlayer(state, level, pos, player, tool, willHarvest, fluid));
         return removeByPlayer(state, level, pos, player, tool, willHarvest, fluid);
     }
@@ -167,7 +168,7 @@ public final class CropBlock extends BaseEntityBlock {
     }
     @Override public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, BlockEntity entity, ItemStack tool) {
         // Original mature grass harvest returns false after its own removal: no vanilla exhaustion pass.
-        if (state.getValue(APPEARANCE) >= 101 && !state.getValue(WITHERED) && tool.is(SickleItem.SICKLES)) return;
+        if (state.getValue(APPEARANCE) >= 101 && !state.getValue(WITHERED) && tool.is(HfTags.SICKLES)) return;
         super.playerDestroy(level, player, pos, state, entity, tool);
     }
     @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {

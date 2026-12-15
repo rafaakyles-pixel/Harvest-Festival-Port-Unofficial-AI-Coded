@@ -1,6 +1,7 @@
 package harvestfestival.player;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
+import harvestfestival.core.OwnerAttachmentSync;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -26,7 +27,7 @@ public final class PlayerTracking {
     private static final Identifier AIR_ID = Identifier.withDefaultNamespace("air");
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HarvestFestival.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HfCore.MOD_ID);
 
     public static final Supplier<AttachmentType<TrackingData>> TRACKING = ATTACHMENTS.register(
             "tracking",
@@ -143,7 +144,7 @@ public final class PlayerTracking {
         return false;
     }
 
-    static boolean recordShippedBatchOn(IAttachmentHolder holder, Map<Identifier, Long> shippedCounts) {
+    public static boolean recordShippedBatchOn(IAttachmentHolder holder, Map<Identifier, Long> shippedCounts) {
         Objects.requireNonNull(shippedCounts, "shippedCounts");
         TrackingData current = holder.getData(TRACKING);
         TrackingData updated = current.recordShippedBatch(shippedCounts);

@@ -1,5 +1,7 @@
 package harvestfestival.crops;
 
+import harvestfestival.core.HfTags;
+import harvestfestival.core.SickleContract;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +21,6 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import harvestfestival.tools.SickleItem;
 
 /** Visual upper half only. All crop counters and loot belong to the base. */
 public final class CropTopBlock extends Block {
@@ -39,7 +40,7 @@ public final class CropTopBlock extends Block {
     }
     @Override protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return CropBlock.destroyProgress(player.getDestroySpeed(state, pos), state.getValue(CropBlock.WITHERED),
-                player.getMainHandItem().is(SickleItem.SICKLES));
+                player.getMainHandItem().is(HfTags.SICKLES));
     }
     @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
             BlockPos pos, Direction direction, BlockPos neighbor, BlockState neighborState, RandomSource random) {
@@ -52,7 +53,7 @@ public final class CropTopBlock extends Block {
     @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
             ItemStack tool, boolean willHarvest, FluidState fluid) {
         if (level instanceof ServerLevel server)
-            return harvestfestival.tools.SickleArea.creativeBreak(server, pos, player, tool,
+            return SickleContract.creativeBreak(server, pos, player, tool,
                     () -> removeByPlayer(state, level, pos, player, tool, willHarvest, fluid));
         return removeByPlayer(state, level, pos, player, tool, willHarvest, fluid);
     }
@@ -68,7 +69,7 @@ public final class CropTopBlock extends Block {
         return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
     }
     @Override public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, BlockEntity entity, ItemStack tool) {
-        if (!state.getValue(CropBlock.WITHERED) && tool.is(SickleItem.SICKLES)) return;
+        if (!state.getValue(CropBlock.WITHERED) && tool.is(HfTags.SICKLES)) return;
         super.playerDestroy(level, player, pos, state, entity, tool);
     }
 }

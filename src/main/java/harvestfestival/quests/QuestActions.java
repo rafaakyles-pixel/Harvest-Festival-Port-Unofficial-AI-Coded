@@ -1,10 +1,10 @@
 package harvestfestival.quests;
 
 import com.mojang.logging.LogUtils;
+import harvestfestival.economy.EconomyService;
 import harvestfestival.npcs.HfNpcEntity;
 import harvestfestival.npcs.NpcDefinition;
 import harvestfestival.npcs.NpcRegistry;
-import harvestfestival.player.PlayerGold;
 import harvestfestival.player.PlayerRelationships;
 import java.util.ArrayList;
 import java.util.List;
@@ -149,7 +149,7 @@ public final class QuestActions {
     private static void grantRewards(ServerPlayer player, QuestDefinition quest) {
         QuestDefinition.Reward reward = quest.reward();
         if (reward.gold() > 0L) {
-            PlayerGold.add(player, reward.gold());
+            EconomyService.get().addGold(player, reward.gold());
         }
         if (reward.relationship() > 0) {
             PlayerRelationships.addPoints(player, quest.npcId(), reward.relationship());

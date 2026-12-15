@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "harvestfestival.crops.mixin",
+  "mixins": [
+    "FruitSupportMixin",
+    "TreeRandomTickMixin",
+    "TreeTrunkMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

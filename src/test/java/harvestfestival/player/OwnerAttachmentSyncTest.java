@@ -2,6 +2,8 @@ package harvestfestival.player;
 
 import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.Season;
+import harvestfestival.core.OwnerAttachmentSync;
+import harvestfestival.economy.PlayerGold;
 import harvestfestival.quests.PlayerQuests;
 import harvestfestival.quests.QuestProgressData;
 import io.netty.buffer.Unpooled;
@@ -55,6 +57,14 @@ class OwnerAttachmentSyncTest {
                 TrackingData.EMPTY,
                 new TrackingData(Set.of(turnip, apple), Map.of(turnip, 12L))
         ));
+    }
+
+    @Test void allFiveOwnerSyncedAttachmentsAreRegisteredForLifecycleRefresh() {
+        assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerGold.GOLD));
+        assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerBirthday.BIRTHDAY));
+        assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerRelationships.RELATIONSHIPS));
+        assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerQuests.QUESTS));
+        assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerTracking.TRACKING));
     }
 
     private static <T> void verify(AttachmentType<T> type, List<T> values) throws Exception {

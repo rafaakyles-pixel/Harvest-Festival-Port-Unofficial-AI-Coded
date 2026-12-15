@@ -1,6 +1,6 @@
 package harvestfestival.knowledge;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import io.netty.buffer.ByteBuf;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier;
 /** Server-to-client payload carrying the current calendar snapshot to open or refresh CalendarScreen. */
 public record OpenCalendarPayload(CalendarSnapshot snapshot) implements CustomPacketPayload {
     public static final Type<OpenCalendarPayload> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "open_calendar"));
+            new Type<>(Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "open_calendar"));
 
     public static final StreamCodec<ByteBuf, OpenCalendarPayload> STREAM_CODEC =
             CalendarSnapshot.STREAM_CODEC.map(OpenCalendarPayload::new, OpenCalendarPayload::snapshot);

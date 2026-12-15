@@ -2,7 +2,7 @@ package harvestfestival.crops;
 
 import harvestfestival.calendar.DailyWeather;
 import harvestfestival.calendar.Weather;
-import harvestfestival.tools.FarmlandSoil;
+import harvestfestival.core.SoilContract;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -61,11 +61,11 @@ public final class AgriculturalRain {
     }
 
     public static BlockState hydrate(BlockState state) {
-        return FarmlandSoil.managed(state) ? state.setValue(FarmlandBlock.MOISTURE, 7) : state;
+        return SoilContract.managed(state) ? state.setValue(FarmlandBlock.MOISTURE, 7) : state;
     }
 
     public static BlockState soilDay(BlockState state, BlockState above, boolean rain) {
-        return rain ? hydrate(state) : FarmlandSoil.dry(state, above);
+        return rain ? hydrate(state) : SoilContract.dry(state, above);
     }
 
     private static void tilled(BlockEvent.BlockToolModificationEvent event) {

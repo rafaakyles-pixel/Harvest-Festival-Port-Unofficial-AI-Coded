@@ -1,6 +1,6 @@
 package harvestfestival.calendar;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.function.Supplier;
@@ -31,7 +31,7 @@ public record WeatherSnapshot(String dimension, List<Weather> forecast, Weather 
             ByteBufCodecs.FLOAT, WeatherSnapshot::storm,
             ByteBufCodecs.BOOL, WeatherSnapshot::snowFog, WeatherSnapshot::new);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HarvestFestival.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HfCore.MOD_ID);
     public static final Supplier<AttachmentType<WeatherSnapshot>> VIEW = ATTACHMENTS.register("weather_view",
             () -> AttachmentType.builder(() -> EMPTY).build());
     @Override public Type<WeatherSnapshot> type() { return TYPE; }

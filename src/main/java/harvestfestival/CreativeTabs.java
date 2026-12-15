@@ -1,6 +1,8 @@
 package harvestfestival;
 
+import harvestfestival.core.HfCore;
 import harvestfestival.crops.CropContent;
+import harvestfestival.shipping.ShippingContent;
 import harvestfestival.tools.ToolContent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -13,7 +15,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /** Explicit order and ordinary stacks; new content must choose its creative destination here. */
 public final class CreativeTabs {
     private static final DeferredRegister<CreativeModeTab> TABS =
-            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, HarvestFestival.MOD_ID);
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, HfCore.MOD_ID);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SEEDS = TABS.register("seeds",
             () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.harvestfestival.seeds"))
                     .icon(() -> new ItemStack(CropContent.TURNIP_SEEDS.get()))

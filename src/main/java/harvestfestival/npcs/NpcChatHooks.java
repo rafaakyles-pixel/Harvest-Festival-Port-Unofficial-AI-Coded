@@ -1,0 +1,146 @@
+package harvestfestival.npcs;
+
+import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.FestivalDefinition;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
+import java.util.function.IntFunction;
+import java.util.function.Predicate;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Extension hooks allowing quests and shops to attach to NPC chat without cyclic imports. */
+public final class NpcChatHooks {
+    public record QuestPrompt(
+            String questId,
+            String buttonLabelKey,
+            String titleKey,
+            String previewDialogueKey) {
+        public static final QuestPrompt EMPTY = new QuestPrompt("", "", "", "");
+
+        public QuestPrompt {
+            questId = questId == null ? "" : questId;
+            buttonLabelKey = buttonLabelKey == null ? "" : buttonLabelKey;
+            titleKey = titleKey == null ? "" : titleKey;
+            previewDialogueKey = previewDialogueKey == null ? "" : previewDialogueKey;
+        }
+    }
+
+    public interface QuestHook {
+        boolean isCompleted(ServerPlayer player, Identifier questId);
+
+        Optional<QuestPrompt> selectOffer(ServerPlayer player, Identifier npcId);
+    }
+
+    public interface ShopHook {
+        boolean hasShop(Identifier npcId);
+
+        boolean isOpen(
+                Identifier npcId,
+                CalendarDate date,
+                long timeOfDay,
+                Predicate<Identifier> completedQuests,
+                Optional<FestivalDefinition> activeFestival);
+    }
+
+    private static final QuestHook DEFAULT_QUEST_HOOK = new QuestHook() {
+        @Override
+        public boolean isCompleted(ServerPlayer player, Identifier questId) {
+            return false;
+        }
+
+        @Override
+        public Optional<QuestPrompt> selectOffer(ServerPlayer player, Identifier npcId) {
+            return Optional.empty();
+        }
+    };
+
+    private static final ShopHook DEFAULT_SHOP_HOOK = new ShopHook() {
+        @Override
+        public boolean hasShop(Identifier npcId) {
+            return false;
+        }
+
+        @Override
+        public boolean isOpen(
+                Identifier npcId,
+                CalendarDate date,
+                long timeOfDay,
+                Predicate<Identifier> completedQuests,
+                Optional<FestivalDefinition> activeFestival) {
+            return false;
+        }
+    };
+
+    private static final BiFunction<Integer, Identifier, CustomPacketPayload> DEFAULT_QUEST_PAYLOAD_FACTORY =
+            (entityId, questId) -> null;
+    private static final IntFunction<CustomPacketPayload> DEFAULT_SHOP_PAYLOAD_FACTORY =
+            entityId -> null;
+
+    private static final AtomicReference<QuestHook> QUEST_HOOK =
+            new AtomicReference<>(DEFAULT_QUEST_HOOK);
+    private static final AtomicReference<ShopHook> SHOP_HOOK =
+            new AtomicReference<>(DEFAULT_SHOP_HOOK);
+    private static final AtomicReference<BiFunction<Integer, Identifier, CustomPacketPayload>> QUEST_PAYLOAD_FACTORY =
+            new AtomicReference<>(DEFAULT_QUEST_PAYLOAD_FACTORY);
+    private static final AtomicReference<IntFunction<CustomPacketPayload>> SHOP_PAYLOAD_FACTORY =
+            new AtomicReference<>(DEFAULT_SHOP_PAYLOAD_FACTORY);
+
+    private NpcChatHooks() {}
+
+    public static void registerQuestHook(QuestHook hook) {
+        QUEST_HOOK.set(Objects.requireNonNull(hook, "hook"));
+    }
+
+    public static boolean isQuestCompleted(ServerPlayer player, Identifier questId) {
+        return QUEST_HOOK.get().isCompleted(player, questId);
+    }
+
+    public static Optional<QuestPrompt> selectQuestOffer(ServerPlayer player, Identifier npcId) {
+        return QUEST_HOOK.get().selectOffer(player, npcId);
+    }
+
+    public static void registerShopHook(ShopHook hook) {
+        SHOP_HOOK.set(Objects.requireNonNull(hook, "hook"));
+    }
+
+    public static boolean hasShop(Identifier npcId) {
+        return SHOP_HOOK.get().hasShop(npcId);
+    }
+
+    public static boolean isShopOpen(
+            Identifier npcId,
+            CalendarDate date,
+            long timeOfDay,
+            Predicate<Identifier> completedQuests,
+            Optional<FestivalDefinition> activeFestival) {
+        return SHOP_HOOK.get().isOpen(npcId, date, timeOfDay, completedQuests, activeFestival);
+    }
+
+    public static void setQuestActionPayloadFactory(
+            BiFunction<Integer, Identifier, CustomPacketPayload> factory) {
+        QUEST_PAYLOAD_FACTORY.set(Objects.requireNonNull(factory, "factory"));
+    }
+
+    public static Optional<CustomPacketPayload> createQuestActionPayload(int entityId, Identifier questId) {
+        return Optional.ofNullable(QUEST_PAYLOAD_FACTORY.get().apply(entityId, questId));
+    }
+
+    public static void setOpenShopPayloadFactory(IntFunction<CustomPacketPayload> factory) {
+        SHOP_PAYLOAD_FACTORY.set(Objects.requireNonNull(factory, "factory"));
+    }
+
+    public static Optional<CustomPacketPayload> createOpenShopPayload(int entityId) {
+        return Optional.ofNullable(SHOP_PAYLOAD_FACTORY.get().apply(entityId));
+    }
+
+    public static void reset() {
+        QUEST_HOOK.set(DEFAULT_QUEST_HOOK);
+        SHOP_HOOK.set(DEFAULT_SHOP_HOOK);
+        QUEST_PAYLOAD_FACTORY.set(DEFAULT_QUEST_PAYLOAD_FACTORY);
+        SHOP_PAYLOAD_FACTORY.set(DEFAULT_SHOP_PAYLOAD_FACTORY);
+    }
+}

@@ -3,7 +3,7 @@ package harvestfestival.crops;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntUnaryOperator;
@@ -28,7 +28,7 @@ public final class PotatoHarvestLoot extends LootPoolSingletonContainer {
             Codec.intRange(1, Integer.MAX_VALUE).fieldOf("poison_divisor").forGetter(e -> e.poisonDivisor)
     ).and(singletonFields(i)).apply(i, PotatoHarvestLoot::new));
     private static final DeferredRegister<MapCodec<? extends LootPoolEntryContainer>> TYPES =
-            DeferredRegister.create(Registries.LOOT_POOL_ENTRY_TYPE, HarvestFestival.MOD_ID);
+            DeferredRegister.create(Registries.LOOT_POOL_ENTRY_TYPE, HfCore.MOD_ID);
     static { TYPES.register("potato_harvest", () -> MAP_CODEC); }
 
     private final Holder<Item> normal;

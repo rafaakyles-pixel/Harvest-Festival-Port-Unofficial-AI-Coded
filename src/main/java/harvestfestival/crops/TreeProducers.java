@@ -320,13 +320,13 @@ public final class TreeProducers extends SavedData {
         var p = data.bonemealTarget(event.getPos());
         if (p == null) return;
         data.grow(level, p, CropDailyUpdates.seasonForDimension(level.dimension(),
-                harvestfestival.calendar.WorldCalendar.get(level.getServer()).season()));
+                harvestfestival.calendar.SeasonService.get().getSeason(level.getServer())));
         event.getStack().shrink(1);
         event.setSuccessful(true);
     }
     void random(ServerLevel level, Producer p, BlockPos physical) {
         if (level.getMaxLocalRawBrightness(physical.above()) >= 9 && level.getRandom().nextInt(20) == 0)
-            grow(level, p, CropDailyUpdates.seasonForDimension(level.dimension(), harvestfestival.calendar.WorldCalendar.get(level.getServer()).season()));
+            grow(level, p, CropDailyUpdates.seasonForDimension(level.dimension(), harvestfestival.calendar.SeasonService.get().getSeason(level.getServer())));
     }
     Producer at(BlockPos pos) { return trees.get(owners.get(pos)); }
 }

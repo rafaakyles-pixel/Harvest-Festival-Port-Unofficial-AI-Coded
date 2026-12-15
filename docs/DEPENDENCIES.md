@@ -6,6 +6,40 @@ Fatia 20: cinco árvores e dois aspersores implementados em harvestfestival.crop
 
 ## Leitura do grafo
 
+### Arquitetura de fronteiras e sequência de modularização (13/12/2026)
+
+Por decisão explícita do responsável em 13/12/2026, o port adota arquitetura orientada a fronteiras para viabilizar futuro desmembramento em módulos ou mods separados após a conclusão do port, bem como pontes opcionais para mods externos, **sem alterar o gameplay percebido** nem quebrar saves existentes:
+
+- **Níveis de ambição e invariantes:**
+  - **Nível 1 (obrigatório):** cada sistema tem pacote próprio com API pública mínima e classes internas `package-private` (ou em subpacote interno); nenhum sistema acessa classes internas de outro nem forma ciclos no DAG. Validado automaticamente em `gradlew test` via `ArchitectureBoundaryTest` a partir da Fatia B1.
+  - **Nível 2 (pontes sem especulação):** interfaces de serviço apenas onde houver substituto externo real plausível e baixo custo: `SeasonService` (`calendar` → Serene Seasons), `EconomyService` (`economy` → mods de moeda/economia), `ShippingValueService`/`ShippingService` (`shipping`, **mantido separado de `economy`** para integração com mod focado em shipping e precificação de Farmer's Delight/Starcatcher) e futuro `TownBuildingService` (`buildings` na Fatia 41). Não criar interfaces Java especulativas onde tags JSON/datapacks já bastam (`gifts`, `crops`, `minerals`, `cooking`/`fishing` externos, `knowledge`).
+  - **Nível 3 (pós-port):** desmembramento físico em subprojetos Gradle ou mods separados (`hf-core`, `hf-calendar`, `hf-economy`, `hf-shipping`, `hf-farming`, `hf-village`, `hf-animals`, `hf-minerals`, `hf-knowledge`) avaliado e executado somente após concluir o port.
+  - **Invariante de persistência:** todos os IDs de registro, attachments e schemas NBT (`harvestfestival:*`) permanecem idênticos.
+
+- **Mapa de fronteiras (DAG alvo):**
+
+| Pacote / Sistema | Subpacotes aprovados | Dependências permitidas |
+| --- | --- | --- |
+| `harvestfestival.core` | — | Apenas Minecraft / NeoForge (sem dependência de gameplay; hospeda `MOD_ID`, `OwnerAttachmentSync` e contratos mínimos) |
+| `harvestfestival.calendar` | `.client`, `.command`, `.mixin` | `core` (+ `economy` apenas em `calendar.client` para leitura do saldo no HUD) |
+| `harvestfestival.economy` | `.command` | `core` |
+| `harvestfestival.shipping` | `.client` | `core`, `calendar`, `economy` (separado de `economy` por decisão de 13/12/2026) |
+| `harvestfestival.player` | `.command`, `.mixin` | `core`, `calendar` (hospeda aniversário/tracking/memória de camas) |
+| `harvestfestival.tools` | `.mixin` | `core`, `calendar`, `player` (sem dependência direta de `crops`) |
+| `harvestfestival.crops` | `.mixin` | `core`, `calendar` (integra solo/ferramentas via tags e contrato mínimo) |
+| `harvestfestival.town` | — | `core` |
+| `harvestfestival.npcs` | `.client` | `core`, `calendar`, `economy`, `player`, `town` (sem depender de `shops` ou `quests`) |
+| `harvestfestival.quests` | — | `core`, `calendar`, `economy`, `player`, `npcs` |
+| `harvestfestival.shops` | `.client` | `core`, `calendar`, `economy`, `player`, `npcs`, `quests` |
+| `harvestfestival.knowledge` | `.client` | Consumidor de topo (`core`, `calendar`, `economy`, `shipping`, `player`, `npcs`, etc.); nenhum sistema de gameplay depende de `knowledge` |
+| Futuros (Marco 3–5) | `buildings` (+ `.client`), `gathering`, `animals` (+ `.client`), `minerals` | Respeitam o mesmo DAG sem ciclos ao serem criados |
+| `harvestfestival` (raiz) | — | Apenas composição/bootstrap (`HarvestFestival`, `CreativeTabs`); **nenhum** sistema importa a raiz |
+
+- **Sequência da Onda 1 (executada ANTES da Fatia 39):**
+  1. **Fatia B1 (`core` + `ArchitectureBoundaryTest`):** extrair `MOD_ID` e `OwnerAttachmentSync` para `harvestfestival.core`, eliminar a dependência reversa sobre `HarvestFestival` e ativar `ArchitectureBoundaryTest` com *allowlist* temporária dos 4 ciclos atuais (`crops ↔ tools`, `npcs ↔ quests`, `npcs ↔ shops`, `player.command → npcs`) e dos mixins ainda concentrados em `tools.mixin`.
+  2. **Fatia B2 (quebra dos 4 ciclos + serviços Nível 2):** eliminar os 4 ciclos por inversão mínima (tags/contratos de solo e corte; ponto de extensão de contexto/ações de chat no `npcs` para `shops` e `quests`; remoção do acoplamento `player.command → npcs`), introduzir `SeasonService` e `EconomyService` e zerar a *allowlist* de ciclos.
+  3. **Fatia B3 (separação `economy` vs `shipping` + mixins por sistema):** extrair `harvestfestival.economy` (`PlayerGold` + `EconomyService`) e `harvestfestival.shipping` (`ShippingBox*`, `ShippingContent`, `ShippingItemHandler`, `ShippingQueue`, `PlayerShipping`, `ShippingPrices`, `ShippingValueService`, `MorningShippingSummary*`), distribuir os 10 mixins de `tools.mixin` para `calendar.mixin`, `crops.mixin`, `tools.mixin` e `player.mixin`, preservando 100% dos IDs/saves e removendo toda *allowlist* do `ArchitectureBoundaryTest`.
+
 ### Decisão de escopo e novos pacotes aprovados (06/12/2026)
 
 Por decisão explícita do responsável em 06/12/2026, após a conclusão do plano de NPCs (Fatias 24–33):

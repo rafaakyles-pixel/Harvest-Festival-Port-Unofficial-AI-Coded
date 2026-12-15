@@ -1,5 +1,6 @@
 package harvestfestival.crops;
 
+import harvestfestival.core.HfTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -21,7 +22,7 @@ public final class TreeTopBlock extends Block implements BonemealableBlock {
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return TreeBlock.shape(state.getValue(TreeBlock.APPEARANCE), true); }
     @Override protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return state.getValue(TreeBlock.APPEARANCE) == 3 ? player.getDestroySpeed(state, pos) / 2F / 30F
-                : CropBlock.destroyProgress(player.getDestroySpeed(state, pos), false, player.getMainHandItem().is(harvestfestival.tools.SickleItem.SICKLES));
+                : CropBlock.destroyProgress(player.getDestroySpeed(state, pos), false, player.getMainHandItem().is(HfTags.SICKLES));
     }
     @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
             Direction direction, BlockPos neighbor, BlockState other, RandomSource random) {
@@ -59,7 +60,7 @@ public final class TreeTopBlock extends Block implements BonemealableBlock {
         var data = TreeProducers.get(level);
         var p = data.at(pos);
         if (p != null) data.grow(level, p, CropDailyUpdates.seasonForDimension(level.dimension(),
-                harvestfestival.calendar.WorldCalendar.get(level.getServer()).season()));
+                harvestfestival.calendar.SeasonService.get().getSeason(level.getServer())));
         else if (TreeBlock.juvenile(state)) TreeBlock.advance(level, pos.below());
     }
 }

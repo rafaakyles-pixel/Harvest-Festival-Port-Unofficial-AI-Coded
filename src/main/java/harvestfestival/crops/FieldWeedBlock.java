@@ -1,6 +1,7 @@
 package harvestfestival.crops;
 
 import com.mojang.serialization.MapCodec;
+import harvestfestival.core.SickleContract;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -27,7 +28,7 @@ public final class FieldWeedBlock extends VegetationBlock {
     @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
             ItemStack tool, boolean willHarvest, FluidState fluid) {
         if (level instanceof ServerLevel server)
-            return harvestfestival.tools.SickleArea.creativeBreak(server, pos, player, tool,
+            return SickleContract.creativeBreak(server, pos, player, tool,
                     () -> removeByPlayer(state, level, pos, player, tool, willHarvest, fluid));
         return removeByPlayer(state, level, pos, player, tool, willHarvest, fluid);
     }

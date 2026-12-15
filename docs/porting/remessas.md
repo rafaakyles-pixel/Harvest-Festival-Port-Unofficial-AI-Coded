@@ -91,15 +91,15 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/`:
 
 ### Contrato implementado e divergências
 
-- **Liquidação em `PlayerShipping` (`harvestfestival.player`):**
-  - `PlayerShipping.pay(IAttachmentHolder)` agora retorna `Optional<MorningShippingSummaryPayload>`: agrega a fila por `Identifier` do item em ordem de depósito (`count` somado e `gold` somado), limpa `QUEUE`, credita `totalGold` via `PlayerGold.addTo`, registra o lote em `PlayerTracking.recordShippedBatchOn` (somando `shipped` e marcando `obtained`) e retorna o resumo quando houver entradas válidas.
+- **Liquidação em `PlayerShipping` (`harvestfestival.shipping`, extraído de `player` na Fatia B3):**
+  - `PlayerShipping.pay(IAttachmentHolder)` retorna `Optional<MorningShippingSummaryPayload>`: agrega a fila por `Identifier` do item em ordem de depósito (`count` somado e `gold` somado), limpa `QUEUE`, credita `totalGold` via `EconomyService.get().addGold` (ou `PlayerGold.addTo` para holders de teste não-`ServerPlayer`), notifica os ouvintes registrados via `PlayerShipping.addShippedListener` (usado por `HarvestFestival` para atualizar `PlayerTracking.recordShippedBatchOn` sem dependência `shipping → player`) e retorna o resumo quando houver entradas válidas.
   - `PlayerShipping.newDay(NewDayEvent)` envia `MorningShippingSummaryPayload` via `PacketDistributor.sendToPlayer(player, summary)` apenas ao jogador titular conectado na virada do dia; jogadores offline mantêm o comportamento vigente (fila aguarda próxima virada com o jogador conectado).
-- **Payload e estado puro (`harvestfestival.player`):**
-  - `MorningShippingSummaryPayload(List<Entry> items, long totalGold)` com `Entry(Identifier itemId, int count, long gold)` (`count > 0`) registrado em `PlayerNetwork` (`RegisterPayloadHandlersEvent`, `playToClient` com `harvestfestival:morning_shipping_summary`).
+- **Ponte `ShippingValueService`, payload e estado puro (`harvestfestival.shipping`):**
+  - `ShippingValueService` (`@FunctionalInterface`, `getSellValue(ItemStack)`), `ShippingPrices` (implementa `ShippingValueService`), `ShippingQueue` e `MorningShippingSummaryPayload(List<Entry> items, long totalGold)` com `Entry(Identifier itemId, int count, long gold)` (`count > 0`) registrado em `ShippingNetwork` (`RegisterPayloadHandlersEvent`, `playToClient` com `harvestfestival:morning_shipping_summary`).
   - `MorningShippingSummaryState`: máquina de estados por ticks (`SLIDING_IN` → `HOLDING` → `SLIDING_OUT` → `FINISHED`) com `DEFAULT_HOLD_TICKS = 200` (10 s em 20 TPS), `SLIDE_IN_PX_PER_TICK = 2`, `SLIDE_OUT_PX_PER_TICK = 2`, `ROW_HEIGHT = 20`, `BOTTOM_MARGIN = 6` e teto `MAX_VISIBLE_ITEMS = 8` (com linha adicional `+N outros...` e linha `Total` quando há 2 ou mais tipos de itens distintos).
-- **HUD cliente (`harvestfestival.player.client`):**
-  - `MorningShippingSummaryOverlay` registrado em `PlayerClient` via `RegisterGuiLayersEvent` acima de `VanillaGuiLayers.HOTBAR` (`LAYER_ID = harvestfestival:morning_shipping_summary`). Oculta-se quando `mc.gui.hud.isHidden()`.
-  - `PlayerClient` avança a animação em `ClientTickEvent.Post` (pausando quando `mc.isPaused()` e limpando se sair do nível) e zera o estado transitório em `ClientPlayerNetworkEvent.LoggingOut`.
+- **HUD cliente (`harvestfestival.shipping.client`):**
+  - `MorningShippingSummaryOverlay` registrado em `ShippingClient` via `RegisterGuiLayersEvent` acima de `VanillaGuiLayers.HOTBAR` (`LAYER_ID = harvestfestival:morning_shipping_summary`). Oculta-se quando `mc.gui.hud.isHidden()`.
+  - `ShippingClient` avança a animação em `ClientTickEvent.Post` (pausando quando `mc.isPaused()` e limpando se sair do nível) e zera o estado transitório em `ClientPlayerNetworkEvent.LoggingOut`.
 - **Divergências intencionais registradas:**
   - Agrupamento por `Identifier` de item com contagem acumulada no ícone e linha adicional `Total` quando há múltiplos itens distintos (em vez de entradas `StackSold` separadas por metadado).
   - Temporização baseada em ticks do cliente (`ClientTickEvent.Post`, `200` ticks = 10 s) em vez de contagem de quadros em `RenderGameOverlayEvent.Pre` (`500` frames no original), garantindo duração independente de FPS.
@@ -123,17 +123,17 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/cor
 
 ### Contrato implementado e divergências
 
-- **Bloco, forma e `BlockEntity` (`harvestfestival`):**
+- **Bloco, forma e `BlockEntity` (`harvestfestival.shipping`):**
   - `ShippingBoxBlock` implementa `EntityBlock`, expõe `SHAPE = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.6, 1.0)` em `getShape` (com `.noOcclusion()` em `ShippingContent.SHIPPING_BOX`) para permitir entrada de `ItemEntity` no volume `entityInside`, mantém `useItemOn` manual (1 unidade para o jogador interagindo, agachar retorna `PASS`) e grava `shippingBox.setOwner(player.getUUID())` em `setPlacedBy` quando posicionado por `ServerPlayer`.
   - `ShippingBoxBlockEntity` (`ShippingContent.SHIPPING_BOX_ENTITY`) persiste `UUID owner` opcional sob a chave `"owner"` via `ValueOutput.storeNullable`/`ValueInput.read` com `UUIDUtil.CODEC`.
 - **Coleta por drop (`ShippingBoxBlock.entityInside`):**
   - No servidor (`ServerLevel`), ao colidir um `ItemEntity` vivo com stack não vazio, resolve o destinatário (`resolveDropRecipient`) priorizando `itemEntity.getOwner()` conectado (`ServerPlayer`) e recorrendo ao `owner` conectado da `ShippingBoxBlockEntity`.
-  - Se houver `ServerPlayer` conectado e `ShippingPrices.INSTANCE.price(stack) > 0`, deposita 1 unidade por vez via `PlayerShipping.depositInto`, atualiza o `ItemEntity` com `setItem(copy)` ou `setItem(ItemStack.EMPTY)` + `discard()` ao zerar; caso contrário (sem preço ou destinatário ausente/offline), recusa sem consumir o item.
+  - Se houver `ServerPlayer` conectado e `ShippingValueService.get().getSellValue(stack) > 0`, deposita 1 unidade por vez via `PlayerShipping.depositInto`, atualiza o `ItemEntity` com `setItem(copy)` ou `setItem(ItemStack.EMPTY)` + `discard()` ao zerar; caso contrário (sem preço ou destinatário ausente/offline), recusa sem consumir o item.
 - **Automação por funil (`ShippingItemHandler` e `RegisterCapabilitiesEvent`):**
   - `ShippingContent.registerCapabilities` registra `Capabilities.Item.BLOCK` para `SHIPPING_BOX_ENTITY` em todas as faces e `null`.
-  - `ShippingItemHandler` estende `SnapshotJournal<Integer>` e implementa `ResourceHandler<ItemResource>` somente-inserção (1 slot virtual sempre vazio/não extraível): exige dono conectado no servidor e `ShippingPrices.price > 0`; reporta capacidade `0` em `getCapacityAsLong(0, ItemResource.EMPTY)` quando o dono está ausente/offline para que `ResourceHandlerUtil.isFull` evite extrações indevidas de funis; acumula entradas transacionais por `updateSnapshots` e só efetiva `PlayerShipping.depositCommitted` em `onRootCommit`.
-- **Utilidades em `harvestfestival.player`:**
-  - `ShippingQueue.append(ItemStack, long, int)`, `PlayerShipping.depositCommitted`, e visibilidade pública de `ShippingPrices.INSTANCE`, `ShippingPrices.price`, `PlayerShipping.depositInto` e `PlayerShipping.pay`.
+  - `ShippingItemHandler` estende `SnapshotJournal<Integer>` e implementa `ResourceHandler<ItemResource>` somente-inserção (1 slot virtual sempre vazio/não extraível): exige dono conectado no servidor e `ShippingValueService.getSellValue > 0`; reporta capacidade `0` em `getCapacityAsLong(0, ItemResource.EMPTY)` quando o dono está ausente/offline para que `ResourceHandlerUtil.isFull` evite extrações indevidas de funis; acumula entradas transacionais por `updateSnapshots` e só efetiva `PlayerShipping.depositCommitted` em `onRootCommit`.
+- **Utilidades em `harvestfestival.shipping`:**
+  - `ShippingQueue.append(ItemStack, long, int)`, `PlayerShipping.depositCommitted`, `ShippingValueService`, `PlayerShipping.addShippedListener`/`removeShippedListener`, e visibilidade pública de `ShippingPrices.INSTANCE`, `ShippingPrices.price`, `PlayerShipping.depositInto` e `PlayerShipping.pay`.
 - **Divergências intencionais registradas:**
   - Persistência do dono via `ValueOutput`/`ValueInput` + `UUIDUtil.CODEC` (`"owner"`), omitindo quando nulo em vez de string `"Owner"` em `NBTTagCompound`.
   - Capability moderna `Capabilities.Item.BLOCK` (`ResourceHandler<ItemResource>` + `SnapshotJournal`) no lugar de `IItemHandler` / `EmptyHandler`: suporta inserção em lote até `maxStackSize` (não apenas `1` unidade fixa no retorno) e reversão transacional automática ao abortar/simular.

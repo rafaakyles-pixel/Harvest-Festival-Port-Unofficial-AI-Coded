@@ -1,6 +1,7 @@
 package harvestfestival.crops;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
+import harvestfestival.core.HfTags;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -15,11 +16,11 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class CropContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HarvestFestival.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HarvestFestival.MOD_ID);
-    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, HarvestFestival.MOD_ID);
-    public static final TagKey<Block> CROPS = TagKey.create(Registries.BLOCK, Identifier.parse("harvestfestival:crops"));
-    public static final TagKey<Block> SOILS = TagKey.create(Registries.BLOCK, Identifier.parse("harvestfestival:crop_soils"));
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HfCore.MOD_ID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HfCore.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, HfCore.MOD_ID);
+    public static final TagKey<Block> CROPS = HfTags.CROPS;
+    public static final TagKey<Block> SOILS = HfTags.CROP_SOILS;
     public static final TagKey<Item> WATERING_CANS = TagKey.create(Registries.ITEM, Identifier.parse("harvestfestival:watering_cans"));
     public static final DeferredBlock<CropBlock> CROP = BLOCKS.registerBlock("crop", CropBlock::new,
             props -> props.noCollision().noOcclusion().strength(0.1F).sound(SoundType.CROP));
@@ -71,6 +72,7 @@ public final class CropContent {
     public static final DeferredItem<CropSeedItem> TUTORIAL_TURNIP_SEEDS = ITEMS.registerItem("tutorial_turnip_seeds", CropSeedItem::new);
     public static final DeferredItem<Item> TUTORIAL_TURNIP = ITEMS.registerSimpleItem("tutorial_turnip");
     public static void register(IEventBus bus) {
+        CropPair.registerContract();
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);

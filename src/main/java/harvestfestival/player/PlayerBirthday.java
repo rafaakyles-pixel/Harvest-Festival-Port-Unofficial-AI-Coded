@@ -1,6 +1,7 @@
 package harvestfestival.player;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
+import harvestfestival.core.OwnerAttachmentSync;
 import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.NewDayEvent;
@@ -21,7 +22,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public final class PlayerBirthday {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HarvestFestival.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HfCore.MOD_ID);
     public static final StreamCodec<ByteBuf, Optional<BirthdayDate>> STREAM_CODEC =
             ByteBufCodecs.optional(BirthdayDate.STREAM_CODEC);
     public static final Supplier<AttachmentType<Optional<BirthdayDate>>> BIRTHDAY = ATTACHMENTS.register("birthday",
@@ -33,7 +34,10 @@ public final class PlayerBirthday {
 
     private PlayerBirthday() {}
 
-    public static void register(IEventBus modBus) { ATTACHMENTS.register(modBus); }
+    public static void register(IEventBus modBus) {
+        ATTACHMENTS.register(modBus);
+        OwnerAttachmentSync.registerForRefresh(BIRTHDAY);
+    }
 
     public static Optional<BirthdayDate> get(Player player) { return player.getData(BIRTHDAY); }
 

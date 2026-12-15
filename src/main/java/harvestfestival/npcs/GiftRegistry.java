@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.Strictness;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 public final class GiftRegistry extends SimplePreparableReloadListener<GiftRegistry.Loaded> {
     public static final GiftRegistry INSTANCE = new GiftRegistry();
     public static final TagKey<Item> BLACKLIST_TAG = TagKey.create(
-            Registries.ITEM, Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "gifts/blacklist"));
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "gifts/blacklist"));
     private static final String DIRECTORY = "gift_preferences";
     private static final String PREFIX = DIRECTORY + "/";
     private static final String SUFFIX = ".json";
@@ -41,13 +41,13 @@ public final class GiftRegistry extends SimplePreparableReloadListener<GiftRegis
     private GiftRegistry() {}
 
     public static void register(AddServerReloadListenersEvent event) {
-        event.addListener(Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, DIRECTORY), INSTANCE);
+        event.addListener(Identifier.fromNamespaceAndPath(HfCore.MOD_ID, DIRECTORY), INSTANCE);
     }
 
     @Override
     protected Loaded prepare(ResourceManager manager, ProfilerFiller profiler) {
         return read(
-                manager.listResources(DIRECTORY, id -> id.getNamespace().equals(HarvestFestival.MOD_ID)
+                manager.listResources(DIRECTORY, id -> id.getNamespace().equals(HfCore.MOD_ID)
                         && id.getPath().endsWith(SUFFIX)),
                 message -> LogUtils.getLogger().warn(message));
     }

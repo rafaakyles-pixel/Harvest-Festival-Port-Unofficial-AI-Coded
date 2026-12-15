@@ -1,11 +1,10 @@
 package harvestfestival.tools;
 
+import harvestfestival.core.HfTags;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -32,7 +31,7 @@ public final class SickleItem extends Item {
     public static final int MAX_DAMAGE = 128;
     public static final int USE_DURATION = 32000;
     private final ToolTier tier;
-    public static final TagKey<Item> SICKLES = TagKey.create(Registries.ITEM, Identifier.parse("harvestfestival:sickles"));
+    public static final TagKey<Item> SICKLES = HfTags.SICKLES;
     public SickleItem(Properties properties) {
         this(properties, ToolTier.BASIC);
     }

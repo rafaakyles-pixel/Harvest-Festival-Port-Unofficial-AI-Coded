@@ -11,7 +11,7 @@ Portabilidade do mod Harvest Festival com **modernização da implementação** 
 - **Visual:** texturas, modelos e animações não são área de criatividade. Reutilizar os do original (convertendo formato quando necessário) ou usar placeholders simples.
 - **Base original:** Branch 1.12.2-0.6.X do repositório Snownee/Harvest-Festival (fork de joshiejack/Harvest-Festival, licença MIT).
 - **Alvo:** Minecraft 26.2 com NeoForge 26.2.0.93.
-- **Estrutura:** Um único mod contendo todas as features, organizado internamente em pacotes divididos por sistema.
+- **Estrutura:** Um único mod durante o port, organizado em fronteiras desacopladas por mecânica (sem ciclos) para permitir futuro desmembramento em módulos/mods separados e pontes opcionais para mods externos após a conclusão do port.
 - **Escopo:** Uso pessoal, sem publicação.
 
 ## 2. Fluxo de Início de Tarefa (Otimizado para Contexto)
@@ -20,6 +20,7 @@ Antes de escrever qualquer código, execute os seguintes passos de leitura direc
 2. **Consulta Direcionada:** Se o prompt não especificar arquivos essenciais ou houver dúvida de fronteira:
    - Consulte apenas a fatia ativa em `docs/STATUS.md` (evite ler o histórico completo de fatias já concluídas).
    - Consulte o índice em `docs/PORTING_NOTES.md` e abra **apenas** o contrato de `docs/porting/` diretamente relacionado ao sistema alterado.
+   - Consulte `docs/DEPENDENCIES.md` sempre que a tarefa criar API entre sistemas, alterar dependências entre pacotes ou introduzir serviço/ponte.
    - `docs/FEATURES.md` e catálogos em `docs/catalogs/` só devem ser lidos sob demanda explícita para planejamento de escopo ou inventário de variantes.
 3. **Código de Referência:** Consulte em `reference/original-1.12.2/` apenas o código estritamente necessário para comprovar a mecânica em questão, incluindo condições, configurações padrão, exceções e interações relevantes. Quando o comportamento for herdado do Minecraft/Forge original, confira também essa implementação; não o deduza pela versão alvo. Se a leitura não esclarecer o funcionamento, valide no jogo original quando possível ou apresente a incerteza ao responsável antes de implementar.
 
@@ -31,7 +32,7 @@ Antes de escrever qualquer código, execute os seguintes passos de leitura direc
 - `docs/FEATURES.md`: Inventário de features por sistema, integrações adiadas e cobertura.
 - `docs/catalogs/`: catálogos de consulta, lidos somente quando necessário: 
 	 -  `variants.md`, `content-registries.md`, `quests.md`, `resources.md`.
-- `docs/DEPENDENCIES.md`: Grafo de dependências entre os sistemas do mod.
+- `docs/DEPENDENCIES.md`: Grafo de dependências, fronteiras aprovadas entre sistemas (DAG), contratos de API/serviços e sequência de modularização.
 - `docs/PORTING_NOTES.md`: Registro de equivalências (1.12.2 → 26.2), mixins utilizados, decisões técnicas e integrações com outros mods.
 - `docs/STATUS.md`: Controle de fases (pronto, em andamento, pendente, decisões em aberto).
 
@@ -49,6 +50,9 @@ Antes de escrever qualquer código, execute os seguintes passos de leitura direc
 ## 5. Pacotes e Arquitetura
 - A criação de novos pacotes de sistema (ex: plantação, mineração, NPCs) é condicionada à existência prévia e aprovação do arquivo `docs/DEPENDENCIES.md`, com o devido registro em `docs/STATUS.md`.
 - Cada tarefa deve consistir em uma fatia vertical pequena e de escopo fechado, contendo critérios de conclusão verificáveis definidos na própria solicitação.
+- **Fronteira de feature (Nível 1, obrigatório):** cada sistema possui pacote próprio com API pública mínima e classes internas `package-private` (ou em subpacote interno); nenhum sistema pode importar classes internas de outro nem criar ciclos no grafo de `docs/DEPENDENCIES.md`, com verificação automatizada na suíte de testes a partir da Fatia B1.
+- **Pontes substituíveis (Nível 2, sem especulação):** criar interface de serviço (implementação padrão do port + adaptador opcional) somente quando houver candidato externo real documentado (ex.: estações/calendário, economia, remessas/precificação, construções); não criar abstração Java especulativa onde tags JSON/datapacks já bastam.
+- **Invariantes e desmembramento (Nível 3, pós-port):** refatorações de fronteira não podem alterar gameplay percebido nem IDs de registro, attachments ou schemas NBT (`harvestfestival:*`); após a Onda 1, cada sistema com mixin hospeda seus próprios mixins em `<sistema>.mixin`; separação física em subprojetos Gradle/mods ocorre somente após a conclusão do port.
 
 ## 6. Build e Validação
 - **Obrigatório:** O build deve ser executado antes da conclusão de qualquer tarefa, válido a partir da fase 1. Corrija falhas antes de reportar.

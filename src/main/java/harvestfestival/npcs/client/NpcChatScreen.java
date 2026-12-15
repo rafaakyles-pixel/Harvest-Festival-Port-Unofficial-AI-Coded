@@ -2,11 +2,10 @@ package harvestfestival.npcs.client;
 
 import harvestfestival.npcs.CloseNpcChatPayload;
 import harvestfestival.npcs.GiveNpcGiftPayload;
+import harvestfestival.npcs.NpcChatHooks;
 import harvestfestival.npcs.NpcDialogueText;
 import harvestfestival.npcs.OpenNpcChatPayload;
 import harvestfestival.player.RelationshipData;
-import harvestfestival.quests.QuestActionPayload;
-import harvestfestival.shops.RequestOpenShopPayload;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -86,8 +85,8 @@ public class NpcChatScreen extends Screen {
                                         this.rebuildWidgets();
                                     } else {
                                         btn.active = false;
-                                        ClientPacketDistributor.sendToServer(
-                                                new QuestActionPayload(payload.entityId(), questId));
+                                        NpcChatHooks.createQuestActionPayload(payload.entityId(), questId)
+                                                .ifPresent(ClientPacketDistributor::sendToServer);
                                     }
                                 })
                         .bounds(boxX + BOX_WIDTH - questWidth, nextButtonY, questWidth, 20);
@@ -106,7 +105,8 @@ public class NpcChatScreen extends Screen {
                             btn -> {
                                 btn.active = false;
                                 this.suppressCloseNotify = true;
-                                ClientPacketDistributor.sendToServer(new RequestOpenShopPayload(payload.entityId()));
+                                NpcChatHooks.createOpenShopPayload(payload.entityId())
+                                        .ifPresent(ClientPacketDistributor::sendToServer);
                             })
                     .bounds(boxX + BOX_WIDTH - shopWidth, nextButtonY, shopWidth, 20)
                     .build());

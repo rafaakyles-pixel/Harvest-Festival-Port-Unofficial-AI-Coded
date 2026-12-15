@@ -1,6 +1,6 @@
 package harvestfestival.crops;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.function.Supplier;
@@ -31,7 +31,7 @@ public record VanillaCropPolicy(boolean disablePlanting, boolean disableGrowth,
             ByteBufCodecs.BOOL, VanillaCropPolicy::disableDrops,
             ByteBufCodecs.BOOL, VanillaCropPolicy::disableGrassSeeds, VanillaCropPolicy::new);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HarvestFestival.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HfCore.MOD_ID);
     public static final Supplier<AttachmentType<VanillaCropPolicy>> CLIENT_POLICY = ATTACHMENTS.register("vanilla_crop_policy",
             () -> AttachmentType.builder(() -> OPEN).sync((holder, recipient) -> holder == recipient, STREAM_CODEC).build());
 

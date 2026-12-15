@@ -1,7 +1,7 @@
 package harvestfestival.player;
 
 import com.mojang.serialization.Codec;
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -18,7 +18,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 /** Server-only bed coordinates for fainting; never replaces vanilla's respawn configuration. */
 public final class PlayerBedMemory {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HarvestFestival.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HfCore.MOD_ID);
     public static final Supplier<AttachmentType<Map<ResourceKey<Level>, BlockPos>>> BEDS =
             ATTACHMENTS.register("bed_memory", () -> AttachmentType.<Map<ResourceKey<Level>, BlockPos>>builder(Map::of)
                     .serialize(Codec.unboundedMap(Level.RESOURCE_KEY_CODEC, BlockPos.CODEC)

@@ -1,6 +1,6 @@
 package harvestfestival.calendar.client;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import harvestfestival.calendar.EditHudPayload;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -11,7 +11,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /** Client-only registration for the HUD overlay layer and {@code /hf edit} screen handler. */
-@EventBusSubscriber(modid = HarvestFestival.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HfCore.MOD_ID, value = Dist.CLIENT)
 public final class CalendarClient {
     private CalendarClient() {}
 

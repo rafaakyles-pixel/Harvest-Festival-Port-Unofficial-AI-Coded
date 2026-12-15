@@ -4,9 +4,9 @@ import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.FestivalData;
 import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.WorldCalendar;
+import harvestfestival.economy.EconomyService;
 import harvestfestival.npcs.HfNpcEntity;
 import harvestfestival.npcs.NpcRegistry;
-import harvestfestival.player.PlayerGold;
 import harvestfestival.player.PlayerRelationships;
 import harvestfestival.quests.PlayerQuests;
 import java.util.ArrayList;
@@ -207,7 +207,7 @@ public final class ShopTransactions {
                 date,
                 timeOfDay,
                 purchasedToday,
-                PlayerGold.get(player),
+                EconomyService.get().getGold(player),
                 payload.quantity(),
                 completedQuests,
                 marriageEligible,
@@ -224,7 +224,7 @@ public final class ShopTransactions {
             stockData.recordPurchase(shop.id(), listing.id(), payload.quantity());
         }
         if (check.totalCost() > 0L) {
-            PlayerGold.add(player, -check.totalCost());
+            EconomyService.get().addGold(player, -check.totalCost());
         }
         deliverItems(player, item, totalItems);
         sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
@@ -289,7 +289,7 @@ public final class ShopTransactions {
                 npc.getId(),
                 shop.id(),
                 shop.nameKey(),
-                PlayerGold.get(player),
+                EconomyService.get().getGold(player),
                 List.copyOf(offers)
         ));
     }

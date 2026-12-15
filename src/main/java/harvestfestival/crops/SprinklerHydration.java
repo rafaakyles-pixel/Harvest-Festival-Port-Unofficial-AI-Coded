@@ -1,6 +1,6 @@
 package harvestfestival.crops;
 
-import harvestfestival.tools.FarmlandSoil;
+import harvestfestival.core.SoilContract;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,7 +17,7 @@ public final class SprinklerHydration {
         for (var pos : SprinklerBlockEntity.positions(center, range)) {
             if (!soil.available(pos)) continue;
             var state = soil.get(pos);
-            if (FarmlandSoil.managed(state) && !FarmlandSoil.watered(state)
+            if (SoilContract.managed(state) && !SoilContract.watered(state)
                     && soil.set(pos, state.setValue(FarmlandBlock.MOISTURE, 7))) changed = true;
         }
         return changed;

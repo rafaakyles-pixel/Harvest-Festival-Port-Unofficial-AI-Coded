@@ -1,6 +1,7 @@
 package harvestfestival.tools;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
+import harvestfestival.core.SickleContract;
 import java.util.function.Supplier;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -12,10 +13,10 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ToolContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HarvestFestival.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HarvestFestival.MOD_ID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HfCore.MOD_ID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HfCore.MOD_ID);
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS =
-            DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, HarvestFestival.MOD_ID);
+            DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, HfCore.MOD_ID);
     public static final Supplier<DataComponentType<WateringCanState>> WATER_STATE = COMPONENTS.register(
             "watering_can_state", () -> DataComponentType.<WateringCanState>builder()
                     .persistent(WateringCanState.CODEC)
@@ -63,6 +64,8 @@ public final class ToolContent {
     private ToolContent() {}
 
     public static void register(IEventBus bus) {
+        FarmlandSoil.registerContract();
+        SickleContract.setCreativeBreakHandler(SickleArea::creativeBreak);
         bus.addListener(WateringCanItem::registerTooltips);
         bus.addListener(HoeItem::registerTooltips);
         bus.addListener(SickleItem::registerTooltips);

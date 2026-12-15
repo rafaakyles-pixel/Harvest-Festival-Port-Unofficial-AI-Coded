@@ -1,6 +1,6 @@
 package harvestfestival.knowledge;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -15,15 +15,15 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** Registry definitions and tags for Harvest Festival knowledge blocks and items. */
 public final class KnowledgeContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HarvestFestival.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HarvestFestival.MOD_ID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HfCore.MOD_ID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HfCore.MOD_ID);
 
     public static final TagKey<Block> CALENDAR_BLOCKS =
-            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "calendars"));
+            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "calendars"));
     public static final TagKey<Block> INVALID_NEIGHBORS =
-            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "calendar_invalid_neighbors"));
+            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "calendar_invalid_neighbors"));
     public static final TagKey<Item> CALENDAR_ITEMS =
-            TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "calendars"));
+            TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "calendars"));
 
     public static final DeferredBlock<CalendarBlock> CALENDAR = BLOCKS.registerBlock(
             "calendar",

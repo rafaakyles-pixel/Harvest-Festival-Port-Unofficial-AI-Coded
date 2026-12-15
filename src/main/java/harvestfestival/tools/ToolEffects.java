@@ -1,6 +1,6 @@
 package harvestfestival.tools;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
@@ -12,7 +12,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ToolEffects {
-    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, HarvestFestival.MOD_ID);
+    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, HfCore.MOD_ID);
     private static final class Effect extends MobEffect {
         Effect(int color) { super(MobEffectCategory.HARMFUL, color); }
     }

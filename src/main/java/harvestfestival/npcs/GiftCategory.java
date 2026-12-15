@@ -1,7 +1,7 @@
 package harvestfestival.npcs;
 
 import com.mojang.serialization.Codec;
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import java.util.Locale;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -40,7 +40,7 @@ public enum GiftCategory implements StringRepresentable {
     GiftCategory() {
         this.tag = TagKey.create(
                 Registries.ITEM,
-                Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "gifts/" + name().toLowerCase(Locale.ROOT)));
+                Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "gifts/" + name().toLowerCase(Locale.ROOT)));
     }
 
     public TagKey<Item> tag() {

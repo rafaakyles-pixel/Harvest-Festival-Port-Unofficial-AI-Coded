@@ -5,7 +5,7 @@ import harvestfestival.calendar.CalendarHudConfig;
 import harvestfestival.calendar.CalendarHudFormat;
 import harvestfestival.calendar.CalendarHudState;
 import harvestfestival.calendar.WorldCalendar;
-import harvestfestival.player.PlayerGold;
+import harvestfestival.economy.EconomyService;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -81,7 +81,7 @@ public final class CalendarHudOverlay {
         }
 
         if (state.enableGoldHud()) {
-            String goldText = CalendarHudFormat.formatGold(PlayerGold.get(mc.player));
+            String goldText = CalendarHudFormat.formatGold(EconomyService.get().getGold(mc.player));
             int textWidth = font.width(goldText);
             float adjustedX = CalendarHudFormat.offsetPixels(state.goldX(), width);
             float adjustedY = CalendarHudFormat.offsetPixels(state.goldY(), height);

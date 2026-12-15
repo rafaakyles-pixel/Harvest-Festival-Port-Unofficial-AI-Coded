@@ -1,7 +1,7 @@
 package harvestfestival.quests;
 
-import harvestfestival.HarvestFestival;
-import harvestfestival.player.OwnerAttachmentSync;
+import harvestfestival.core.HfCore;
+import harvestfestival.core.OwnerAttachmentSync;
 import java.util.function.Supplier;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,7 +15,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 /** Persistent per-player attachment storing active and completed quests. */
 public final class PlayerQuests {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HarvestFestival.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HfCore.MOD_ID);
 
     public static final Supplier<AttachmentType<QuestProgressData>> QUESTS = ATTACHMENTS.register(
             "quests",

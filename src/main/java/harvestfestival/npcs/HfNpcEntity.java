@@ -6,13 +6,9 @@ import harvestfestival.calendar.FestivalData;
 import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.Weather;
 import harvestfestival.calendar.WorldCalendar;
+import harvestfestival.economy.EconomyService;
 import harvestfestival.player.PlayerBirthday;
-import harvestfestival.player.PlayerGold;
 import harvestfestival.player.PlayerRelationships;
-import harvestfestival.quests.PlayerQuests;
-import harvestfestival.quests.QuestActions;
-import harvestfestival.quests.QuestEngine;
-import harvestfestival.shops.ShopRegistry;
 import harvestfestival.town.Town;
 import harvestfestival.town.TownSavedData;
 import java.util.Optional;
@@ -507,7 +503,7 @@ public class HfNpcEntity extends PathfinderMob {
             }
             NpcDefinition def = defOpt.get();
             PlayerRelationships.talkTo(serverPlayer, id);
-            Predicate<Identifier> completedQuests = q -> PlayerQuests.isCompleted(serverPlayer, q);
+            Predicate<Identifier> completedQuests = q -> NpcChatHooks.isQuestCompleted(serverPlayer, q);
             var server = serverPlayer.level().getServer();
             String greetingKey = FestivalData.getActive(server)
                     .flatMap(festival -> NpcRegistry.selectFestivalDialogue(def, festival.id(), getRandom(), completedQuests))
@@ -519,7 +515,7 @@ public class HfNpcEntity extends PathfinderMob {
     }
 
     public void sendChatWithContext(ServerPlayer serverPlayer, NpcDefinition def, Identifier id, String dialogueKey) {
-        Predicate<Identifier> completedQuests = q -> PlayerQuests.isCompleted(serverPlayer, q);
+        Predicate<Identifier> completedQuests = q -> NpcChatHooks.isQuestCompleted(serverPlayer, q);
         String infoButtonLabelKey = "";
         String infoDialogueKey = "";
         int infoDialogueNumberArg = -1;
@@ -542,7 +538,7 @@ public class HfNpcEntity extends PathfinderMob {
                     infoDialogueNumberArg = cal.yearsPassed() > 0 ? cal.yearsPassed() : -1;
                 }
             }
-            if (infoDialogueKey.isEmpty() && ShopRegistry.INSTANCE.findByNpc(id).isPresent()) {
+            if (infoDialogueKey.isEmpty() && NpcChatHooks.hasShop(id)) {
                 String shopKey = NpcRegistry.selectShopDialogue(def, completedQuests).orElse("");
                 if (!shopKey.isEmpty()) {
                     infoButtonLabelKey = "harvestfestival.npc.tooltip.clock";
@@ -552,21 +548,22 @@ public class HfNpcEntity extends PathfinderMob {
         }
         Optional<FestivalDefinition> activeFestival = FestivalData.getActive(server);
         boolean shopOpen = server != null
-                && ShopRegistry.INSTANCE.isOpenForNpc(
+                && NpcChatHooks.isShopOpen(
                         id, WorldCalendar.get(server), WorldCalendar.timeOfDay(server), completedQuests, activeFestival);
         boolean closedForFestival = server != null
                 && !shopOpen
-                && ShopRegistry.INSTANCE.findByNpc(id).isPresent()
+                && NpcChatHooks.hasShop(id)
                 && activeFestival.isPresent()
                 && !activeFestival.get().shopsOpen();
         String shopClosedDialogueKey = closedForFestival
                 ? NpcRegistry.selectShopFestivalClosedDialogue(def, completedQuests)
                 : "";
-        var questOffer = QuestActions.selectOfferForPlayer(serverPlayer, id);
-        String questId = questOffer.map(offer -> offer.questId().toString()).orElse("");
-        String questButtonLabelKey = questOffer.map(QuestEngine.QuestOffer::initialButtonLabelKey).orElse("");
-        String questTitleKey = questOffer.map(QuestEngine.QuestOffer::titleKey).orElse("");
-        String questPreviewDialogueKey = questOffer.map(QuestEngine.QuestOffer::previewDialogueKey).orElse("");
+        NpcChatHooks.QuestPrompt questPrompt = NpcChatHooks.selectQuestOffer(serverPlayer, id)
+                .orElse(NpcChatHooks.QuestPrompt.EMPTY);
+        String questId = questPrompt.questId();
+        String questButtonLabelKey = questPrompt.buttonLabelKey();
+        String questTitleKey = questPrompt.titleKey();
+        String questPreviewDialogueKey = questPrompt.previewDialogueKey();
         boolean giftable = !GODDESS_ID.equals(id)
                 || serverPlayer.getMainHandItem().is(NpcContent.BLUE_FEATHER.get());
         sendChat(
@@ -642,7 +639,7 @@ public class HfNpcEntity extends PathfinderMob {
                 def.nameKey(),
                 def.texture().toString(),
                 dialogueKey,
-                PlayerGold.get(player),
+                EconomyService.get().getGold(player),
                 player.getName().getString(),
                 PlayerRelationships.getPoints(player, id),
                 infoButtonLabelKey,

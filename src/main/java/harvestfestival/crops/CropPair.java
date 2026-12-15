@@ -1,5 +1,6 @@
 package harvestfestival.crops;
 
+import harvestfestival.core.SickleContract;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -9,7 +10,23 @@ import net.minecraft.world.item.ItemStack;
 
 /** Pair consequences do not publish a second break event or charge a second tool task. */
 public final class CropPair {
+    private static final SickleContract.PairedBlockHandler HANDLER = new SickleContract.PairedBlockHandler() {
+        @Override
+        public BlockPos partner(ServerLevel level, BlockPos pos) {
+            return CropPair.partner(level, pos);
+        }
+
+        @Override
+        public boolean permitted(ServerLevel level, BlockPos pos, Player player, ItemStack tool) {
+            return CropPair.permitted(level, pos, player, tool);
+        }
+    };
+
     private CropPair() {}
+
+    public static void registerContract() {
+        SickleContract.registerPairedBlockHandler(HANDLER);
+    }
     public static BlockPos partner(ServerLevel level, BlockPos pos) {
         if (level.getBlockState(pos).is(CropContent.CROP_TOP.get())) return pos.below();
         // Match cleanup even while a missing/invalid datapack definition freezes the logical crop.

@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "harvestfestival.calendar.mixin",
+  "mixins": [
+    "DailyWeatherMixin",
+    "EmptyServerClockMixin",
+    "WinterPrecipitationMixin"
+  ],
+  "client": [
+    "WinterParticlesMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

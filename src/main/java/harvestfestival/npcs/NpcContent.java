@@ -1,6 +1,6 @@
 package harvestfestival.npcs;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -16,9 +16,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /** Entity and item registrations for Harvest Festival NPCs. */
 public final class NpcContent {
     private static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(Registries.ENTITY_TYPE, HarvestFestival.MOD_ID);
+            DeferredRegister.create(Registries.ENTITY_TYPE, HfCore.MOD_ID);
     private static final DeferredRegister.Items ITEMS =
-            DeferredRegister.createItems(HarvestFestival.MOD_ID);
+            DeferredRegister.createItems(HfCore.MOD_ID);
 
     public static final DeferredItem<Item> BLUE_FEATHER = ITEMS.registerItem(
             "blue_feather",
@@ -30,7 +30,7 @@ public final class NpcContent {
                     .sized(0.6F, 1.8F)
                     .clientTrackingRange(10)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE,
-                            Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "npc"))));
+                            Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc"))));
 
     private NpcContent() {}
 

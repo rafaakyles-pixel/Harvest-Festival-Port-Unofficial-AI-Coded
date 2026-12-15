@@ -1,5 +1,6 @@
 package harvestfestival.player;
 
+import harvestfestival.economy.PlayerGold;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;

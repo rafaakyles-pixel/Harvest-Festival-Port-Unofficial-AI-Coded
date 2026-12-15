@@ -59,7 +59,7 @@ public final class TreeGrowth {
             plan.put(pos, cell.state().rotate(level, pos, rotation));
         }
         plan.replaceAll((pos, state) -> state.getBlock() instanceof FruitLeavesBlock
-                ? state.setValue(FruitLeavesBlock.BLOOM, harvestfestival.calendar.WorldCalendar.get(level.getServer()).season() == Season.SPRING) : state);
+                ? state.setValue(FruitLeavesBlock.BLOOM, harvestfestival.calendar.SeasonService.get().getSeason(level.getServer()) == Season.SPRING) : state);
         var entity = level.getBlockEntity(base) instanceof TreeBlockEntity tree ? tree : null;
         var saved = entity == null ? null : entity.getUpdateTag(level.registryAccess());
         if (producer != null) {

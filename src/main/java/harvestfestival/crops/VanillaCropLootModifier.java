@@ -2,7 +2,7 @@ package harvestfestival.crops;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -19,7 +19,7 @@ public final class VanillaCropLootModifier extends LootModifier {
     public static final MapCodec<VanillaCropLootModifier> CODEC = RecordCodecBuilder.mapCodec(
             instance -> codecStart(instance).apply(instance, VanillaCropLootModifier::new));
     private static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> TYPES =
-            DeferredRegister.create(NeoForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS, HarvestFestival.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS, HfCore.MOD_ID);
     static { TYPES.register("vanilla_crop_policy", () -> CODEC); }
 
     private VanillaCropLootModifier(LootItemCondition[] conditions, int priority) { super(conditions, priority); }

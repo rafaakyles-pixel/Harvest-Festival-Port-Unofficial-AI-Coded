@@ -3,7 +3,7 @@ package harvestfestival.tools;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import harvestfestival.crops.CropContent;
+import harvestfestival.core.HfTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.TagKey;
@@ -106,6 +106,6 @@ public final class ToolActions {
     }
 
     public static BlockPos resolveTarget(ToolAction action, BlockPos clicked, Function<BlockPos, BlockState> states) {
-        return action == ToolAction.WATER && states.apply(clicked).is(CropContent.CROPS) ? clicked.below() : clicked;
+        return action == ToolAction.WATER && states.apply(clicked).is(HfTags.CROPS) ? clicked.below() : clicked;
     }
 }

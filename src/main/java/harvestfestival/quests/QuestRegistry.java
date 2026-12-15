@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.Strictness;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -34,12 +34,12 @@ public final class QuestRegistry extends SimplePreparableReloadListener<QuestReg
     private QuestRegistry() {}
 
     public static void register(AddServerReloadListenersEvent event) {
-        event.addListener(Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, DIRECTORY), INSTANCE);
+        event.addListener(Identifier.fromNamespaceAndPath(HfCore.MOD_ID, DIRECTORY), INSTANCE);
     }
 
     @Override
     protected Table prepare(ResourceManager manager, ProfilerFiller profiler) {
-        return read(manager.listResources(DIRECTORY, id -> id.getNamespace().equals(HarvestFestival.MOD_ID)
+        return read(manager.listResources(DIRECTORY, id -> id.getNamespace().equals(HfCore.MOD_ID)
                 && id.getPath().endsWith(".json")), message -> LogUtils.getLogger().warn(message));
     }
 

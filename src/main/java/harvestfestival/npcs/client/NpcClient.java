@@ -1,6 +1,6 @@
 package harvestfestival.npcs.client;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import harvestfestival.npcs.NpcContent;
 import harvestfestival.npcs.OpenNpcChatPayload;
 import net.minecraft.client.Minecraft;
@@ -15,7 +15,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /** Client-only NPC renderer and dialogue screen registration. */
-@EventBusSubscriber(modid = HarvestFestival.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HfCore.MOD_ID, value = Dist.CLIENT)
 public final class NpcClient {
     private NpcClient() {}
 

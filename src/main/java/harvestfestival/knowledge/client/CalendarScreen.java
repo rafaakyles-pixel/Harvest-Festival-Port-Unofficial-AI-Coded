@@ -1,6 +1,6 @@
 package harvestfestival.knowledge.client;
 
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.knowledge.CalendarGridModel;
 import harvestfestival.knowledge.CalendarGridModel.CalendarMarker;
@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 /** Monthly seasonal calendar screen displaying festivals, met NPC birthdays, and one-time player birthday selection. */
 public class CalendarScreen extends Screen {
     public static final Identifier CALENDAR_TEXTURE =
-            Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "textures/gui/calendar.png");
+            Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "textures/gui/calendar.png");
 
     private static final int GUI_WIDTH = 226;
     private static final int HEADER_HEIGHT = 22;

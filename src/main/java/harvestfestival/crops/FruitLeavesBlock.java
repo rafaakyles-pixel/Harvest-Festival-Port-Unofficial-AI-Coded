@@ -27,7 +27,7 @@ public final class FruitLeavesBlock extends Block {
     @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
         var level = context.getLevel();
         return defaultBlockState().setValue(BLOOM, level instanceof ServerLevel server
-                && harvestfestival.calendar.WorldCalendar.get(server.getServer()).season() == harvestfestival.calendar.Season.SPRING);
+                && harvestfestival.calendar.SeasonService.get().getSeason(server.getServer()) == harvestfestival.calendar.Season.SPRING);
     }
     @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
             Direction direction, BlockPos neighbor, BlockState other, RandomSource random) {

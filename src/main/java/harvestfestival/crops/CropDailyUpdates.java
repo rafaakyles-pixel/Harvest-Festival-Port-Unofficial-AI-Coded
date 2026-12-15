@@ -3,8 +3,8 @@ package harvestfestival.crops;
 import harvestfestival.calendar.DailyCycleData;
 import harvestfestival.calendar.NewDayEvent;
 import harvestfestival.calendar.Season;
-import harvestfestival.tools.FarmlandSoil;
-import harvestfestival.tools.ToolContent;
+import harvestfestival.calendar.SeasonService;
+import harvestfestival.core.SoilContract;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -82,7 +82,7 @@ public final class CropDailyUpdates {
                 if (MIGRATION_PENDING.contains(chunk) && level.getChunkSource().getChunkNow(pos.x(), pos.z()) == chunk) {
                     migrate(level, chunk);
                     if (!TreeProducers.get(level).importChunk(level, chunk)) continue;
-                    OrchardDaily.refresh(new OrchardDaily.Work(level, chunk), harvestfestival.calendar.WorldCalendar.get(level.getServer()).season());
+                    OrchardDaily.refresh(new OrchardDaily.Work(level, chunk), SeasonService.get().getSeason(level.getServer()));
                     MIGRATION_PENDING.remove(chunk);
                 }
             }
@@ -95,12 +95,12 @@ public final class CropDailyUpdates {
         var sections = chunk.getSections();
         for (int index = 0; index < sections.length; index++) {
             var section = sections[index];
-            if (!section.maybeHas(state -> state.is(ToolContent.PREPARED_SOIL.get()) || state.is(CropContent.CROP.get())
-                    || (rainOnLoad && FarmlandSoil.managed(state)))) continue;
+            if (!section.maybeHas(state -> SoilContract.needsMigration(state) || state.is(CropContent.CROP.get())
+                    || (rainOnLoad && SoilContract.managed(state)))) continue;
             int baseY = chunk.getSectionYFromSectionIndex(index) * 16;
             for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
                 var state = section.getBlockState(x, y, z);
-                var next = FarmlandSoil.migrate(state);
+                var next = SoilContract.migrate(state);
                 if (rainOnLoad) next = AgriculturalRain.hydrate(next);
                 if (next == state && !state.is(CropContent.CROP.get())) continue;
                 var pos = new BlockPos(chunk.getPos().getMinBlockX() + x, baseY + y, chunk.getPos().getMinBlockZ() + z);
@@ -153,14 +153,14 @@ public final class CropDailyUpdates {
 
     /** The original hidden season providers return null in the Nether and End. */
     public static Season seasonForDimension(ResourceKey<Level> dimension, Season calendarSeason) {
-        return Level.NETHER.equals(dimension) || Level.END.equals(dimension) ? null : calendarSeason;
+        return SeasonService.get().getAgriculturalSeason(dimension, calendarSeason).orElse(null);
     }
 
     public static boolean watered(BlockState soil) {
-        return FarmlandSoil.watered(soil);
+        return SoilContract.watered(soil);
     }
     public static BlockState dry(BlockState soil, BlockState above) {
-        return FarmlandSoil.dry(soil, above);
+        return SoilContract.dry(soil, above);
     }
 
     private static final class WorldChunk implements ChunkWork {

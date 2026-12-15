@@ -1,6 +1,7 @@
 package harvestfestival.tools;
 
-import harvestfestival.crops.CropContent;
+import harvestfestival.core.HfTags;
+import harvestfestival.core.SickleContract;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -22,7 +23,7 @@ public final class SickleArea {
     private static final ThreadLocal<Boolean> CREATIVE_CUT = ThreadLocal.withInitial(() -> false);
     private SickleArea() {}
     public static boolean isTarget(BlockState state) {
-        return state.is(CropContent.CROPS) || state.is(SICKLE_WEEDS);
+        return state.is(HfTags.CROPS) || state.is(SICKLE_WEEDS);
     }
     public interface Candidate {
         boolean canHarvest();
@@ -78,7 +79,7 @@ public final class SickleArea {
     public static boolean creativeBreak(ServerLevel level, BlockPos pos, net.minecraft.world.entity.player.Player owner,
             ItemStack tool, BooleanSupplier remove) {
         if (!(owner instanceof ServerPlayer player) || !player.isCreative() || CREATIVE_CUT.get()
-                || !SickleItem.canUse(tool) || !harvestfestival.crops.CropPair.permitted(level, pos, player, tool))
+                || !SickleItem.canUse(tool) || !SickleContract.permitted(level, pos, player, tool))
             return remove.getAsBoolean();
         CREATIVE_CUT.set(true);
         try {
@@ -97,15 +98,15 @@ public final class SickleArea {
                         || player.blockActionRestricted(level,pos,player.gameMode.getGameModeForPlayer())) return null;
                 var state = level.getBlockState(pos);
                 var entity = level.getBlockEntity(pos);
-                if (!harvestfestival.crops.CropPair.permitted(level, pos, player, stack)) return null;
-                var partner = harvestfestival.crops.CropPair.partner(level, pos);
+                if (!SickleContract.permitted(level, pos, player, stack)) return null;
+                var partner = SickleContract.partner(level, pos);
                 var partnerState = level.getBlockState(partner);
                 var partnerEntity = level.getBlockEntity(partner);
                 // Center already passed the engine's break event. Never post it twice.
                 if (!center && CommonHooks.fireBlockBreak(level,player.gameMode.getGameModeForPlayer(),player,pos,state).isCanceled()) return null;
                 if (level.getBlockState(pos) != state || level.getBlockEntity(pos) != entity
                         || level.getBlockState(partner) != partnerState || level.getBlockEntity(partner) != partnerEntity
-                        || !harvestfestival.crops.CropPair.permitted(level, pos, player, stack)) return null;
+                        || !SickleContract.permitted(level, pos, player, stack)) return null;
                 return new Candidate() {
                     private ItemStack tool;
                     private boolean unchanged() { return level.getBlockState(pos) == state && level.getBlockEntity(pos) == entity

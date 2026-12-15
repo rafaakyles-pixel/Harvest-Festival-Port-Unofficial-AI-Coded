@@ -13,7 +13,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 public final class OrchardDaily {
     private static final Map<ServerLevel, Season> VISUAL_SEASONS = new java.util.WeakHashMap<>();
     public static void refreshIfChanged(ServerLevel level, java.util.Collection<LevelChunk> chunks) {
-        var season = harvestfestival.calendar.WorldCalendar.get(level.getServer()).season();
+        var season = harvestfestival.calendar.SeasonService.get().getSeason(level.getServer());
         if (VISUAL_SEASONS.put(level, season) != season) for (var chunk : chunks) {
             var work = new Work(level, chunk);
             if (current(work)) refresh(work, season);

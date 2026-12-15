@@ -1,7 +1,7 @@
 package harvestfestival.npcs.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import harvestfestival.npcs.HfNpcEntity;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -19,9 +19,9 @@ import net.minecraft.resources.Identifier;
 /** Humanoid renderer reusing the original NPC skins, baby/slim variants, and per-NPC scale/offset. */
 public class HfNpcRenderer extends MobRenderer<HfNpcEntity, HfNpcRenderState, HumanoidModel<HfNpcRenderState>> {
     public static final ModelLayerLocation BABY_LAYER =
-            new ModelLayerLocation(Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "npc"), "baby");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc"), "baby");
     public static final ModelLayerLocation BABY_SLIM_LAYER =
-            new ModelLayerLocation(Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, "npc"), "baby_slim");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc"), "baby_slim");
 
     private final HumanoidModel<HfNpcRenderState> standardModel;
     private final HumanoidModel<HfNpcRenderState> slimModel;

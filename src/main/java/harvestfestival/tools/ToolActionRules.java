@@ -5,7 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.Strictness;
 import com.mojang.logging.LogUtils;
-import harvestfestival.HarvestFestival;
+import harvestfestival.core.HfCore;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,12 +34,12 @@ public final class ToolActionRules extends SimplePreparableReloadListener<List<T
     private volatile List<Rule> active = List.of();
 
     public static void register(AddServerReloadListenersEvent event) {
-        event.addListener(Identifier.fromNamespaceAndPath(HarvestFestival.MOD_ID, DIRECTORY), INSTANCE);
+        event.addListener(Identifier.fromNamespaceAndPath(HfCore.MOD_ID, DIRECTORY), INSTANCE);
     }
 
     @Override
     protected List<Rule> prepare(ResourceManager manager, ProfilerFiller profiler) {
-        return read(manager.listResources(DIRECTORY, id -> id.getNamespace().equals(HarvestFestival.MOD_ID)
+        return read(manager.listResources(DIRECTORY, id -> id.getNamespace().equals(HfCore.MOD_ID)
                 && id.getPath().endsWith(".json")), WARN);
     }
 

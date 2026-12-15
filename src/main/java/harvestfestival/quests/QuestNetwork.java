@@ -1,5 +1,8 @@
 package harvestfestival.quests;
 
+import harvestfestival.npcs.NpcChatHooks;
+import java.util.Optional;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -9,6 +12,23 @@ public final class QuestNetwork {
     private QuestNetwork() {}
 
     public static void register(IEventBus modBus) {
+        NpcChatHooks.registerQuestHook(new NpcChatHooks.QuestHook() {
+            @Override
+            public boolean isCompleted(ServerPlayer player, Identifier questId) {
+                return PlayerQuests.isCompleted(player, questId);
+            }
+
+            @Override
+            public Optional<NpcChatHooks.QuestPrompt> selectOffer(ServerPlayer player, Identifier npcId) {
+                return QuestActions.selectOfferForPlayer(player, npcId)
+                        .map(offer -> new NpcChatHooks.QuestPrompt(
+                                offer.questId().toString(),
+                                offer.initialButtonLabelKey(),
+                                offer.titleKey(),
+                                offer.previewDialogueKey()));
+            }
+        });
+        NpcChatHooks.setQuestActionPayloadFactory(QuestActionPayload::new);
         modBus.addListener(QuestNetwork::registerPayloads);
     }
 

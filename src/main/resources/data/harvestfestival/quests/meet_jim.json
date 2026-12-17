@@ -1,6 +1,7 @@
 {
   "id": "harvestfestival:meet_jim",
   "npc": "harvestfestival:jim",
+  "real_quest": false,
   "objective": {
     "type": "talk"
   },

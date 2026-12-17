@@ -1,15 +1,36 @@
 package harvestfestival.crops;
 
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 
 public final class TreeSeedItem extends Item {
+    private static final CopyOnWriteArrayList<Consumer<ServerPlayer>> PLANTED_LISTENERS =
+            new CopyOnWriteArrayList<>();
     private final String species;
     public TreeSeedItem(String species, Properties properties) { super(properties); this.species = species; }
+
+    public static void addPlantedListener(Consumer<ServerPlayer> listener) {
+        PLANTED_LISTENERS.addIfAbsent(Objects.requireNonNull(listener, "listener"));
+    }
+
+    public static void removePlantedListener(Consumer<ServerPlayer> listener) {
+        PLANTED_LISTENERS.remove(listener);
+    }
+
+    public static void notifyPlanted(ServerPlayer player) {
+        Objects.requireNonNull(player, "player");
+        for (Consumer<ServerPlayer> listener : PLANTED_LISTENERS) {
+            listener.accept(player);
+        }
+    }
     public interface Plot {
         boolean editable(net.minecraft.core.BlockPos pos);
         boolean empty(net.minecraft.core.BlockPos pos);
@@ -56,6 +77,9 @@ public final class TreeSeedItem extends Item {
         }, pos, context.getClickedFace());
         if (!planted) return InteractionResult.PASS;
         if (!player.hasInfiniteMaterials()) stack.shrink(1);
+        if (player instanceof ServerPlayer serverPlayer) {
+            notifyPlanted(serverPlayer);
+        }
         return InteractionResult.SUCCESS;
     }
 }

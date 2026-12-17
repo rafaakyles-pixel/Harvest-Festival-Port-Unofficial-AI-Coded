@@ -18,7 +18,8 @@ public record ShopListing(
         List<Season> seasons,
         Optional<Integer> stock,
         Optional<Identifier> requiresQuest,
-        boolean requiresMarriageEligible
+        boolean requiresMarriageEligible,
+        List<Identifier> notes
 ) {
     public ShopListing(
             String id,
@@ -27,7 +28,7 @@ public record ShopListing(
             long cost,
             List<Season> seasons,
             Optional<Integer> stock) {
-        this(id, item, count, cost, seasons, stock, Optional.empty(), false);
+        this(id, item, count, cost, seasons, stock, Optional.empty(), false, List.of());
     }
 
     public ShopListing(
@@ -38,7 +39,19 @@ public record ShopListing(
             List<Season> seasons,
             Optional<Integer> stock,
             Optional<Identifier> requiresQuest) {
-        this(id, item, count, cost, seasons, stock, requiresQuest, false);
+        this(id, item, count, cost, seasons, stock, requiresQuest, false, List.of());
+    }
+
+    public ShopListing(
+            String id,
+            Identifier item,
+            int count,
+            long cost,
+            List<Season> seasons,
+            Optional<Integer> stock,
+            Optional<Identifier> requiresQuest,
+            boolean requiresMarriageEligible) {
+        this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, List.of());
     }
 
     public static final int MAX_COUNT = 64;
@@ -58,7 +71,8 @@ public record ShopListing(
             Season.CODEC.listOf().optionalFieldOf("seasons", List.of()).forGetter(ShopListing::seasons),
             Codec.intRange(1, MAX_STOCK).optionalFieldOf("stock").forGetter(ShopListing::stock),
             Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(ShopListing::requiresQuest),
-            Codec.BOOL.optionalFieldOf("requires_marriage_eligible", false).forGetter(ShopListing::requiresMarriageEligible)
+            Codec.BOOL.optionalFieldOf("requires_marriage_eligible", false).forGetter(ShopListing::requiresMarriageEligible),
+            Identifier.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(ShopListing::notes)
     ).apply(i, ShopListing::new));
 
     public ShopListing {
@@ -84,6 +98,7 @@ public record ShopListing(
         if (requiresQuest == null) {
             requiresQuest = Optional.empty();
         }
+        notes = notes == null ? List.of() : List.copyOf(notes);
     }
 
     public boolean isAvailableIn(Season season) {

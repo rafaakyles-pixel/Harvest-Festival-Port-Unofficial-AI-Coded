@@ -4,10 +4,12 @@ import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.FestivalData;
 import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.WorldCalendar;
+import harvestfestival.core.HfCore;
 import harvestfestival.economy.EconomyService;
 import harvestfestival.npcs.HfNpcEntity;
 import harvestfestival.npcs.NpcRegistry;
 import harvestfestival.player.PlayerRelationships;
+import harvestfestival.player.PlayerTracking;
 import harvestfestival.quests.PlayerQuests;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,10 +23,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Authoritative server-side validation and execution for opening shops and purchasing items. */
 public final class ShopTransactions {
+    public static final Identifier SHOPPING_NOTE_ID = Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "shops");
     public static final double MAX_INTERACT_DISTANCE_SQR = 64.0D;
     public static final int MAX_PURCHASE_QUANTITY = 64;
 
@@ -158,6 +162,7 @@ public final class ShopTransactions {
         if (!ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
             return;
         }
+        PlayerTracking.learnNote(player, SHOPPING_NOTE_ID);
         sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
     }
 
@@ -227,7 +232,18 @@ public final class ShopTransactions {
             EconomyService.get().addGold(player, -check.totalCost());
         }
         deliverItems(player, item, totalItems);
+        if (!listing.notes().isEmpty()) {
+            PlayerTracking.learnNotes(player, listing.notes());
+        }
         sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests);
+    }
+
+    public static boolean recordShopOpened(IAttachmentHolder holder) {
+        return PlayerTracking.learnNoteOn(holder, SHOPPING_NOTE_ID);
+    }
+
+    public static boolean recordPurchasedNotes(IAttachmentHolder holder, ShopListing listing) {
+        return !listing.notes().isEmpty() && PlayerTracking.learnNotesOn(holder, listing.notes());
     }
 
     private static HfNpcEntity resolveReachableNpc(ServerPlayer player, int entityId) {

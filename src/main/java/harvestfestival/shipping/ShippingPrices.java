@@ -32,9 +32,28 @@ public final class ShippingPrices extends SimplePreparableReloadListener<Shippin
     private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
     private static final Consumer<String> WARN = message -> LogUtils.getLogger().warn(message);
     private volatile Table active = new Table(Map.of(), Map.of());
+    private volatile Map<Identifier, Long> worldOverrides = Map.of();
 
     public static void register(AddServerReloadListenersEvent event) {
         event.addListener(Identifier.fromNamespaceAndPath(HfCore.MOD_ID, DIRECTORY), INSTANCE);
+    }
+
+    public static void setWorldOverrides(Map<Identifier, Long> overrides) {
+        if (overrides == null || overrides.isEmpty()) {
+            INSTANCE.worldOverrides = Map.of();
+            return;
+        }
+        Map<Identifier, Long> clean = new HashMap<>();
+        for (var entry : overrides.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null && entry.getValue() > 0L) {
+                clean.put(entry.getKey(), entry.getValue());
+            }
+        }
+        INSTANCE.worldOverrides = Map.copyOf(clean);
+    }
+
+    public static void clearWorldOverrides() {
+        INSTANCE.worldOverrides = Map.of();
     }
 
     @Override
@@ -91,6 +110,13 @@ public final class ShippingPrices extends SimplePreparableReloadListener<Shippin
     }
 
     public long price(ItemStack stack) {
+        if (!stack.isEmpty() && !worldOverrides.isEmpty()) {
+            Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            Long override = worldOverrides.get(itemId);
+            if (override != null && override > 0L) {
+                return override;
+            }
+        }
         return active.price(stack, WARN);
     }
 

@@ -6,6 +6,7 @@ import harvestfestival.npcs.HfNpcEntity;
 import harvestfestival.npcs.NpcDefinition;
 import harvestfestival.npcs.NpcRegistry;
 import harvestfestival.player.PlayerRelationships;
+import harvestfestival.player.PlayerTracking;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import org.slf4j.Logger;
 
 /** Server-side validation and execution of quest offers, item turn-ins, and reward delivery. */
@@ -162,6 +164,14 @@ public final class QuestActions {
             }
             deliverItem(player, item, itemReward.count());
         }
+        if (!reward.notes().isEmpty()) {
+            PlayerTracking.learnNotes(player, reward.notes());
+        }
+    }
+
+    public static boolean grantNoteRewards(IAttachmentHolder holder, QuestDefinition quest) {
+        List<Identifier> notes = quest.reward().notes();
+        return !notes.isEmpty() && PlayerTracking.learnNotesOn(holder, notes);
     }
 
     private static void deliverItem(ServerPlayer player, Item item, int totalCount) {

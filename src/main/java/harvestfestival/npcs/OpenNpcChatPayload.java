@@ -1,6 +1,7 @@
 package harvestfestival.npcs;
 
 import io.netty.buffer.ByteBuf;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -10,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-/** Server-to-client payload opening the NPC dialogue screen with pre-resolved server data. */
+/** Server-to-client payload opening the NPC dialogue or selection screen with pre-resolved server data. */
 public record OpenNpcChatPayload(
         int entityId,
         String npcId,
@@ -31,8 +32,15 @@ public record OpenNpcChatPayload(
         String questPreviewDialogueKey,
         String playerSpouseNameKey,
         boolean marriedToNpc,
-        String shopClosedDialogueKey
+        String shopClosedDialogueKey,
+        String selectionPromptKey,
+        List<NpcSelectionOption> selectionOptions
 ) implements CustomPacketPayload {
+    public OpenNpcChatPayload {
+        selectionPromptKey = selectionPromptKey == null ? "" : selectionPromptKey;
+        selectionOptions = selectionOptions == null ? List.of() : List.copyOf(selectionOptions);
+    }
+
     public OpenNpcChatPayload(
             int entityId,
             String npcId,
@@ -73,11 +81,62 @@ public record OpenNpcChatPayload(
                 questPreviewDialogueKey,
                 playerSpouseNameKey,
                 marriedToNpc,
-                "");
+                "",
+                "",
+                List.of());
+    }
+
+    public OpenNpcChatPayload(
+            int entityId,
+            String npcId,
+            String npcNameKey,
+            String texture,
+            String dialogueKey,
+            long playerGold,
+            String playerName,
+            int relationshipPoints,
+            String infoButtonLabelKey,
+            String infoDialogueKey,
+            int infoDialogueNumberArg,
+            boolean giftable,
+            boolean shopOpen,
+            String questId,
+            String questButtonLabelKey,
+            String questTitleKey,
+            String questPreviewDialogueKey,
+            String playerSpouseNameKey,
+            boolean marriedToNpc,
+            String shopClosedDialogueKey) {
+        this(
+                entityId,
+                npcId,
+                npcNameKey,
+                texture,
+                dialogueKey,
+                playerGold,
+                playerName,
+                relationshipPoints,
+                infoButtonLabelKey,
+                infoDialogueKey,
+                infoDialogueNumberArg,
+                giftable,
+                shopOpen,
+                questId,
+                questButtonLabelKey,
+                questTitleKey,
+                questPreviewDialogueKey,
+                playerSpouseNameKey,
+                marriedToNpc,
+                shopClosedDialogueKey,
+                "",
+                List.of());
     }
 
     public static final Type<OpenNpcChatPayload> TYPE =
             new Type<>(Identifier.parse("harvestfestival:open_npc_chat"));
+
+    private static final StreamCodec<ByteBuf, List<NpcSelectionOption>> OPTIONS_CODEC =
+            NpcSelectionOption.STREAM_CODEC.apply(ByteBufCodecs.list());
 
     public static final StreamCodec<ByteBuf, OpenNpcChatPayload> STREAM_CODEC = StreamCodec.of(
             (buf, payload) -> {
@@ -101,6 +160,8 @@ public record OpenNpcChatPayload(
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.playerSpouseNameKey);
                 ByteBufCodecs.BOOL.encode(buf, payload.marriedToNpc);
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.shopClosedDialogueKey);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.selectionPromptKey);
+                OPTIONS_CODEC.encode(buf, payload.selectionOptions);
             },
             buf -> new OpenNpcChatPayload(
                     ByteBufCodecs.VAR_INT.decode(buf),
@@ -122,7 +183,9 @@ public record OpenNpcChatPayload(
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.STRING_UTF8.decode(buf)
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    OPTIONS_CODEC.decode(buf)
             )
     );
 
@@ -156,6 +219,10 @@ public record OpenNpcChatPayload(
         return !shopClosedDialogueKey.isEmpty();
     }
 
+    public boolean isSelectionMenu() {
+        return !selectionOptions.isEmpty();
+    }
+
     @Override
     public Type<OpenNpcChatPayload> type() {
         return TYPE;
@@ -169,10 +236,18 @@ public record OpenNpcChatPayload(
         var registrar = event.registrar("1");
         registrar.playToClient(TYPE, STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> clientHandler.accept(payload)));
+        registrar.playToClient(NpcHeadShakePayload.TYPE, NpcHeadShakePayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> NpcHeadShakePayload.dispatchClient(payload)));
         registrar.playToServer(GiveNpcGiftPayload.TYPE, GiveNpcGiftPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer serverPlayer) {
                         NpcGifts.handle(serverPlayer, payload.entityId());
+                    }
+                }));
+        registrar.playToServer(SelectNpcOptionPayload.TYPE, SelectNpcOptionPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        HfNpcEntity.handleSelectOption(serverPlayer, payload.entityId(), payload.optionId());
                     }
                 }));
         registrar.playToServer(CloseNpcChatPayload.TYPE, CloseNpcChatPayload.STREAM_CODEC, (payload, context) ->

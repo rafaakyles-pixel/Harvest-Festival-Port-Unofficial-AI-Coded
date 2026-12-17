@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:farming",
+  "category": "farming",
+  "icon": "minecraft:carrot",
+  "secret": false,
+  "order": 10
+}

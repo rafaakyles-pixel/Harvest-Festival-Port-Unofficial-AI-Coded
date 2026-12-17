@@ -86,6 +86,7 @@ public final class CreativeTabs {
         harvestfestival.crops.FieldResources.ALL.values().forEach(block -> output.accept(block.get()));
         output.accept(harvestfestival.npcs.NpcContent.BLUE_FEATHER.get());
         output.accept(harvestfestival.knowledge.KnowledgeContent.CALENDAR_ITEM.get());
+        output.accept(harvestfestival.knowledge.KnowledgeContent.STATS_BOOK.get());
         harvestfestival.crops.OrchardContent.TREES.forEach((species, tree) -> {
             if (!species.equals("apple")) output.accept(tree.product().get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
             output.accept(tree.leaves().get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);

@@ -1,7 +1,9 @@
 package harvestfestival.npcs.client;
 
 import harvestfestival.core.HfCore;
+import harvestfestival.npcs.HfNpcEntity;
 import harvestfestival.npcs.NpcContent;
+import harvestfestival.npcs.NpcHeadShakePayload;
 import harvestfestival.npcs.OpenNpcChatPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -27,6 +29,12 @@ public final class NpcClient {
                 current.suppressCloseNotify();
             }
             mc.setScreenAndShow(new NpcChatScreen(payload));
+        });
+        NpcHeadShakePayload.setClientHandler(payload -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null && mc.level.getEntity(payload.entityId()) instanceof HfNpcEntity npc) {
+                npc.startHeadShake(payload.durationTicks());
+            }
         });
     }
 

@@ -24,7 +24,7 @@ Não há tabela global acumulativa nem diário de fatias neste arquivo.
 | Quando consultar | Contrato vigente |
 | --- | --- |
 | Constantes compartilhadas (`HfCore.MOD_ID`), tags/contratos mínimos (`HfTags`, `SoilContract`, `SickleContract`), `OwnerAttachmentSync`, `NpcChatHooks`, pontes `SeasonService`/`EconomyService`/`ShippingValueService` e guarda arquitetural (`ArchitectureBoundaryTest`, Onda 1 `B1–B3`) | [Núcleo e fronteiras](porting/core.md) |
-| Bloco/item `harvestfestival:calendar`, `CalendarScreen`, snapshot de festivais/aniversários e escolha única de aniversário pelo jogador (Fatia 38) | [Conhecimento e interfaces](porting/knowledge.md) |
+| Bloco/item `harvestfestival:calendar`, `CalendarScreen`, snapshot de festivais/aniversários e escolha única de aniversário pelo jogador (Fatia 38); `harvestfestival:stats_book`, `StatsBookScreen`, coleções extensíveis por tags e guia inicial de notas (Fatias 39-A/B) | [Conhecimento e interfaces](porting/knowledge.md) |
 | Base de NPCs e 19 NPCs iniciais da vila (fatias 24, 26–35), nomes padronizados, diálogos, presentes, rotinas diárias/festivas (`NpcSchedule`), IA/dano/respawn (`NpcTownRespawn`), lojas, missões e casamento | [NPCs](porting/npcs.md) |
 | Motor de missões (`QuestRegistry`, `PlayerQuests`, `QuestEngine`, `QuestActions`, `QuestCommands`, 11 missões iniciais) | [Missões](porting/quests.md) |
 | Lojas e comércio (`ShopRegistry`, `ShopHours`, `ShopStockData`, `ShopTransactions`, `NpcShopScreen`, 6 lojas iniciais, requisitos de missão/casamento e bloqueio em festivais) | [Lojas](porting/shops.md) |

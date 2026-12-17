@@ -73,6 +73,24 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(NpcBirthdays::register);
         harvestfestival.npcs.NpcContent.register(modBus);
         harvestfestival.knowledge.KnowledgeContent.register(modBus);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.knowledge.StatsCollectionRegistry::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.knowledge.NoteRegistry::register);
+        harvestfestival.player.PlayerTracking.setNoteLearnedListener(
+                harvestfestival.knowledge.NoteDefinition::notifyLearned);
+        var farmingNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "farming");
+        var treesNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "trees");
+        var shippingNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "shipping");
+        harvestfestival.crops.CropSeedItem.addPlantedListener(
+                player -> harvestfestival.player.PlayerTracking.learnNote(player, farmingNote));
+        harvestfestival.crops.TreeSeedItem.addPlantedListener(
+                player -> harvestfestival.player.PlayerTracking.learnNote(player, treesNote));
+        harvestfestival.shipping.PlayerShipping.addDepositListener((holder, stack, count) -> {
+            if (holder instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                harvestfestival.player.PlayerTracking.learnNote(serverPlayer, shippingNote);
+            } else {
+                harvestfestival.player.PlayerTracking.learnNoteOn(holder, shippingNote);
+            }
+        });
         harvestfestival.quests.PlayerQuests.register(modBus);
         harvestfestival.quests.QuestNetwork.register(modBus);
         harvestfestival.shops.ShopNetwork.register(modBus);
@@ -84,17 +102,28 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.shops.ShopStockData::onNewDay);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcCommands::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcTownRespawn::onNewDay);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcDailyDialogueTracker::onNewDay);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcDailyDialogueTracker::onServerStopped);
         NeoForge.EVENT_BUS.addListener(harvestfestival.town.TownCommands::register);
         NeoForge.EVENT_BUS.addListener(BirthdayCommands::register);
         NeoForge.EVENT_BUS.addListener(NpcBirthdayCommands::register);
         PlayerShipping.register(modBus);
         harvestfestival.player.PlayerTracking.register(modBus);
         harvestfestival.player.PlayerTracking.registerEvents();
-        PlayerShipping.addShippedListener((holder, shippedCounts, totalGold) ->
-                harvestfestival.player.PlayerTracking.recordShippedBatchOn(holder, shippedCounts));
+        PlayerShipping.addShippedListener((holder, shippedCounts, totalGold) -> {
+            harvestfestival.player.PlayerTracking.recordShippedBatchOn(holder, shippedCounts);
+            if (holder instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                harvestfestival.player.PlayerTracking.learnNote(serverPlayer, shippingNote);
+            } else {
+                harvestfestival.player.PlayerTracking.learnNoteOn(holder, shippingNote);
+            }
+        });
         ShippingNetwork.register(modBus);
         ShippingContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(ShippingPrices::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.shipping.WorldShippingPrices::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.shipping.WorldShippingPrices::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.shipping.ShippingCommands::register);
         NeoForge.EVENT_BUS.addListener(PlayerShipping::newDay);
         NeoForge.EVENT_BUS.addListener(DailyUpdates::beforeTick);
         NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.ClockRules::register);

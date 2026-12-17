@@ -38,6 +38,8 @@ public final class PlayerShipping {
 
     private static final CopyOnWriteArrayList<ShippedBatchListener> SHIPPED_LISTENERS =
             new CopyOnWriteArrayList<>();
+    private static final CopyOnWriteArrayList<DepositListener> DEPOSIT_LISTENERS =
+            new CopyOnWriteArrayList<>();
 
     private PlayerShipping() {}
 
@@ -46,12 +48,25 @@ public final class PlayerShipping {
         void onShipped(IAttachmentHolder holder, Map<Identifier, Long> shippedCounts, long totalGold);
     }
 
+    @FunctionalInterface
+    public interface DepositListener {
+        void onDeposited(IAttachmentHolder holder, ItemStack stack, int count);
+    }
+
     public static void addShippedListener(ShippedBatchListener listener) {
         SHIPPED_LISTENERS.addIfAbsent(Objects.requireNonNull(listener, "listener"));
     }
 
     public static void removeShippedListener(ShippedBatchListener listener) {
         SHIPPED_LISTENERS.remove(listener);
+    }
+
+    public static void addDepositListener(DepositListener listener) {
+        DEPOSIT_LISTENERS.addIfAbsent(Objects.requireNonNull(listener, "listener"));
+    }
+
+    public static void removeDepositListener(DepositListener listener) {
+        DEPOSIT_LISTENERS.remove(listener);
     }
 
     public static void register(IEventBus modBus) {
@@ -75,8 +90,10 @@ public final class PlayerShipping {
     public static boolean depositInto(IAttachmentHolder holder, ItemStack held, ShippingValueService prices) {
         long price = prices.getSellValue(held);
         if (price <= 0) return false;
+        ItemStack snapshot = held.copyWithCount(1);
         holder.setData(QUEUE, holder.getData(QUEUE).append(held, price));
         held.shrink(1);
+        notifyDeposited(holder, snapshot, 1);
         return true;
     }
 
@@ -85,6 +102,13 @@ public final class PlayerShipping {
             throw new IllegalArgumentException("Invalid committed shipment");
         }
         holder.setData(QUEUE, holder.getData(QUEUE).append(stack, price, count));
+        notifyDeposited(holder, stack, count);
+    }
+
+    private static void notifyDeposited(IAttachmentHolder holder, ItemStack stack, int count) {
+        for (DepositListener listener : DEPOSIT_LISTENERS) {
+            listener.onDeposited(holder, stack, count);
+        }
     }
 
     public static void newDay(NewDayEvent event) {

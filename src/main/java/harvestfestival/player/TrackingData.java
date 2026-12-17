@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,11 +15,16 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 
-/** Immutable per-player history of obtained items and shipped item counts. */
-public record TrackingData(Set<Identifier> obtained, Map<Identifier, Long> shipped) {
-    public static final TrackingData EMPTY = new TrackingData(Set.of(), Map.of());
+/** Immutable per-player history of obtained items, shipped counts, and learned/read notes. */
+public record TrackingData(
+        Set<Identifier> obtained,
+        Map<Identifier, Long> shipped,
+        Set<Identifier> learnedNotes,
+        Set<Identifier> readNotes
+) {
+    public static final TrackingData EMPTY = new TrackingData(Set.of(), Map.of(), Set.of(), Set.of());
 
-    private static final Codec<Set<Identifier>> OBTAINED_CODEC = Identifier.CODEC.listOf().xmap(
+    private static final Codec<Set<Identifier>> IDENTIFIER_SET_CODEC = Identifier.CODEC.listOf().xmap(
             Set::copyOf,
             set -> set.stream().sorted(Comparator.comparing(Identifier::toString)).toList()
     );
@@ -26,8 +32,10 @@ public record TrackingData(Set<Identifier> obtained, Map<Identifier, Long> shipp
             Codec.unboundedMap(Identifier.CODEC, Codec.LONG);
 
     public static final MapCodec<TrackingData> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            OBTAINED_CODEC.optionalFieldOf("obtained", Set.of()).forGetter(TrackingData::obtained),
-            SHIPPED_CODEC.optionalFieldOf("shipped", Map.of()).forGetter(TrackingData::shipped)
+            IDENTIFIER_SET_CODEC.optionalFieldOf("obtained", Set.of()).forGetter(TrackingData::obtained),
+            SHIPPED_CODEC.optionalFieldOf("shipped", Map.of()).forGetter(TrackingData::shipped),
+            IDENTIFIER_SET_CODEC.optionalFieldOf("learned_notes", Set.of()).forGetter(TrackingData::learnedNotes),
+            IDENTIFIER_SET_CODEC.optionalFieldOf("read_notes", Set.of()).forGetter(TrackingData::readNotes)
     ).apply(instance, TrackingData::new));
     public static final Codec<TrackingData> CODEC = MAP_CODEC.codec();
 
@@ -36,8 +44,16 @@ public record TrackingData(Set<Identifier> obtained, Map<Identifier, Long> shipp
             TrackingData::obtained,
             ByteBufCodecs.map(HashMap::new, Identifier.STREAM_CODEC, ByteBufCodecs.VAR_LONG),
             TrackingData::shipped,
+            ByteBufCodecs.collection(HashSet::new, Identifier.STREAM_CODEC),
+            TrackingData::learnedNotes,
+            ByteBufCodecs.collection(HashSet::new, Identifier.STREAM_CODEC),
+            TrackingData::readNotes,
             TrackingData::new
     );
+
+    public TrackingData(Set<Identifier> obtained, Map<Identifier, Long> shipped) {
+        this(obtained, shipped, Set.of(), Set.of());
+    }
 
     public TrackingData {
         Set<Identifier> cleanObtained = new HashSet<>();
@@ -56,8 +72,26 @@ public record TrackingData(Set<Identifier> obtained, Map<Identifier, Long> shipp
                 }
             }
         }
+        Set<Identifier> cleanLearned = new HashSet<>();
+        if (learnedNotes != null) {
+            for (Identifier id : learnedNotes) {
+                if (id != null) {
+                    cleanLearned.add(id);
+                }
+            }
+        }
+        Set<Identifier> cleanRead = new HashSet<>();
+        if (readNotes != null) {
+            for (Identifier id : readNotes) {
+                if (id != null && cleanLearned.contains(id)) {
+                    cleanRead.add(id);
+                }
+            }
+        }
         obtained = Set.copyOf(cleanObtained);
         shipped = Map.copyOf(cleanShipped);
+        learnedNotes = Set.copyOf(cleanLearned);
+        readNotes = Set.copyOf(cleanRead);
     }
 
     public boolean hasObtained(Identifier itemId) {
@@ -82,6 +116,68 @@ public record TrackingData(Set<Identifier> obtained, Map<Identifier, Long> shipp
         return total;
     }
 
+    public boolean hasLearnedNote(Identifier noteId) {
+        Objects.requireNonNull(noteId, "noteId");
+        return learnedNotes.contains(noteId);
+    }
+
+    public boolean hasReadNote(Identifier noteId) {
+        Objects.requireNonNull(noteId, "noteId");
+        return readNotes.contains(noteId);
+    }
+
+    public boolean isNoteUnread(Identifier noteId) {
+        Objects.requireNonNull(noteId, "noteId");
+        return learnedNotes.contains(noteId) && !readNotes.contains(noteId);
+    }
+
+    public TrackingData learnNote(Identifier noteId) {
+        Objects.requireNonNull(noteId, "noteId");
+        if (learnedNotes.contains(noteId)) {
+            return this;
+        }
+        Set<Identifier> updated = new HashSet<>(learnedNotes);
+        updated.add(noteId);
+        return new TrackingData(obtained, shipped, updated, readNotes);
+    }
+
+    public TrackingData learnNotes(Collection<Identifier> noteIds) {
+        Objects.requireNonNull(noteIds, "noteIds");
+        if (noteIds.isEmpty()) {
+            return this;
+        }
+        Set<Identifier> updated = null;
+        for (Identifier noteId : noteIds) {
+            if (noteId != null && !learnedNotes.contains(noteId)) {
+                if (updated == null) {
+                    updated = new HashSet<>(learnedNotes);
+                }
+                updated.add(noteId);
+            }
+        }
+        if (updated == null) {
+            return this;
+        }
+        return new TrackingData(obtained, shipped, updated, readNotes);
+    }
+
+    public TrackingData markNoteRead(Identifier noteId) {
+        Objects.requireNonNull(noteId, "noteId");
+        if (!learnedNotes.contains(noteId) || readNotes.contains(noteId)) {
+            return this;
+        }
+        Set<Identifier> updated = new HashSet<>(readNotes);
+        updated.add(noteId);
+        return new TrackingData(obtained, shipped, learnedNotes, updated);
+    }
+
+    public TrackingData clearNotes() {
+        if (learnedNotes.isEmpty() && readNotes.isEmpty()) {
+            return this;
+        }
+        return new TrackingData(obtained, shipped, Set.of(), Set.of());
+    }
+
     public TrackingData markObtained(Identifier itemId) {
         Objects.requireNonNull(itemId, "itemId");
         if (obtained.contains(itemId)) {
@@ -89,7 +185,7 @@ public record TrackingData(Set<Identifier> obtained, Map<Identifier, Long> shipp
         }
         Set<Identifier> updated = new HashSet<>(obtained);
         updated.add(itemId);
-        return new TrackingData(updated, shipped);
+        return new TrackingData(updated, shipped, learnedNotes, readNotes);
     }
 
     public TrackingData recordShipped(Identifier itemId, long count) {
@@ -108,7 +204,7 @@ public record TrackingData(Set<Identifier> obtained, Map<Identifier, Long> shipp
         }
         Map<Identifier, Long> updatedShipped = new HashMap<>(shipped);
         updatedShipped.put(itemId, next);
-        return new TrackingData(updatedObtained, updatedShipped);
+        return new TrackingData(updatedObtained, updatedShipped, learnedNotes, readNotes);
     }
 
     public TrackingData recordShippedBatch(Map<Identifier, Long> shippedCounts) {
@@ -144,7 +240,9 @@ public record TrackingData(Set<Identifier> obtained, Map<Identifier, Long> shipp
         }
         return new TrackingData(
                 updatedObtained != null ? updatedObtained : obtained,
-                updatedShipped != null ? updatedShipped : shipped
+                updatedShipped != null ? updatedShipped : shipped,
+                learnedNotes,
+                readNotes
         );
     }
 

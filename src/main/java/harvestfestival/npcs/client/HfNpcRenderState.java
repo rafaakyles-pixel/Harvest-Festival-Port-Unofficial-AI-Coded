@@ -9,4 +9,5 @@ public class HfNpcRenderState extends HumanoidRenderState {
     public boolean slim;
     public float heightScale = 1.0F;
     public float renderOffset = 0.0F;
+    public float headShakeYawOffset = 0.0F;
 }

@@ -1,0 +1,8 @@
+{
+  "id": "harvestfestival:shipping",
+  "title_key": "harvestfestival.stats.collection.shipping",
+  "icon": "harvestfestival:strawberry",
+  "order": 0,
+  "include_priced_items": true,
+  "item_tags": []
+}

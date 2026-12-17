@@ -2,6 +2,7 @@ package harvestfestival.knowledge.client;
 
 import harvestfestival.core.HfCore;
 import harvestfestival.knowledge.OpenCalendarPayload;
+import harvestfestival.knowledge.OpenStatsBookPayload;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -21,6 +22,14 @@ public final class KnowledgeClient {
                 calendarScreen.updateSnapshot(payload.snapshot());
             } else {
                 mc.setScreenAndShow(new CalendarScreen(payload.snapshot()));
+            }
+        });
+        OpenStatsBookPayload.setClientHandler(payload -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.gui.screen() instanceof StatsBookScreen statsScreen) {
+                statsScreen.updateSnapshot(payload.snapshot());
+            } else {
+                mc.setScreenAndShow(new StatsBookScreen(payload.snapshot()));
             }
         });
     }

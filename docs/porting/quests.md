@@ -3,6 +3,7 @@
 ## Estado e recorte implementado
 
 - **Fatia 31 (aprovada pelo responsável em 06/12/2026 após ajuste de UX e revisão de recompensas/falas):** motor data-driven de missões recarregável via `/reload` (`QuestRegistry` em `data/harvestfestival/quests/`), persistência por jogador (`PlayerQuests` / `QuestProgressData`, attachment `harvestfestival:quests` com `copyOnDeath()` e sincronização isolada ao titular via `OwnerAttachmentSync`), regras puras de elegibilidade/prioridade/consumo atômico (`QuestEngine`), ações autoritativas cliente → servidor (`QuestActionPayload` / `QuestNetwork` / `QuestActions`), comandos administrativos (`QuestCommands`: `/hf quest [player] list | complete <id> | revoke <id> | purge`), integração nos NPCs (`DialogueEntry` com `requires_quest`/`requires_not_quest`, `OpenNpcChatPayload` ampliado para 17 campos, botão de missão em `NpcChatScreen` com tooltip do título e pré-visualização local da fala `start` antes de exibir `Aceitar Missão`), integração nas lojas (`requires_quest` em `ShopHours.OpeningWindow` e `ShopListing`), ativação de `harvestfestival.npc.jenni.shop.wednesday` e catálogo inicial fechado de 11 missões.
+- **Fatia 39-B (15–16/12/2026):** adicionado o campo opcional `notes` (`List<Identifier>`) em `QuestDefinition.Reward` e entrega automática via `PlayerTracking.learnNotes` em `QuestActions.grantRewards` (`grantNoteRewards`), populado em `meet_jenni` (`harvestfestival:supermarket`) e na 12ª missão `meet_jade` (`jade`, requer `meet_yulif`, entrega ferramentas básicas + `3× turnip_seeds` + `250` RP + notas `farming` e `sickle`, com o tutorial multi-etapa adiado para a Fatia 45). Adicionado também o campo booleano opcional `real_quest` (padrão `true`) em `QuestDefinition`, definido como `false` nos 7 JSONs de apresentação (`meet_*.json`) para ocultá-las da sub-aba `Concluídas` do Livro de Estatísticas preservando o progresso/dependências em `PlayerQuests`.
 - **Fora de escopo:** bloco/GUI `BlockQuestBoard`, missões dependentes de sistemas ainda não portados (animais, culinária, pesca, mineração, construções/edifícios, festivais, melhoria/reparo/bênção de ferramentas) e polimento visual de telas (adiado por decisão do responsável para fatia dedicada de UI).
 
 ## Evidência consultada no original
@@ -19,8 +20,9 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` e
 
 | ID (`harvestfestival:*`) | NPC | Tipo / Requisito | Recompensa |
 | --- | --- | --- | --- |
-| `meet_jenni` | `jenni` | `talk` | `250` RP, `4× harvestfestival:cucumber_seeds` |
+| `meet_jenni` | `jenni` | `talk` | `250` RP, `4× harvestfestival:cucumber_seeds`, nota `supermarket` |
 | `meet_yulif` | `yulif` | `talk` | `250` RP |
+| `meet_jade` | `jade` | `talk`, `meet_yulif` | `250` RP, `hoe`, `watering_can`, `sickle`, `3× turnip_seeds`, notas `farming` + `sickle` |
 | `meet_brandon` | `brandon` | `talk` | `250` RP |
 | `meet_tiberius` | `tiberius` | `talk` | `250` RP, `1× minecraft:clock` |
 | `meet_jim` | `jim` | `talk` | `250` RP |
@@ -33,7 +35,7 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` e
 
 ## Formato JSON, persistência e API pública
 
-- **Definição JSON (`QuestDefinition`):** `id`, `npc`, `title_key` (opcional, padrão `<ns>.quest.<path>.title`), `requires_quests` (lista opcional), `min_relationship` (`0..50000`, padrão `0`), `objective` (`type`: `"talk"` ou `"deliver"`, `item` literal ou `#tag` + `count` `1..640` apenas para `"deliver"`), `dialogues` (`start` e `reminder` opcionais não vazios, `complete` obrigatório) e `reward` (`gold >= 0`, `relationship` `0..50000`, `items` `[{item, count 1..64}]`).
+- **Definição JSON (`QuestDefinition`):** `id`, `npc`, `title_key` (opcional, padrão `<ns>.quest.<path>.title`), `requires_quests` (lista opcional), `min_relationship` (`0..50000`, padrão `0`), `objective` (`type`: `"talk"` ou `"deliver"`, `item` literal ou `#tag` + `count` `1..640` apenas para `"deliver"`), `dialogues` (`start` e `reminder` opcionais não vazios, `complete` obrigatório), `reward` (`gold >= 0`, `relationship` `0..50000`, `items` `[{item, count 1..64}]`, `notes` lista opcional de IDs de notas) e `real_quest` (booleano opcional, padrão `true`; `false` nas apresentações `meet_*.json`). Mantido construtor auxiliar de 8 argumentos (`realQuest = true`).
 - **Persistência (`QuestProgressData` + `PlayerQuests`):** record imutável `(Set<Identifier> active, Set<Identifier> completed)` com invariante disjunto (ID concluído é removido de `active`), `MAP_CODEC`/`STREAM_CODEC` e attachment `harvestfestival:quests` com `copyOnDeath()` e `OwnerAttachmentSync` (registrado via `OwnerAttachmentSync.registerForRefresh` para reenvio ao titular em login, respawn e troca de dimensão).
 - **Motor e protocolo (`QuestRegistry`, `QuestEngine`, `QuestActionPayload`, `QuestActions`, `QuestCommands`):**
   - `QuestRegistry.INSTANCE` (`SimplePreparableReloadListener`, registrado em `AddServerReloadListenersEvent`): rejeita JSON inválido ou `id` duplicado com aviso sem descartar arquivos válidos.

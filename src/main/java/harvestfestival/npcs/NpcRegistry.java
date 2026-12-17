@@ -83,18 +83,38 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
         return get(npcId).map(NpcDefinition::marriageCandidate).orElse(false);
     }
 
+    public static List<String> availableGreetings(NpcDefinition npc, Predicate<Identifier> completedQuests) {
+        return npc.dialogues().stream()
+                .filter(entry -> entry.isSelectable(completedQuests))
+                .filter(entry -> "greeting".equals(entry.type()))
+                .map(NpcDefinition.DialogueEntry::key)
+                .distinct()
+                .toList();
+    }
+
     public static Optional<String> selectGreeting(NpcDefinition npc, RandomSource random) {
         return selectGreeting(npc, random, id -> false);
     }
 
     public static Optional<String> selectGreeting(
             NpcDefinition npc, RandomSource random, Predicate<Identifier> completedQuests) {
-        List<NpcDefinition.DialogueEntry> candidates = npc.dialogues().stream()
-                .filter(entry -> entry.isSelectable(completedQuests))
-                .filter(entry -> "greeting".equals(entry.type()))
-                .toList();
+        List<String> candidates = availableGreetings(npc, completedQuests);
         if (candidates.isEmpty()) return Optional.empty();
-        return Optional.of(candidates.get(random.nextInt(candidates.size())).key());
+        return Optional.of(candidates.get(random.nextInt(candidates.size())));
+    }
+
+    public static List<String> availableFestivalDialogues(
+            NpcDefinition npc, Identifier festivalId, Predicate<Identifier> completedQuests) {
+        if (festivalId == null) {
+            return List.of();
+        }
+        return npc.dialogues().stream()
+                .filter(entry -> entry.isSelectable(completedQuests))
+                .filter(entry -> "festival".equals(entry.type()))
+                .filter(entry -> entry.festival().map(festivalId::equals).orElse(false))
+                .map(NpcDefinition.DialogueEntry::key)
+                .distinct()
+                .toList();
     }
 
     public static Optional<String> selectFestivalDialogue(
@@ -104,18 +124,23 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
 
     public static Optional<String> selectFestivalDialogue(
             NpcDefinition npc, Identifier festivalId, RandomSource random, Predicate<Identifier> completedQuests) {
-        if (festivalId == null) {
-            return Optional.empty();
-        }
-        List<NpcDefinition.DialogueEntry> candidates = npc.dialogues().stream()
-                .filter(entry -> entry.isSelectable(completedQuests))
-                .filter(entry -> "festival".equals(entry.type()))
-                .filter(entry -> entry.festival().map(festivalId::equals).orElse(false))
-                .toList();
+        List<String> candidates = availableFestivalDialogues(npc, festivalId, completedQuests);
         if (candidates.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(candidates.get(random.nextInt(candidates.size())).key());
+        return Optional.of(candidates.get(random.nextInt(candidates.size())));
+    }
+
+    public static List<String> eligibleDailyDialogues(
+            NpcDefinition npc, Optional<Identifier> activeFestivalId, Predicate<Identifier> completedQuests) {
+        if (activeFestivalId.isPresent()) {
+            List<String> festivalDialogues =
+                    availableFestivalDialogues(npc, activeFestivalId.get(), completedQuests);
+            if (!festivalDialogues.isEmpty()) {
+                return festivalDialogues;
+            }
+        }
+        return availableGreetings(npc, completedQuests);
     }
 
     public static Optional<String> selectWeatherDialogue(NpcDefinition npc, Weather tomorrow, RandomSource random) {

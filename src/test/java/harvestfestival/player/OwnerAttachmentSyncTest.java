@@ -53,9 +53,15 @@ class OwnerAttachmentSyncTest {
     @Test void trackingNeverEntersUnfilteredInitialPacketButUpdatesRemainComplete() throws Exception {
         Identifier turnip = Identifier.parse("harvestfestival:turnip");
         Identifier apple = Identifier.parse("minecraft:apple");
+        Identifier farmingNote = Identifier.parse("harvestfestival:farming");
+        Identifier shopsNote = Identifier.parse("harvestfestival:shops");
         verify(PlayerTracking.TRACKING.get(), List.of(
                 TrackingData.EMPTY,
-                new TrackingData(Set.of(turnip, apple), Map.of(turnip, 12L))
+                new TrackingData(
+                        Set.of(turnip, apple),
+                        Map.of(turnip, 12L),
+                        Set.of(farmingNote, shopsNote),
+                        Set.of(farmingNote))
         ));
     }
 

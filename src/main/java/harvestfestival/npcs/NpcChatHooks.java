@@ -46,6 +46,12 @@ public final class NpcChatHooks {
                 Optional<FestivalDefinition> activeFestival);
     }
 
+    public interface OptionHandler {
+        boolean handle(ServerPlayer player, HfNpcEntity npc, String optionId);
+    }
+
+    private static final OptionHandler DEFAULT_OPTION_HANDLER = (player, npc, optionId) -> false;
+
     private static final QuestHook DEFAULT_QUEST_HOOK = new QuestHook() {
         @Override
         public boolean isCompleted(ServerPlayer player, Identifier questId) {
@@ -88,6 +94,8 @@ public final class NpcChatHooks {
             new AtomicReference<>(DEFAULT_QUEST_PAYLOAD_FACTORY);
     private static final AtomicReference<IntFunction<CustomPacketPayload>> SHOP_PAYLOAD_FACTORY =
             new AtomicReference<>(DEFAULT_SHOP_PAYLOAD_FACTORY);
+    private static final AtomicReference<OptionHandler> OPTION_HANDLER =
+            new AtomicReference<>(DEFAULT_OPTION_HANDLER);
 
     private NpcChatHooks() {}
 
@@ -137,10 +145,19 @@ public final class NpcChatHooks {
         return Optional.ofNullable(SHOP_PAYLOAD_FACTORY.get().apply(entityId));
     }
 
+    public static void registerOptionHandler(OptionHandler handler) {
+        OPTION_HANDLER.set(Objects.requireNonNull(handler, "handler"));
+    }
+
+    public static boolean handleCustomOption(ServerPlayer player, HfNpcEntity npc, String optionId) {
+        return OPTION_HANDLER.get().handle(player, npc, optionId);
+    }
+
     public static void reset() {
         QUEST_HOOK.set(DEFAULT_QUEST_HOOK);
         SHOP_HOOK.set(DEFAULT_SHOP_HOOK);
         QUEST_PAYLOAD_FACTORY.set(DEFAULT_QUEST_PAYLOAD_FACTORY);
         SHOP_PAYLOAD_FACTORY.set(DEFAULT_SHOP_PAYLOAD_FACTORY);
+        OPTION_HANDLER.set(DEFAULT_OPTION_HANDLER);
     }
 }

@@ -19,6 +19,7 @@ class QuestRegistryTest {
     private static final List<String> QUEST_FILES = List.of(
             "meet_jenni",
             "meet_yulif",
+            "meet_jade",
             "meet_brandon",
             "meet_tiberius",
             "meet_jim",
@@ -85,6 +86,11 @@ class QuestRegistryTest {
             if (quest.id().getPath().startsWith("meet_")) {
                 assertEquals(0L, quest.reward().gold(),
                         "Meeting quest should not grant silent gold: " + quest.id());
+                assertFalse(quest.realQuest(),
+                        "Meeting quest should have real_quest = false: " + quest.id());
+            } else {
+                assertTrue(quest.realQuest(),
+                        "Non-meeting quest should default to real_quest = true: " + quest.id());
             }
             if (quest.reward().gold() > 0L) {
                 String expectedGold = quest.reward().gold() + "G";
@@ -115,6 +121,19 @@ class QuestRegistryTest {
         assertEquals(1, meetJenni.reward().items().size());
         assertEquals(Identifier.parse("harvestfestival:cucumber_seeds"), meetJenni.reward().items().getFirst().item());
         assertEquals(4, meetJenni.reward().items().getFirst().count());
+        assertEquals(List.of(Identifier.parse("harvestfestival:supermarket")), meetJenni.reward().notes());
+
+        QuestDefinition meetJade = table.byId().get(Identifier.parse("harvestfestival:meet_jade"));
+        assertNotNull(meetJade);
+        assertEquals(Identifier.parse("harvestfestival:jade"), meetJade.npcId());
+        assertEquals(List.of(Identifier.parse("harvestfestival:meet_yulif")), meetJade.requiresQuests());
+        assertEquals(0L, meetJade.reward().gold());
+        assertEquals(4, meetJade.reward().items().size());
+        assertEquals(
+                List.of(
+                        Identifier.parse("harvestfestival:farming"),
+                        Identifier.parse("harvestfestival:sickle")),
+                meetJade.reward().notes());
 
         QuestDefinition meetTiberius = table.byId().get(Identifier.parse("harvestfestival:meet_tiberius"));
         assertNotNull(meetTiberius);

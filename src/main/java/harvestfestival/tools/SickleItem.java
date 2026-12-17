@@ -1,10 +1,13 @@
 package harvestfestival.tools;
 
+import harvestfestival.core.HfCore;
 import harvestfestival.core.HfTags;
+import harvestfestival.player.PlayerTracking;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -23,11 +26,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemUseAnimation;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.common.tooltip.TooltipLocation;
 import net.neoforged.neoforge.event.RegisterTooltipAppendersEvent;
 
 /** Agricultural sickle; charging stores an area, cutting remains the mining callback. */
 public final class SickleItem extends Item {
+    public static final Identifier SICKLE_NOTE_ID = Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "sickle");
     public static final int MAX_DAMAGE = 128;
     public static final int USE_DURATION = 32000;
     private final ToolTier tier;
@@ -102,8 +107,13 @@ public final class SickleItem extends Item {
                     () -> performTask(stack, player.isCreative(), SickleRules.INSTANCE.rule(),
                     damage -> EnchantmentHelper.processDurabilityChange(server, stack, damage),
                     amount -> ToolEffort.consume(player, amount)));
+            PlayerTracking.learnNote(player, SICKLE_NOTE_ID);
         }
         return true;
+    }
+
+    public static boolean recordSickleNote(IAttachmentHolder holder) {
+        return PlayerTracking.learnNoteOn(holder, SICKLE_NOTE_ID);
     }
     public static void registerTooltips(RegisterTooltipAppendersEvent event) {
         event.registerAppender(TooltipLocation.POST_CUSTOM, (stack,context,display,player,flag,builder) -> {

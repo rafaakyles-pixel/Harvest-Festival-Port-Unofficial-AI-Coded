@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:supermarket",
+  "category": "township",
+  "icon": "harvestfestival:cucumber_seeds",
+  "secret": false,
+  "order": 30
+}

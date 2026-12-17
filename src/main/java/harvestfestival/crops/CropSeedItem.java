@@ -1,8 +1,12 @@
 package harvestfestival.crops;
 
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
@@ -11,7 +15,25 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 
 public final class CropSeedItem extends Item {
+    private static final CopyOnWriteArrayList<Consumer<ServerPlayer>> PLANTED_LISTENERS =
+            new CopyOnWriteArrayList<>();
+
     public CropSeedItem(Properties properties) { super(properties); }
+
+    public static void addPlantedListener(Consumer<ServerPlayer> listener) {
+        PLANTED_LISTENERS.addIfAbsent(Objects.requireNonNull(listener, "listener"));
+    }
+
+    public static void removePlantedListener(Consumer<ServerPlayer> listener) {
+        PLANTED_LISTENERS.remove(listener);
+    }
+
+    public static void notifyPlanted(ServerPlayer player) {
+        Objects.requireNonNull(player, "player");
+        for (Consumer<ServerPlayer> listener : PLANTED_LISTENERS) {
+            listener.accept(player);
+        }
+    }
 
     public interface Plot {
         boolean editable(BlockPos pos);
@@ -62,6 +84,9 @@ public final class CropSeedItem extends Item {
                 return false;
             }
         }, context.getClickedPos().above(), context.getClickedFace(), stack, definition);
+        if (planted > 0 && player instanceof ServerPlayer serverPlayer) {
+            notifyPlanted(serverPlayer);
+        }
         return planted > 0 ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 }

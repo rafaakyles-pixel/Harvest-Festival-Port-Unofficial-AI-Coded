@@ -75,6 +75,12 @@ class ShopRegistryTest {
         assertEquals(List.of(Season.SPRING), general.findListing("turnip_seeds").orElseThrow().seasons());
         assertEquals(3000L, general.findListing("peach_seeds").orElseThrow().cost());
         assertEquals(List.of(Season.SUMMER), general.findListing("peach_seeds").orElseThrow().seasons());
+        for (String treeSeedId : List.of("banana_seeds", "orange_seeds", "peach_seeds", "apple_seeds", "grape_seeds")) {
+            assertEquals(
+                    List.of(Identifier.parse("harvestfestival:trees")),
+                    general.findListing(treeSeedId).orElseThrow().notes(),
+                    "Missing trees note reward on " + treeSeedId);
+        }
         assertEquals(1500L, general.findListing("apple_seeds").orElseThrow().cost());
         assertEquals(List.of(Season.AUTUMN), general.findListing("apple_seeds").orElseThrow().seasons());
         assertEquals(1, general.findListing("hoe").orElseThrow().stock().orElseThrow());
@@ -96,7 +102,9 @@ class ShopRegistryTest {
         assertTrue(carpenter.hours().isOpen(DayOfWeek.FRIDAY, 17500));
         assertFalse(carpenter.hours().isOpen(DayOfWeek.SATURDAY, 12000));
         assertEquals(5, carpenter.listings().size());
-        assertEquals(80L, carpenter.findListing("shipping_box").orElseThrow().cost());
+        ShopListing shippingBox = carpenter.findListing("shipping_box").orElseThrow();
+        assertEquals(80L, shippingBox.cost());
+        assertEquals(List.of(Identifier.parse("harvestfestival:shipping")), shippingBox.notes());
         Identifier sellSprinkler = Identifier.parse("harvestfestival:sell_sprinkler");
         ShopListing ironSprinkler = carpenter.findListing("iron_sprinkler").orElseThrow();
         assertEquals(java.util.Optional.of(sellSprinkler), ironSprinkler.requiresQuest());

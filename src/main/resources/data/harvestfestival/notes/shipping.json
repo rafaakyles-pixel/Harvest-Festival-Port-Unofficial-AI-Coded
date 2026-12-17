@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:shipping",
+  "category": "township",
+  "icon": "harvestfestival:shipping_box",
+  "secret": false,
+  "order": 20
+}

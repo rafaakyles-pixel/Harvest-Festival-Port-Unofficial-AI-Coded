@@ -4,6 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import harvestfestival.player.RelationshipData;
+import harvestfestival.quests.QuestDefinition.Dialogues;
+import harvestfestival.quests.QuestDefinition.ItemMatcher;
+import harvestfestival.quests.QuestDefinition.ItemReward;
+import harvestfestival.quests.QuestDefinition.Objective;
+import harvestfestival.quests.QuestDefinition.ObjectiveType;
+import harvestfestival.quests.QuestDefinition.Reward;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -24,7 +31,8 @@ public record QuestDefinition(
         int minRelationship,
         Objective objective,
         Dialogues dialogues,
-        Reward reward
+        Reward reward,
+        boolean realQuest
 ) {
     public static final int MAX_DELIVER_COUNT = 640;
     public static final int MAX_ITEM_REWARD_COUNT = 64;
@@ -39,7 +47,8 @@ public record QuestDefinition(
                     .forGetter(RawQuest::minRelationship),
             Objective.CODEC.fieldOf("objective").forGetter(RawQuest::objective),
             Dialogues.CODEC.fieldOf("dialogues").forGetter(RawQuest::dialogues),
-            Reward.CODEC.optionalFieldOf("reward", Reward.NONE).forGetter(RawQuest::reward)
+            Reward.CODEC.optionalFieldOf("reward", Reward.NONE).forGetter(RawQuest::reward),
+            Codec.BOOL.optionalFieldOf("real_quest", true).forGetter(RawQuest::realQuest)
     ).apply(i, RawQuest::new)).flatXmap(
             raw -> {
                 String resolvedTitleKey = raw.titleKey()
@@ -53,7 +62,8 @@ public record QuestDefinition(
                         raw.minRelationship(),
                         raw.objective(),
                         raw.dialogues(),
-                        raw.reward()
+                        raw.reward(),
+                        raw.realQuest()
                 ));
             },
             def -> DataResult.success(new RawQuest(
@@ -64,9 +74,22 @@ public record QuestDefinition(
                     def.minRelationship(),
                     def.objective(),
                     def.dialogues(),
-                    def.reward()
+                    def.reward(),
+                    def.realQuest()
             ))
     );
+
+    public QuestDefinition(
+            Identifier id,
+            Identifier npcId,
+            String titleKey,
+            List<Identifier> requiresQuests,
+            int minRelationship,
+            Objective objective,
+            Dialogues dialogues,
+            Reward reward) {
+        this(id, npcId, titleKey, requiresQuests, minRelationship, objective, dialogues, reward, true);
+    }
 
     public QuestDefinition {
         if (id == null || npcId == null || objective == null || dialogues == null) {
@@ -257,8 +280,8 @@ public record QuestDefinition(
         }
     }
 
-    public record Reward(long gold, int relationship, List<ItemReward> items) {
-        public static final Reward NONE = new Reward(0L, 0, List.of());
+    public record Reward(long gold, int relationship, List<ItemReward> items, List<Identifier> notes) {
+        public static final Reward NONE = new Reward(0L, 0, List.of(), List.of());
 
         public static final Codec<Reward> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.LONG.validate(v -> v >= 0L
@@ -267,8 +290,13 @@ public record QuestDefinition(
                         .optionalFieldOf("gold", 0L).forGetter(Reward::gold),
                 Codec.intRange(0, RelationshipData.MAX_POINTS)
                         .optionalFieldOf("relationship", 0).forGetter(Reward::relationship),
-                ItemReward.CODEC.listOf().optionalFieldOf("items", List.of()).forGetter(Reward::items)
+                ItemReward.CODEC.listOf().optionalFieldOf("items", List.of()).forGetter(Reward::items),
+                Identifier.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(Reward::notes)
         ).apply(i, Reward::new));
+
+        public Reward(long gold, int relationship, List<ItemReward> items) {
+            this(gold, relationship, items, List.of());
+        }
 
         public Reward {
             if (gold < 0L) {
@@ -278,10 +306,11 @@ public record QuestDefinition(
                 throw new IllegalArgumentException("Quest reward relationship out of range: " + relationship);
             }
             items = items == null ? List.of() : List.copyOf(items);
+            notes = notes == null ? List.of() : List.copyOf(notes);
         }
 
         public boolean isEmpty() {
-            return gold == 0L && relationship == 0 && items.isEmpty();
+            return gold == 0L && relationship == 0 && items.isEmpty() && notes.isEmpty();
         }
     }
 
@@ -293,6 +322,7 @@ public record QuestDefinition(
             int minRelationship,
             Objective objective,
             Dialogues dialogues,
-            Reward reward
+            Reward reward,
+            boolean realQuest
     ) {}
 }

@@ -53,6 +53,8 @@ public class HfNpcRenderer extends MobRenderer<HfNpcEntity, HfNpcRenderState, Hu
         state.slim = entity.isSlimSkin();
         state.heightScale = entity.getNpcHeightScale();
         state.renderOffset = entity.getNpcRenderOffset();
+        state.headShakeYawOffset = entity.getHeadShakeYawOffset(partialTicks);
+        state.yRot += state.headShakeYawOffset;
     }
 
     @Override

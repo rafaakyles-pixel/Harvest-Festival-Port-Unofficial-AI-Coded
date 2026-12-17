@@ -1,6 +1,7 @@
 {
   "id": "harvestfestival:meet_yulif",
   "npc": "harvestfestival:yulif",
+  "real_quest": false,
   "objective": {
     "type": "talk"
   },

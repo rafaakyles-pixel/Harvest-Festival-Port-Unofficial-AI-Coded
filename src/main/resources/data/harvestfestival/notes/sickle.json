@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:sickle",
+  "category": "farming",
+  "icon": "harvestfestival:sickle",
+  "secret": false,
+  "order": 20
+}

@@ -93,6 +93,29 @@ class PlayerTrackingTest {
 
         TrackingData normalized = new TrackingData(Set.of(TURNIP_ID), Map.of(STICK_ID, 0L, APPLE_ID, -1L, TURNIP_ID, 5L));
         assertEquals(Map.of(TURNIP_ID, 5L), normalized.shipped());
+        assertTrue(normalized.learnedNotes().isEmpty());
+        assertTrue(normalized.readNotes().isEmpty());
+
+        Identifier farmingNote = Identifier.parse("harvestfestival:farming");
+        Identifier shopsNote = Identifier.parse("harvestfestival:shops");
+        TrackingData withNotes = TrackingData.EMPTY.learnNote(farmingNote);
+        assertSame(withNotes, withNotes.learnNote(farmingNote));
+        assertTrue(withNotes.hasLearnedNote(farmingNote));
+        assertFalse(withNotes.hasReadNote(farmingNote));
+        assertTrue(withNotes.isNoteUnread(farmingNote));
+
+        // Unlearned notes cannot be marked as read.
+        assertSame(withNotes, withNotes.markNoteRead(shopsNote));
+        assertFalse(withNotes.hasReadNote(shopsNote));
+
+        TrackingData readFarming = withNotes.markNoteRead(farmingNote);
+        assertTrue(readFarming.hasReadNote(farmingNote));
+        assertFalse(readFarming.isNoteUnread(farmingNote));
+        assertSame(readFarming, readFarming.markNoteRead(farmingNote));
+
+        // Read subset invariant enforced in constructor.
+        TrackingData enforcedSubset = new TrackingData(Set.of(), Map.of(), Set.of(farmingNote), Set.of(farmingNote, shopsNote));
+        assertEquals(Set.of(farmingNote), enforcedSubset.readNotes());
     }
 
     @Test
@@ -107,6 +130,13 @@ class PlayerTrackingTest {
         assertFalse(PlayerTracking.markObtainedOn(holder, TURNIP_ID));
         assertTrue(PlayerTracking.recordShippedOn(holder, STICK_ID, 12L));
         assertTrue(PlayerTracking.recordShippedOn(holder, STICK_ID, 8L));
+        Identifier farmingNote = Identifier.parse("harvestfestival:farming");
+        Identifier sickleNote = Identifier.parse("harvestfestival:sickle");
+        assertTrue(PlayerTracking.learnNoteOn(holder, farmingNote));
+        assertFalse(PlayerTracking.learnNoteOn(holder, farmingNote));
+        assertTrue(PlayerTracking.learnNotesOn(holder, List.of(farmingNote, sickleNote)));
+        assertTrue(PlayerTracking.markNoteReadOn(holder, farmingNote));
+        assertFalse(PlayerTracking.markNoteReadOn(holder, Identifier.parse("harvestfestival:unlearned")));
 
         SavedHolder reopened = reopen(holder, "tracking");
         TrackingData reloaded = reopened.getData(PlayerTracking.TRACKING);
@@ -115,6 +145,33 @@ class PlayerTrackingTest {
         assertTrue(reloaded.hasObtained(STICK_ID));
         assertEquals(20L, reloaded.shippedCount(STICK_ID));
         assertEquals(0L, reloaded.shippedCount(TURNIP_ID));
+        assertTrue(reloaded.hasLearnedNote(farmingNote));
+        assertTrue(reloaded.hasLearnedNote(sickleNote));
+        assertTrue(reloaded.hasReadNote(farmingNote));
+        assertFalse(reloaded.hasReadNote(sickleNote));
+        assertTrue(reloaded.isNoteUnread(sickleNote));
+
+        // Legacy NBT without learned_notes / read_notes decodes cleanly without breaking existing saves.
+        CompoundTag legacyTracking = new CompoundTag();
+        net.minecraft.nbt.ListTag obtainedList = new net.minecraft.nbt.ListTag();
+        obtainedList.add(net.minecraft.nbt.StringTag.valueOf("harvestfestival:turnip"));
+        legacyTracking.put("obtained", obtainedList);
+        TrackingData legacyDecoded = TrackingData.CODEC
+                .parse(net.minecraft.nbt.NbtOps.INSTANCE, legacyTracking)
+                .getOrThrow();
+        assertTrue(legacyDecoded.hasObtained(TURNIP_ID));
+        assertTrue(legacyDecoded.learnedNotes().isEmpty());
+        assertTrue(legacyDecoded.readNotes().isEmpty());
+
+        CompoundTag savedWithoutNotes = holder.save();
+        assertTrue(stripNoteFields(savedWithoutNotes));
+        var legacyHolder = new SavedHolder();
+        legacyHolder.load(savedWithoutNotes);
+        TrackingData legacyData = legacyHolder.getData(PlayerTracking.TRACKING);
+        assertTrue(legacyData.hasObtained(TURNIP_ID));
+        assertEquals(20L, legacyData.shippedCount(STICK_ID));
+        assertTrue(legacyData.learnedNotes().isEmpty());
+        assertTrue(legacyData.readNotes().isEmpty());
 
         var buffer = Unpooled.buffer();
         try {
@@ -159,9 +216,13 @@ class PlayerTrackingTest {
         };
 
         PlayerTracking.recordShippedOn(first, STICK_ID, 5L);
+        PlayerTracking.learnNoteOn(first, Identifier.parse("harvestfestival:farming"));
+        PlayerTracking.markNoteReadOn(first, Identifier.parse("harvestfestival:farming"));
         var replacement = new SavedHolder();
         method.invoke(null, HolderLookup.Provider.create(Stream.empty()), first, replacement, deathFilter);
         assertEquals(first.getData(PlayerTracking.TRACKING), replacement.getData(PlayerTracking.TRACKING));
+        assertTrue(replacement.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:farming")));
+        assertTrue(replacement.getData(PlayerTracking.TRACKING).hasReadNote(Identifier.parse("harvestfestival:farming")));
     }
 
     @Test
@@ -198,6 +259,19 @@ class PlayerTrackingTest {
 
         assertEquals(Optional.empty(), PlayerShipping.pay(holder));
         assertEquals(tracking, holder.getData(PlayerTracking.TRACKING));
+    }
+
+    private static boolean stripNoteFields(CompoundTag tag) {
+        boolean removed = tag.contains("learned_notes") || tag.contains("read_notes");
+        tag.remove("learned_notes");
+        tag.remove("read_notes");
+        for (String key : tag.keySet()) {
+            var child = tag.getCompound(key);
+            if (child.isPresent() && stripNoteFields(child.get())) {
+                removed = true;
+            }
+        }
+        return removed;
     }
 
     private SavedHolder reopen(SavedHolder original, String name) throws Exception {

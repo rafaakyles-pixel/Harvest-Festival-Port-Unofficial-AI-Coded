@@ -1,0 +1,12 @@
+{
+  "id": "harvestfestival:trees",
+  "category": "farming",
+  "icon": {
+    "type": "gui",
+    "texture": "harvestfestival:textures/gui/icons.png",
+    "u": 0,
+    "v": 64
+  },
+  "secret": false,
+  "order": 30
+}

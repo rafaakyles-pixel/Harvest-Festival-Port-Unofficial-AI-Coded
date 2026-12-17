@@ -233,7 +233,8 @@ public final class CropTestSupport implements AutoCloseable {
         }
         for (var item : List.of(harvestfestival.tools.ToolContent.WATERING_CAN.get(), harvestfestival.tools.ToolContent.WATERING_CAN_COPPER.get(),
                 harvestfestival.tools.ToolContent.WATERING_CAN_SILVER.get(), harvestfestival.tools.ToolContent.WATERING_CAN_GOLD.get(), harvestfestival.tools.ToolContent.WATERING_CAN_MYSTRIL.get(),
-                harvestfestival.npcs.NpcContent.BLUE_FEATHER.get())) {
+                harvestfestival.npcs.NpcContent.BLUE_FEATHER.get(),
+                harvestfestival.knowledge.KnowledgeContent.STATS_BOOK.get())) {
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
         }
     }

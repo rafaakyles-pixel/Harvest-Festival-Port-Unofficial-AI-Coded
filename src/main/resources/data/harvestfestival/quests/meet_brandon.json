@@ -1,6 +1,7 @@
 {
   "id": "harvestfestival:meet_brandon",
   "npc": "harvestfestival:brandon",
+  "real_quest": false,
   "objective": {
     "type": "talk"
   },

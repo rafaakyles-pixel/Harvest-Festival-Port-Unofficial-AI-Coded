@@ -2,9 +2,13 @@ package harvestfestival.player;
 
 import harvestfestival.core.HfCore;
 import harvestfestival.core.OwnerAttachmentSync;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -22,8 +26,16 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
-/** Persistent per-player attachment tracking obtained items and shipped item counts. */
+/** Persistent per-player attachment tracking obtained items, shipped counts, and learned/read notes. */
 public final class PlayerTracking {
+    @FunctionalInterface
+    public interface NoteLearnedListener {
+        void onNoteLearned(ServerPlayer player, Identifier noteId);
+    }
+
+    private static final NoteLearnedListener NO_OP_NOTE_LISTENER = (player, noteId) -> {};
+    private static final AtomicReference<NoteLearnedListener> NOTE_LEARNED_LISTENER =
+            new AtomicReference<>(NO_OP_NOTE_LISTENER);
     private static final Identifier AIR_ID = Identifier.withDefaultNamespace("air");
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
@@ -137,6 +149,102 @@ public final class PlayerTracking {
         Objects.requireNonNull(itemId, "itemId");
         TrackingData current = holder.getData(TRACKING);
         TrackingData updated = current.recordShipped(itemId, count);
+        if (!updated.equals(current)) {
+            holder.setData(TRACKING, updated);
+            return true;
+        }
+        return false;
+    }
+
+    public static void setNoteLearnedListener(NoteLearnedListener listener) {
+        NOTE_LEARNED_LISTENER.set(listener != null ? listener : NO_OP_NOTE_LISTENER);
+    }
+
+    public static void resetNoteLearnedListener() {
+        NOTE_LEARNED_LISTENER.set(NO_OP_NOTE_LISTENER);
+    }
+
+    public static boolean hasLearnedNote(Player player, Identifier noteId) {
+        return get(player).hasLearnedNote(noteId);
+    }
+
+    public static boolean hasReadNote(Player player, Identifier noteId) {
+        return get(player).hasReadNote(noteId);
+    }
+
+    public static boolean isNoteUnread(Player player, Identifier noteId) {
+        return get(player).isNoteUnread(noteId);
+    }
+
+    public static boolean learnNote(ServerPlayer player, Identifier noteId) {
+        Objects.requireNonNull(player, "player");
+        if (learnNoteOn(player, noteId)) {
+            NOTE_LEARNED_LISTENER.get().onNoteLearned(player, noteId);
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean learnNotes(ServerPlayer player, Collection<Identifier> noteIds) {
+        Objects.requireNonNull(player, "player");
+        List<Identifier> newlyLearned = learnNotesCollectOn(player, noteIds);
+        if (newlyLearned.isEmpty()) {
+            return false;
+        }
+        NoteLearnedListener listener = NOTE_LEARNED_LISTENER.get();
+        for (Identifier noteId : newlyLearned) {
+            listener.onNoteLearned(player, noteId);
+        }
+        return true;
+    }
+
+    public static boolean markNoteRead(ServerPlayer player, Identifier noteId) {
+        Objects.requireNonNull(player, "player");
+        return markNoteReadOn(player, noteId);
+    }
+
+    public static boolean learnNoteOn(IAttachmentHolder holder, Identifier noteId) {
+        Objects.requireNonNull(holder, "holder");
+        Objects.requireNonNull(noteId, "noteId");
+        TrackingData current = holder.getData(TRACKING);
+        TrackingData updated = current.learnNote(noteId);
+        if (!updated.equals(current)) {
+            holder.setData(TRACKING, updated);
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean learnNotesOn(IAttachmentHolder holder, Collection<Identifier> noteIds) {
+        return !learnNotesCollectOn(holder, noteIds).isEmpty();
+    }
+
+    private static List<Identifier> learnNotesCollectOn(IAttachmentHolder holder, Collection<Identifier> noteIds) {
+        Objects.requireNonNull(holder, "holder");
+        Objects.requireNonNull(noteIds, "noteIds");
+        if (noteIds.isEmpty()) {
+            return List.of();
+        }
+        TrackingData current = holder.getData(TRACKING);
+        List<Identifier> newlyLearned = new ArrayList<>();
+        for (Identifier noteId : noteIds) {
+            if (noteId != null && !current.hasLearnedNote(noteId) && !newlyLearned.contains(noteId)) {
+                newlyLearned.add(noteId);
+            }
+        }
+        if (newlyLearned.isEmpty()) {
+            return List.of();
+        }
+        TrackingData updated = current.learnNotes(newlyLearned);
+        holder.setData(TRACKING, updated);
+        return List.copyOf(newlyLearned);
+    }
+
+    public static boolean markNoteReadOn(IAttachmentHolder holder, Identifier noteId) {
+        Objects.requireNonNull(holder, "holder");
+        Objects.requireNonNull(noteId, "noteId");
+        TrackingData current = holder.getData(TRACKING);
+        TrackingData updated = current.markNoteRead(noteId);
         if (!updated.equals(current)) {
             holder.setData(TRACKING, updated);
             return true;

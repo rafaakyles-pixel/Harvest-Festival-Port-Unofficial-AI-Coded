@@ -19,6 +19,10 @@ public final class KnowledgeNetwork {
                 OpenCalendarPayload.TYPE,
                 OpenCalendarPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> OpenCalendarPayload.dispatchClient(payload)));
+        registrar.playToClient(
+                OpenStatsBookPayload.TYPE,
+                OpenStatsBookPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> OpenStatsBookPayload.dispatchClient(payload)));
         registrar.playToServer(
                 ChooseBirthdayPayload.TYPE,
                 ChooseBirthdayPayload.STREAM_CODEC,
@@ -27,9 +31,21 @@ public final class KnowledgeNetwork {
                         CalendarBirthdaySelection.handleServer(serverPlayer, payload);
                     }
                 }));
+        registrar.playToServer(
+                MarkNoteReadPayload.TYPE,
+                MarkNoteReadPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        NoteReadSelection.handleServer(serverPlayer, payload);
+                    }
+                }));
     }
 
     public static void sendOpenCalendar(ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, new OpenCalendarPayload(CalendarSnapshot.capture(player)));
+    }
+
+    public static void sendOpenStatsBook(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new OpenStatsBookPayload(StatsBookSnapshot.capture(player)));
     }
 }

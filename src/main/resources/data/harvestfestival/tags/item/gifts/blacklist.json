@@ -48,6 +48,7 @@
                    "minecraft:tnt_minecart",
                    "minecraft:pumpkin",
                    "minecraft:pumpkin_seeds",
-                   "#harvestfestival:calendars"
+                   "#harvestfestival:calendars",
+                   "harvestfestival:stats_book"
                ]
 }

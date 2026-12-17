@@ -39,6 +39,11 @@ public final class KnowledgeContent {
             props -> new CalendarBlockItem(CALENDAR.get(), props),
             Item.Properties::useBlockDescriptionPrefix);
 
+    public static final DeferredItem<StatsBookItem> STATS_BOOK = ITEMS.registerItem(
+            "stats_book",
+            StatsBookItem::new,
+            props -> props.stacksTo(1));
+
     private KnowledgeContent() {}
 
     public static void register(IEventBus modBus) {

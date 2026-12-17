@@ -1,6 +1,7 @@
 {
   "id": "harvestfestival:meet_tiberius",
   "npc": "harvestfestival:tiberius",
+  "real_quest": false,
   "objective": {
     "type": "talk"
   },

@@ -1,6 +1,7 @@
 {
   "id": "harvestfestival:meet_jenni",
   "npc": "harvestfestival:jenni",
+  "real_quest": false,
   "objective": {
     "type": "talk"
   },
@@ -14,6 +15,9 @@
         "item": "harvestfestival:cucumber_seeds",
         "count": 4
       }
+    ],
+    "notes": [
+      "harvestfestival:supermarket"
     ]
   }
 }

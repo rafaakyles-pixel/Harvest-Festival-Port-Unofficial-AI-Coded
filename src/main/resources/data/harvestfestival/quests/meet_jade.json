@@ -1,0 +1,39 @@
+{
+  "id": "harvestfestival:meet_jade",
+  "npc": "harvestfestival:jade",
+  "real_quest": false,
+  "requires_quests": [
+    "harvestfestival:meet_yulif"
+  ],
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.meet_jade.complete"
+  },
+  "reward": {
+    "relationship": 250,
+    "items": [
+      {
+        "item": "harvestfestival:hoe",
+        "count": 1
+      },
+      {
+        "item": "harvestfestival:watering_can",
+        "count": 1
+      },
+      {
+        "item": "harvestfestival:sickle",
+        "count": 1
+      },
+      {
+        "item": "harvestfestival:turnip_seeds",
+        "count": 3
+      }
+    ],
+    "notes": [
+      "harvestfestival:farming",
+      "harvestfestival:sickle"
+    ]
+  }
+}

@@ -3,9 +3,12 @@ package harvestfestival.tools;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import harvestfestival.core.HfCore;
 import harvestfestival.core.HfTags;
+import harvestfestival.player.PlayerTracking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -21,11 +24,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 public final class ToolActions {
+    public static final Identifier FARMING_NOTE_ID = Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "farming");
+
     private ToolActions() {}
 
     public enum Result { CHANGED, NO_MATCH, BLOCKED, EMPTY, UNCHANGED, AMBIGUOUS, FAILED }
@@ -99,7 +105,14 @@ public final class ToolActions {
                     }, stack, player.isCreative());
                 }, pos -> FarmToolTasks.complete(stack, itemTier, action, player.isCreative(), ToolEffortSettings.INSTANCE.rule(),
                         damage -> EnchantmentHelper.processDurabilityChange(server, stack, damage), amount -> ToolEffort.consume(serverPlayer, amount)));
+        if (changes > 0) {
+            PlayerTracking.learnNote(serverPlayer, FARMING_NOTE_ID);
+        }
         return changes > 0 ? InteractionResult.SUCCESS : InteractionResult.PASS;
+    }
+
+    public static boolean recordFarmingNote(IAttachmentHolder holder) {
+        return PlayerTracking.learnNoteOn(holder, FARMING_NOTE_ID);
     }
     private static boolean allowed(Level level, Player player, ItemStack stack, BlockPos pos, Direction face) {
         return face != Direction.DOWN && level.mayInteract(player, pos) && player.mayUseItemAt(pos, face, stack);

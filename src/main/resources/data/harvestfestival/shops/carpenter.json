@@ -13,7 +13,7 @@
   "listings": [
     { "id": "oak_log", "item": "minecraft:oak_log", "cost": 10 },
     { "id": "stone", "item": "minecraft:stone", "cost": 20 },
-    { "id": "shipping_box", "item": "harvestfestival:shipping_box", "cost": 80 },
+    { "id": "shipping_box", "item": "harvestfestival:shipping_box", "cost": 80, "notes": ["harvestfestival:shipping"] },
     { "id": "old_sprinkler", "item": "harvestfestival:old_sprinkler", "cost": 800 },
     { "id": "iron_sprinkler", "item": "harvestfestival:iron_sprinkler", "cost": 1500, "requires_quest": "harvestfestival:sell_sprinkler" }
   ]

@@ -23,9 +23,9 @@
     { "id": "pineapple_seeds", "item": "harvestfestival:pineapple_seeds", "cost": 2000, "seasons": ["summer"] },
     { "id": "watermelon_seeds", "item": "harvestfestival:watermelon_seeds", "cost": 250, "seasons": ["summer"] },
     { "id": "corn_seeds", "item": "harvestfestival:corn_seeds", "cost": 850, "seasons": ["summer"] },
-    { "id": "banana_seeds", "item": "harvestfestival:banana_seeds", "cost": 2500, "seasons": ["summer"] },
-    { "id": "orange_seeds", "item": "harvestfestival:orange_seeds", "cost": 2800, "seasons": ["summer"] },
-    { "id": "peach_seeds", "item": "harvestfestival:peach_seeds", "cost": 3000, "seasons": ["summer"] },
+    { "id": "banana_seeds", "item": "harvestfestival:banana_seeds", "cost": 2500, "seasons": ["summer"], "notes": ["harvestfestival:trees"] },
+    { "id": "orange_seeds", "item": "harvestfestival:orange_seeds", "cost": 2800, "seasons": ["summer"], "notes": ["harvestfestival:trees"] },
+    { "id": "peach_seeds", "item": "harvestfestival:peach_seeds", "cost": 3000, "seasons": ["summer"], "notes": ["harvestfestival:trees"] },
 
     { "id": "eggplant_seeds", "item": "harvestfestival:eggplant_seeds", "cost": 600, "seasons": ["autumn"] },
     { "id": "spinach_seeds", "item": "harvestfestival:spinach_seeds", "cost": 350, "seasons": ["autumn"] },
@@ -33,8 +33,8 @@
     { "id": "sweet_potato_seeds", "item": "harvestfestival:sweet_potato_seeds", "cost": 1000, "seasons": ["autumn"] },
     { "id": "green_pepper_seeds", "item": "harvestfestival:green_pepper_seeds", "cost": 900, "seasons": ["autumn"] },
     { "id": "beetroot_seeds", "item": "harvestfestival:beetroot_seeds", "cost": 550, "seasons": ["autumn"] },
-    { "id": "apple_seeds", "item": "harvestfestival:apple_seeds", "cost": 1500, "seasons": ["autumn"] },
-    { "id": "grape_seeds", "item": "harvestfestival:grape_seeds", "cost": 2700, "seasons": ["autumn"] },
+    { "id": "apple_seeds", "item": "harvestfestival:apple_seeds", "cost": 1500, "seasons": ["autumn"], "notes": ["harvestfestival:trees"] },
+    { "id": "grape_seeds", "item": "harvestfestival:grape_seeds", "cost": 2700, "seasons": ["autumn"], "notes": ["harvestfestival:trees"] },
 
     { "id": "grass_seeds", "item": "harvestfestival:grass_seeds", "cost": 500, "seasons": ["spring", "summer", "autumn"] },
     { "id": "wheat_seeds", "item": "harvestfestival:wheat_seeds", "cost": 150, "seasons": ["spring", "summer", "autumn"] },

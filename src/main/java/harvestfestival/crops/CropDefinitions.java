@@ -8,6 +8,7 @@ import com.mojang.logging.LogUtils;
 import harvestfestival.calendar.Season;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -120,6 +121,7 @@ public final class CropDefinitions extends SimplePreparableReloadListener<Map<Id
         active = Map.copyOf(definitions);
     }
     public CropDefinition get(Identifier id) { return active.get(id); }
+    public Collection<CropDefinition> all() { return active.values(); }
     public CropDefinition forSeed(ItemStack stack) {
         CropDefinition match = null;
         for (var definition : active.values()) {

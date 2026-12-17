@@ -1,5 +1,6 @@
 package harvestfestival.tools;
 
+import harvestfestival.core.HfClientConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.FluidTags;
@@ -40,12 +41,13 @@ public final class WateringCanItem extends Item {
     public static void registerTooltips(RegisterTooltipAppendersEvent event) {
         event.registerAppender(TooltipLocation.POST_CUSTOM, (stack, context, display, player, flag, builder) -> {
             if (!(stack.getItem() instanceof WateringCanItem can) || display.hideTooltip()
+                    || !HfClientConfig.showToolTooltips()
                     || !display.shows(ToolContent.WATER_STATE.get())) return;
-            int water = WateringCanState.get(stack).water();
-            builder.accept(Component.translatable("tooltip.harvestfestival.watering_can.water",
-                    water, WateringCanState.CAPACITY).withStyle(water == 0 ? ChatFormatting.RED : ChatFormatting.AQUA));
-            builder.accept(Component.translatable("tooltip.harvestfestival.watering_can.area",
-                    1 + 2 * can.tier.waterSides(), 1 + can.tier.waterFront()).withStyle(ChatFormatting.AQUA));
+            ToolTooltipFormatter.formatWateringCan(
+                    can.tier,
+                    FarmToolState.get(stack),
+                    WateringCanState.get(stack)
+            ).forEach(builder);
         });
     }
 

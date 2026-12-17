@@ -1,5 +1,6 @@
 package harvestfestival.tools;
 
+import harvestfestival.core.HfClientConfig;
 import harvestfestival.core.HfCore;
 import harvestfestival.core.HfTags;
 import harvestfestival.player.PlayerTracking;
@@ -116,16 +117,12 @@ public final class SickleItem extends Item {
         return PlayerTracking.learnNoteOn(holder, SICKLE_NOTE_ID);
     }
     public static void registerTooltips(RegisterTooltipAppendersEvent event) {
-        event.registerAppender(TooltipLocation.POST_CUSTOM, (stack,context,display,player,flag,builder) -> {
+        event.registerAppender(TooltipLocation.POST_CUSTOM, (stack, context, display, player, flag, builder) -> {
             if (!(stack.getItem() instanceof SickleItem sickle) || display.hideTooltip()
+                    || !HfClientConfig.showToolTooltips()
                     || !display.shows(ToolContent.SICKLE_STATE.get())) return;
-            var state = SickleState.get(stack);
-            if (state.validFor(sickle.tier) && sickle.tier != ToolTier.BASIC) {
-                var charged = ToolTier.charged(state.charge());
-                builder.accept(Component.translatable("tooltip.harvestfestival.sickle.area",1+2*charged.sickleSides(),1+charged.sickleFront()).withStyle(ChatFormatting.GOLD));
-                if (state.charge() < sickle.tier.chargeLimit()) builder.accept(Component.translatable("tooltip.harvestfestival.sickle.charge").withStyle(ChatFormatting.AQUA));
-                if (state.charge() > 0) builder.accept(Component.translatable("tooltip.harvestfestival.sickle.discharge").withStyle(ChatFormatting.RED));
-            }
+            ToolTooltipFormatter.formatSickle(sickle.tier, SickleState.get(stack), canUse(stack))
+                    .forEach(builder);
         });
     }
 }

@@ -1,5 +1,6 @@
 package harvestfestival.tools;
 
+import harvestfestival.core.HfClientConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -86,13 +87,11 @@ public final class HoeItem extends Item {
     public static void registerTooltips(RegisterTooltipAppendersEvent event) {
         event.registerAppender(TooltipLocation.POST_CUSTOM, (stack, context, display, player, flag, builder) -> {
             if (!(stack.getItem() instanceof HoeItem hoe) || display.hideTooltip()
+                    || !HfClientConfig.showToolTooltips()
                     || !display.shows(ToolContent.FARM_TOOL_STATE.get())) return;
             var state = FarmToolState.get(stack);
-            if (state.validFor(hoe.tier) && hoe.tier != ToolTier.BASIC) {
-                builder.accept(Component.translatable("tooltip.harvestfestival.hoe.area", 1 + ToolTier.charged(state.charge()).hoeFront()).withStyle(ChatFormatting.GOLD));
-                if (state.charge() < hoe.tier.chargeLimit()) builder.accept(Component.translatable("tooltip.harvestfestival.hoe.charge").withStyle(ChatFormatting.AQUA));
-                if (state.charge() > 0) builder.accept(Component.translatable("tooltip.harvestfestival.hoe.discharge").withStyle(ChatFormatting.RED));
-            }
+            boolean usable = FarmToolTasks.canUse(stack, hoe.tier, ToolAction.HOE);
+            ToolTooltipFormatter.formatHoe(hoe.tier, state, usable).forEach(builder);
         });
     }
 }

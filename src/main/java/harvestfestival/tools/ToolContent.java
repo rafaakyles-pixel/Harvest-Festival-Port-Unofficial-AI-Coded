@@ -69,6 +69,7 @@ public final class ToolContent {
         bus.addListener(WateringCanItem::registerTooltips);
         bus.addListener(HoeItem::registerTooltips);
         bus.addListener(SickleItem::registerTooltips);
+        ToolActionSync.register(bus);
         COMPONENTS.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);

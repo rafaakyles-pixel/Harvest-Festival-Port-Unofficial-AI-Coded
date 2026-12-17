@@ -1,5 +1,6 @@
 package harvestfestival.shipping;
 
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -9,6 +10,7 @@ public final class ShippingNetwork {
 
     public static void register(IEventBus modBus) {
         modBus.addListener(ShippingNetwork::registerPayloads);
+        ShippingPriceSync.registerEvents();
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
@@ -17,6 +19,11 @@ public final class ShippingNetwork {
                 MorningShippingSummaryPayload.TYPE,
                 MorningShippingSummaryPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> MorningShippingSummaryPayload.dispatchClient(payload))
+        );
+        registrar.playToClient(
+                ShippingPriceSync.Snapshot.TYPE,
+                ByteBufCodecs.fromCodec(ShippingPriceSync.Snapshot.CODEC),
+                (payload, context) -> context.enqueueWork(() -> ShippingPriceSync.applyClientSnapshot(payload))
         );
     }
 }

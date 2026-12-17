@@ -1,5 +1,6 @@
 package harvestfestival.crops;
 
+import harvestfestival.core.HfClientConfig;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -45,13 +46,12 @@ public final class TreeSeedItem extends Item {
     @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, Item.TooltipContext context,
             net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<net.minecraft.network.chat.Component> lines,
             net.minecraft.world.item.TooltipFlag flag) {
+        if (!HfClientConfig.showSeedTooltips() || display.hideTooltip()) {
+            return;
+        }
         var info = OrchardSync.client().trees().get(species);
         if (info != null) {
-            lines.accept(net.minecraft.network.chat.Component.translatable("tooltip.harvestfestival.tree_water"));
-            lines.accept(net.minecraft.network.chat.Component.translatable("tooltip.harvestfestival.tree_space", info.radius() * 2 + 1, info.radius() * 2 + 1));
-            lines.accept(net.minecraft.network.chat.Component.translatable("tooltip.harvestfestival.tree_maturity", info.maturity() - 1));
-            lines.accept(net.minecraft.network.chat.Component.translatable("tooltip.harvestfestival.tree_season",
-                    net.minecraft.network.chat.Component.translatable("harvestfestival.season." + info.season())));
+            CropTooltipFormatter.formatTreeSeed(info).forEach(lines);
         }
     }
     @Override public InteractionResult useOn(UseOnContext context) {

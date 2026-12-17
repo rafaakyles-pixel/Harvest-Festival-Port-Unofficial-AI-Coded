@@ -157,3 +157,10 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/cor
 - **Ouvinte de depósito (`PlayerShipping.DepositListener`):**
   - Adicionado `PlayerShipping.addDepositListener`/`removeDepositListener`, disparado em `depositInto` e `depositCommitted` para integrar aprendizados sem violar o DAG (`shipping` continua sem importar `player` ou `knowledge`).
 - **Validação (`.\gradlew.bat build test --rerun`):** `2` testes novos em `WorldShippingPricesTest` (round-trip NBT/CODEC, sincronização em `ShippingPrices` + depósito unitário em `PlayerShipping.depositInto`, remoção e chaves `en_us`/`pt_br` do comando), integrados à suíte de `515` testes executados sem falhas/erros/ignorados; execução real de `/hf shipping` no jogo e `runClient` não executadas pelo agente.
+
+---
+
+## Sincronização de preços para tooltips — Fatia 40-B
+
+- **`ShippingPriceSync` (`harvestfestival.shipping`):** payload `harvestfestival:shipping_prices_sync` (`playToClient` em `ShippingNetwork`, enviado em `OnDatapackSyncEvent` e republicado via `ShippingPriceSync.broadcast(server)` em `ShippingCommands.setPrice`/`removePrice`, limpo em `ShippingClient.logout`), resolvendo `ShippingPrices.INSTANCE.price` para todos os itens com valor positivo (incluindo regras por tag, prioridades e `WorldShippingPrices`). O consumo visual com checagem de revelação pertence a `harvestfestival.knowledge.client`, preservando o DAG (`shipping` não importa `player` nem `knowledge`).
+- **Validação (`.\gradlew.bat build test --rerun`):** round-trip de `ShippingPriceSync.Snapshot` coberto em `ItemTooltipsTest`, integrado aos `533` testes totais sem falhas.

@@ -93,7 +93,7 @@ public final class ToolActionRules extends SimplePreparableReloadListener<List<T
         return Map.copyOf(result);
     }
 
-    private static BlockState withProperty(BlockState state, String name, String value) {
+    static BlockState withProperty(BlockState state, String name, String value) {
         var property = state.getBlock().getStateDefinition().getProperty(name);
         if (property == null) throw new IllegalArgumentException("unknown property " + name);
         return withValue(state, property, value);

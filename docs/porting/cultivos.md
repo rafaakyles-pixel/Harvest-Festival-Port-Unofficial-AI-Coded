@@ -1,5 +1,15 @@
 # Cultivos — contrato vigente
 
+## Fatia 40-B — tooltips de sementes por tags e sincronização
+
+Implementada em 17/12/2026 nos pacotes existentes `harvestfestival.crops` (sem novo pacote ou mixin), respeitando `HfClientConfig.showSeedTooltips()`.
+
+- **Sincronização por tags (`CropTooltipInfo`, `CropTooltipSync`):** `CropDefinitions.all()` alimenta `CropTooltipSync.Snapshot` (`harvestfestival:crop_tooltips`, `playToClient` em `OnDatapackSyncEvent`), enviando `id`, `seed_tag`, estações ordenadas, dias de crescimento (`max(1, maturity - 1)`), dias/limite de rebrota (`maturity - regrowStage` apenas quando `regrowStage > 0 && maxHarvests > 1`, evitando falso aviso em `grass` onde `maxHarvests == 1`), `requires_water` e `requires_sickle` (`HfTags.SICKLES.equals(harvestToolTag)`). No cliente, `CropTooltipSync.clientMatch(ItemStack)` identifica sementes via `stack.is(TagKey<Item>)` (com fallback local em `CropDefinitions.INSTANCE.forSeed` antes de sincronia/em testes) e limpa em `OrchardClient.logout`.
+- **Formatação e registro cliente (`CropTooltipFormatter`, `OrchardClient`, `TreeSeedItem`):**
+  - `OrchardClient.registerTooltips` (`RegisterTooltipAppendersEvent` / `TooltipLocation.POST_CUSTOM`) emite estação(ões) colorida(s), dias de crescimento, rebrota e avisos `requires_sickle` / `no_water` para todas as sementes na tag sincronizada (inclusive sementes vanilla convertidas se associadas por tag).
+  - `TreeSeedItem.appendHoverText` delega para `CropTooltipFormatter.formatTreeSeed(OrchardSync.Info)` respeitando `HfClientConfig.showSeedTooltips()` e `TooltipDisplay.hideTooltip()`.
+- **Validação (`.\gradlew.bat build test --rerun`):** `ItemTooltipsTest` valida `CropTooltipInfo` e `CropTooltipFormatter` sobre os JSONs reais (`turnip`, `cucumber`, `grass`, árvores) e round-trip de `CropTooltipSync.Snapshot` (`20` cultivos), integrados aos `533` testes totais sem falhas; `runClient` não executado pelo agente.
+
 ## Fatia 23 — pesos da morte e apresentação murcha
 
 Aceite posterior em 05/12/2026: fatia 23 testada e aprovada pelo responsável. Sucede as pendências manuais da entrega, sem atribuir execução ao agente ou detalhar cenários não relatados.

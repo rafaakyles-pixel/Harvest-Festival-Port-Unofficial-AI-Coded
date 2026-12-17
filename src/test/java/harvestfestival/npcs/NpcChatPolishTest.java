@@ -8,6 +8,7 @@ import harvestfestival.calendar.NewDayEvent;
 import harvestfestival.calendar.Season;
 import harvestfestival.calendar.Weather;
 import harvestfestival.npcs.NpcChatModel.AdvanceResult;
+import harvestfestival.npcs.NpcChatModel.HeartFill;
 import harvestfestival.npcs.NpcChatModel.Mode;
 import harvestfestival.npcs.NpcInteractionFlow.Context;
 import harvestfestival.npcs.NpcInteractionFlow.Decision;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -350,6 +352,84 @@ class NpcChatPolishTest {
         assertEquals("Chat", NpcChatModel.stripSelectionPrefix("Chat"));
         assertEquals(100 - 22, NpcChatModel.computeActionButtonsBaseY(100, 342, 200, 100));
         assertEquals(100 - 48, NpcChatModel.computeActionButtonsBaseY(100, 342, 250, 100));
+
+        // 5-heart display scale with half-hearts across 0..50_000 RP
+        assertEquals(List.of(HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY),
+                NpcChatModel.displayHeartsForPoints(0));
+        assertEquals(List.of(HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY),
+                NpcChatModel.displayHeartsForPoints(4_999));
+        assertEquals(List.of(HeartFill.HALF, HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY),
+                NpcChatModel.displayHeartsForPoints(5_000));
+        assertEquals(List.of(HeartFill.FULL, HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY, HeartFill.EMPTY),
+                NpcChatModel.displayHeartsForPoints(10_000));
+        assertEquals(List.of(HeartFill.FULL, HeartFill.FULL, HeartFill.HALF, HeartFill.EMPTY, HeartFill.EMPTY),
+                NpcChatModel.displayHeartsForPoints(25_000));
+        assertEquals(List.of(HeartFill.FULL, HeartFill.FULL, HeartFill.FULL, HeartFill.FULL, HeartFill.FULL),
+                NpcChatModel.displayHeartsForPoints(50_000));
+        assertEquals(List.of(HeartFill.FULL, HeartFill.FULL, HeartFill.FULL, HeartFill.FULL, HeartFill.FULL),
+                NpcChatModel.displayHeartsForPoints(99_999));
+
+        // Adaptive wooden footer bar keeps full hint unclipped and scales gently on narrow layouts
+        NpcChatModel.FooterFit shortFit = NpcChatModel.computeFooterFit(272, 480, 120, 0);
+        assertEquals(252, shortFit.footerWidth());
+        assertEquals(1.0F, shortFit.textScale(), 1.0E-4F);
+
+        NpcChatModel.FooterFit expandedFit = NpcChatModel.computeFooterFit(272, 480, 245, 0);
+        assertEquals(261, expandedFit.footerWidth());
+        assertEquals(1.0F, expandedFit.textScale(), 1.0E-4F);
+
+        NpcChatModel.FooterFit scaledFit = NpcChatModel.computeFooterFit(272, 480, 290, 24);
+        assertEquals(272, scaledFit.footerWidth());
+        assertTrue(scaledFit.textScale() < 1.0F && scaledFit.textScale() >= 0.65F);
+        assertTrue(290 * scaledFit.textScale() <= (272 - 14 - 24) + 0.5F);
+    }
+
+    @Test
+    void chatThemeCodecStreamCodecAndAshleeOverrideWorkWithDefaultFallback() throws Exception {
+        JsonObject themeJson = new Gson().fromJson(
+                "{\"dialogue_box_sprite\":\"harvestfestival:custom/box\",\"border_tint\":\"#D4A359\",\"corner_item\":\"minecraft:wheat\"}",
+                JsonObject.class);
+        NpcDefinition.ChatTheme parsed =
+                NpcDefinition.ChatTheme.CODEC.parse(JsonOps.INSTANCE, themeJson).getOrThrow();
+        assertFalse(parsed.isDefault());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:custom/box")), parsed.dialogueBoxSprite());
+        assertEquals(Optional.of(0xFFD4A359), parsed.borderTint());
+        assertEquals(Optional.of(Identifier.parse("minecraft:wheat")), parsed.cornerItem());
+        assertTrue(parsed.nameTagSprite().isEmpty());
+        assertTrue(parsed.cornerIcon().isEmpty());
+
+        byte[] ashleeBytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/ashlee.json");
+        byte[] jadeBytes = readClasspathResource("/data/harvestfestival/npcs/harvestfestival/jade.json");
+        var loaded = NpcRegistry.read(
+                java.util.Map.of(
+                        Identifier.parse("harvestfestival:npcs/harvestfestival/ashlee.json"),
+                        new Resource(null, () -> new java.io.ByteArrayInputStream(ashleeBytes)),
+                        Identifier.parse("harvestfestival:npcs/harvestfestival/jade.json"),
+                        new Resource(null, () -> new java.io.ByteArrayInputStream(jadeBytes))),
+                msg -> fail("Unexpected warning: " + msg));
+
+        NpcDefinition ashlee = loaded.get(Identifier.parse("harvestfestival:ashlee"));
+        assertNotNull(ashlee);
+        assertTrue(ashlee.chatTheme().isPresent());
+        assertEquals(Optional.of(Identifier.parse("minecraft:egg")), ashlee.chatTheme().get().cornerItem());
+
+        NpcDefinition jade = loaded.get(Identifier.parse("harvestfestival:jade"));
+        assertNotNull(jade);
+        assertTrue(jade.chatTheme().isEmpty());
+        assertTrue(jade.chatTheme().orElse(NpcDefinition.ChatTheme.DEFAULT).isDefault());
+
+        var buffer = Unpooled.buffer();
+        try {
+            NpcDefinition.ChatTheme.STREAM_CODEC.encode(buffer, parsed);
+            assertEquals(parsed, NpcDefinition.ChatTheme.STREAM_CODEC.decode(buffer));
+            assertFalse(buffer.isReadable());
+
+            NpcDefinition.ChatTheme.STREAM_CODEC.encode(buffer, NpcDefinition.ChatTheme.DEFAULT);
+            assertEquals(NpcDefinition.ChatTheme.DEFAULT, NpcDefinition.ChatTheme.STREAM_CODEC.decode(buffer));
+            assertFalse(buffer.isReadable());
+        } finally {
+            buffer.release();
+        }
     }
 
     @Test
@@ -367,15 +447,15 @@ class NpcChatPolishTest {
         );
         var fullPayload = new OpenNpcChatPayload(
                 55,
-                "harvestfestival:jenni",
-                "harvestfestival.npc.jenni.name",
-                "harvestfestival:textures/entity/jenni.png",
-                "harvestfestival.npc.jenni.greeting1",
+                "harvestfestival:ashlee",
+                "harvestfestival.npc.ashlee.name",
+                "harvestfestival:textures/entity/ashlee.png",
+                "harvestfestival.npc.ashlee.greeting1",
                 1250L,
                 "Alex",
                 15_000,
                 "harvestfestival.npc.tooltip.clock",
-                "harvestfestival.npc.jenni.shop",
+                "harvestfestival.npc.ashlee.shop",
                 -1,
                 true,
                 true,
@@ -388,7 +468,11 @@ class NpcChatPolishTest {
                 "",
                 "",
                 options,
-                "harvestfestival.quest.deliver_turnips.reminder"
+                "harvestfestival.quest.deliver_turnips.reminder",
+                new NpcDefinition.ChatTheme(
+                        Optional.empty(), Optional.empty(), Optional.empty(),
+                        Optional.of(0xFF9C7240), Optional.empty(),
+                        Optional.of(Identifier.parse("minecraft:egg")))
         );
         assertTrue(fullPayload.isSelectionMenu());
         assertTrue(fullPayload.hasQuestReminder());
@@ -413,9 +497,9 @@ class NpcChatPolishTest {
             buffer.release();
         }
 
-        // Verify all 6 9-slice sprite textures and .png.mcmeta files exist on classpath
+        // Verify all 9-slice sprite textures and .png.mcmeta files + option_arrow.png exist on classpath
         for (String sprite : List.of(
-                "dialogue_box", "portrait_frame", "name_tag",
+                "dialogue_box", "portrait_frame", "name_tag", "footer_bar",
                 "option_normal", "option_hover", "option_disabled")) {
             byte[] png = readClasspathResource(
                     "/assets/harvestfestival/textures/gui/sprites/npc_chat/" + sprite + ".png");
@@ -425,6 +509,7 @@ class NpcChatPolishTest {
             JsonObject meta = new Gson().fromJson(new String(mcmeta, StandardCharsets.UTF_8), JsonObject.class);
             assertEquals("nine_slice", meta.getAsJsonObject("gui").getAsJsonObject("scaling").get("type").getAsString());
         }
+        assertTrue(readClasspathResource("/assets/harvestfestival/textures/gui/sprites/npc_chat/option_arrow.png").length > 0);
 
         // Translation coverage for new keys in both en_us and pt_br
         JsonObject enUs = new Gson().fromJson(

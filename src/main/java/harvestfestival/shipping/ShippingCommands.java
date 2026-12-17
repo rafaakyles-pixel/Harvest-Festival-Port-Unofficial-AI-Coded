@@ -63,6 +63,7 @@ public final class ShippingCommands {
             return 0;
         }
         WorldShippingPrices.get(ctx.getSource().getServer().overworld()).setPrice(itemId, value);
+        ShippingPriceSync.broadcast(ctx.getSource().getServer());
         ctx.getSource().sendSuccess(() -> Component.translatable(
                 "commands.harvestfestival.shipping.set", itemId.toString(), value), true);
         return 1;
@@ -76,6 +77,7 @@ public final class ShippingCommands {
                     "commands.harvestfestival.shipping.not_set", itemId.toString()));
             return 0;
         }
+        ShippingPriceSync.broadcast(ctx.getSource().getServer());
         ctx.getSource().sendSuccess(() -> Component.translatable(
                 "commands.harvestfestival.shipping.remove", itemId.toString()), true);
         return 1;

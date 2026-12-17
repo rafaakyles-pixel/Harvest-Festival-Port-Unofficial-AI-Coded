@@ -2,6 +2,7 @@ package harvestfestival.shipping.client;
 
 import harvestfestival.core.HfCore;
 import harvestfestival.shipping.MorningShippingSummaryPayload;
+import harvestfestival.shipping.ShippingPriceSync;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -38,5 +39,6 @@ public final class ShippingClient {
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         MorningShippingSummaryOverlay.clear();
+        ShippingPriceSync.clearClient();
     }
 }

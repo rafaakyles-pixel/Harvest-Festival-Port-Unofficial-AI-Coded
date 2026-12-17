@@ -857,7 +857,8 @@ public class HfNpcEntity extends PathfinderMob {
                 shopClosedDialogueKey,
                 selectionPromptKey,
                 selectionOptions,
-                questReminderDialogueKey
+                questReminderDialogueKey,
+                def.chatTheme().orElse(NpcDefinition.ChatTheme.DEFAULT)
         ));
     }
 

@@ -1,15 +1,23 @@
 package harvestfestival.npcs;
 
+import harvestfestival.player.RelationshipData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Pure state model for NpcChatScreen supporting progressive text reveal, pagination, and side response options. */
+/** Pure state model for NpcChatScreen supporting progressive text reveal, pagination, 5-heart display, and options. */
 public final class NpcChatModel {
     public static final int MAX_LINES_PER_PAGE = 4;
     public static final int MAX_VISIBLE_OPTIONS = 5;
+    public static final int DISPLAY_HEART_SLOTS = 5;
     public static final double DEFAULT_CHARS_PER_TICK = 1.5D;
+
+    public enum HeartFill {
+        EMPTY,
+        HALF,
+        FULL
+    }
 
     public enum Mode {
         DIALOGUE,
@@ -313,5 +321,36 @@ public final class NpcChatModel {
     public static int computeActionButtonsBaseY(int boxY, int boxVisualRight, int headerRight, int maxButtonWidth) {
         Objects.checkIndex(0, 1);
         return (boxVisualRight - maxButtonWidth >= headerRight + 6) ? (boxY - 22) : (boxY - 48);
+    }
+
+    public record FooterFit(int footerWidth, float textScale) {}
+
+    public static FooterFit computeFooterFit(
+            int dialogueWidth, int screenWidth, int hintWidth, int pageReserve) {
+        int minWidth = Math.max(80, dialogueWidth - 20);
+        int maxWidth = Math.min(Math.max(minWidth, screenWidth - 16), Math.max(dialogueWidth, minWidth));
+        int neededWidth = hintWidth + pageReserve + 16;
+        int footerWidth = Math.max(minWidth, Math.min(maxWidth, neededWidth));
+        int availableHintWidth = Math.max(40, (footerWidth - 14) - pageReserve);
+        float textScale = hintWidth > availableHintWidth
+                ? Math.max(0.65F, (float) availableHintWidth / (float) hintWidth)
+                : 1.0F;
+        return new FooterFit(footerWidth, textScale);
+    }
+
+    public static List<HeartFill> displayHeartsForPoints(int relationshipPoints) {
+        int halfHearts = RelationshipData.heartsFor(relationshipPoints);
+        List<HeartFill> slots = new ArrayList<>(DISPLAY_HEART_SLOTS);
+        for (int slot = 0; slot < DISPLAY_HEART_SLOTS; slot++) {
+            int fullThreshold = (slot + 1) * 2;
+            if (halfHearts >= fullThreshold) {
+                slots.add(HeartFill.FULL);
+            } else if (halfHearts == fullThreshold - 1) {
+                slots.add(HeartFill.HALF);
+            } else {
+                slots.add(HeartFill.EMPTY);
+            }
+        }
+        return List.copyOf(slots);
     }
 }

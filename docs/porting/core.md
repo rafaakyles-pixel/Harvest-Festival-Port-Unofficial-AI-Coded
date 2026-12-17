@@ -45,3 +45,9 @@ Consultar para constantes compartilhadas sem dependência de gameplay, contratos
 - Validação B1 (`--rerun`): **10 testes novos / 491 totais efetivamente executados** (`6` em `ArchitectureBoundaryTest`, `3` em `HfCoreTest`, `1` em `OwnerAttachmentSyncTest`), zero falhas/erros/ignorados.
 - Validação B2 (`--rerun`): **7 testes novos / 498 totais efetivamente executados** (`2` em `CoreContractsTest`, `2` em `SeasonServiceTest`, `1` em `EconomyServiceTest`, `1` em `NpcChatHooksTest`, `1` em `RelationshipCommandsTest`), zero falhas/erros/ignorados; `runClient` não executado pelo agente.
 - Validação B3 (`--rerun`): **4 testes novos / 502 totais efetivamente executados** (`1` em `ArchitectureBoundaryTest`, `1` em `EconomyServiceTest`, `2` em `ShippingValueServiceTest`), zero falhas/erros/ignorados; `runClient` não executado pelo agente.
+
+## Configuração cliente consolidada (Fatia 40-B)
+
+- `HfClientSettings` (`record` imutável com bounds de HUD e padrões `true` para exibições/recursos) e `HfClientConfig` (`ModConfigSpec SPEC` registrado como `ModConfig.Type.CLIENT` em `HarvestFestival`, substituindo o `SPEC` isolado de `CalendarHudConfig`) organizam `harvestfestival-client.toml` em 4 seções traduzidas (`hud`, `tools`, `dialogue`, `tooltips`), sem dependências de `harvestfestival.core` sobre outros pacotes do mod.
+- `CalendarHudConfig` delega integralmente a `HfClientConfig` preservando todas as chaves `[hud]`, limites e assinaturas públicas; `NpcDialogueCamera` e `NpcClient` consomem `enableDialogueCamera` e `hideHudDuringDialogue`; tooltips e wireframe consomem `showSeedTooltips`, `showToolTooltips`, `showShippingValueTooltips` e `showToolWireframe`.
+- **Validação (`.\gradlew.bat build test --rerun`):** `2` testes em `HfClientConfigTest` (padrões, clamps, isolamento do fallback e chaves `harvestfestival.configuration.*` em `en_us`/`pt_br`) + `ArchitectureBoundaryTest` (7 testes) sem violações.

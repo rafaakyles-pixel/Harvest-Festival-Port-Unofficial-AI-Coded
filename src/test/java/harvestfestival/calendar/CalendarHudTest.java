@@ -160,12 +160,18 @@ class CalendarHudTest {
         try {
             CalendarHudConfig.resetFallbackForTests();
             assertEquals(CalendarHudState.DEFAULT, CalendarHudConfig.current());
+            harvestfestival.core.HfClientConfig.apply(
+                    new harvestfestival.core.HfClientSettings(
+                            true, true, true, 0, 0, false, 0, 0, false,
+                            false, false, false, false, false, false));
             CalendarHudState updated = CalendarHudConfig.apply(
                     CalendarHudState.DEFAULT.move(HudEditTarget.GOLD, -15, 25).toggleHideTexture(HudEditTarget.GOLD));
             assertEquals(-15, updated.goldX());
             assertEquals(25, updated.goldY());
             assertTrue(updated.hideGoldTexture());
             assertEquals(updated, CalendarHudConfig.current());
+            assertFalse(harvestfestival.core.HfClientConfig.showToolWireframe());
+            assertFalse(harvestfestival.core.HfClientConfig.enableDialogueCamera());
             assertNotNull(CalendarHudConfig.SPEC);
         } finally {
             CalendarHudConfig.resetFallbackForTests();

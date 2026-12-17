@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-/** Server-to-client payload opening the NPC dialogue screen with pre-resolved server data and response options. */
+/** Server-to-client payload opening the NPC dialogue screen with pre-resolved server data, options, and optional theme. */
 public record OpenNpcChatPayload(
         int entityId,
         String npcId,
@@ -35,12 +35,14 @@ public record OpenNpcChatPayload(
         String shopClosedDialogueKey,
         String selectionPromptKey,
         List<NpcSelectionOption> selectionOptions,
-        String questReminderDialogueKey
+        String questReminderDialogueKey,
+        NpcDefinition.ChatTheme chatTheme
 ) implements CustomPacketPayload {
     public OpenNpcChatPayload {
         selectionPromptKey = selectionPromptKey == null ? "" : selectionPromptKey;
         selectionOptions = selectionOptions == null ? List.of() : List.copyOf(selectionOptions);
         questReminderDialogueKey = questReminderDialogueKey == null ? "" : questReminderDialogueKey;
+        chatTheme = chatTheme == null ? NpcDefinition.ChatTheme.DEFAULT : chatTheme;
     }
 
     public OpenNpcChatPayload(
@@ -64,29 +66,10 @@ public record OpenNpcChatPayload(
             String playerSpouseNameKey,
             boolean marriedToNpc) {
         this(
-                entityId,
-                npcId,
-                npcNameKey,
-                texture,
-                dialogueKey,
-                playerGold,
-                playerName,
-                relationshipPoints,
-                infoButtonLabelKey,
-                infoDialogueKey,
-                infoDialogueNumberArg,
-                giftable,
-                shopOpen,
-                questId,
-                questButtonLabelKey,
-                questTitleKey,
-                questPreviewDialogueKey,
-                playerSpouseNameKey,
-                marriedToNpc,
-                "",
-                "",
-                List.of(),
-                "");
+                entityId, npcId, npcNameKey, texture, dialogueKey, playerGold, playerName, relationshipPoints,
+                infoButtonLabelKey, infoDialogueKey, infoDialogueNumberArg, giftable, shopOpen,
+                questId, questButtonLabelKey, questTitleKey, questPreviewDialogueKey,
+                playerSpouseNameKey, marriedToNpc, "", "", List.of(), "", NpcDefinition.ChatTheme.DEFAULT);
     }
 
     public OpenNpcChatPayload(
@@ -111,29 +94,11 @@ public record OpenNpcChatPayload(
             boolean marriedToNpc,
             String shopClosedDialogueKey) {
         this(
-                entityId,
-                npcId,
-                npcNameKey,
-                texture,
-                dialogueKey,
-                playerGold,
-                playerName,
-                relationshipPoints,
-                infoButtonLabelKey,
-                infoDialogueKey,
-                infoDialogueNumberArg,
-                giftable,
-                shopOpen,
-                questId,
-                questButtonLabelKey,
-                questTitleKey,
-                questPreviewDialogueKey,
-                playerSpouseNameKey,
-                marriedToNpc,
-                shopClosedDialogueKey,
-                "",
-                List.of(),
-                "");
+                entityId, npcId, npcNameKey, texture, dialogueKey, playerGold, playerName, relationshipPoints,
+                infoButtonLabelKey, infoDialogueKey, infoDialogueNumberArg, giftable, shopOpen,
+                questId, questButtonLabelKey, questTitleKey, questPreviewDialogueKey,
+                playerSpouseNameKey, marriedToNpc, shopClosedDialogueKey, "", List.of(), "",
+                NpcDefinition.ChatTheme.DEFAULT);
     }
 
     public OpenNpcChatPayload(
@@ -160,29 +125,43 @@ public record OpenNpcChatPayload(
             String selectionPromptKey,
             List<NpcSelectionOption> selectionOptions) {
         this(
-                entityId,
-                npcId,
-                npcNameKey,
-                texture,
-                dialogueKey,
-                playerGold,
-                playerName,
-                relationshipPoints,
-                infoButtonLabelKey,
-                infoDialogueKey,
-                infoDialogueNumberArg,
-                giftable,
-                shopOpen,
-                questId,
-                questButtonLabelKey,
-                questTitleKey,
-                questPreviewDialogueKey,
-                playerSpouseNameKey,
-                marriedToNpc,
-                shopClosedDialogueKey,
-                selectionPromptKey,
-                selectionOptions,
-                "");
+                entityId, npcId, npcNameKey, texture, dialogueKey, playerGold, playerName, relationshipPoints,
+                infoButtonLabelKey, infoDialogueKey, infoDialogueNumberArg, giftable, shopOpen,
+                questId, questButtonLabelKey, questTitleKey, questPreviewDialogueKey,
+                playerSpouseNameKey, marriedToNpc, shopClosedDialogueKey, selectionPromptKey, selectionOptions, "",
+                NpcDefinition.ChatTheme.DEFAULT);
+    }
+
+    public OpenNpcChatPayload(
+            int entityId,
+            String npcId,
+            String npcNameKey,
+            String texture,
+            String dialogueKey,
+            long playerGold,
+            String playerName,
+            int relationshipPoints,
+            String infoButtonLabelKey,
+            String infoDialogueKey,
+            int infoDialogueNumberArg,
+            boolean giftable,
+            boolean shopOpen,
+            String questId,
+            String questButtonLabelKey,
+            String questTitleKey,
+            String questPreviewDialogueKey,
+            String playerSpouseNameKey,
+            boolean marriedToNpc,
+            String shopClosedDialogueKey,
+            String selectionPromptKey,
+            List<NpcSelectionOption> selectionOptions,
+            String questReminderDialogueKey) {
+        this(
+                entityId, npcId, npcNameKey, texture, dialogueKey, playerGold, playerName, relationshipPoints,
+                infoButtonLabelKey, infoDialogueKey, infoDialogueNumberArg, giftable, shopOpen,
+                questId, questButtonLabelKey, questTitleKey, questPreviewDialogueKey,
+                playerSpouseNameKey, marriedToNpc, shopClosedDialogueKey, selectionPromptKey, selectionOptions,
+                questReminderDialogueKey, NpcDefinition.ChatTheme.DEFAULT);
     }
 
     public static final Type<OpenNpcChatPayload> TYPE =
@@ -216,6 +195,7 @@ public record OpenNpcChatPayload(
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.selectionPromptKey);
                 OPTIONS_CODEC.encode(buf, payload.selectionOptions);
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.questReminderDialogueKey);
+                NpcDefinition.ChatTheme.STREAM_CODEC.encode(buf, payload.chatTheme);
             },
             buf -> new OpenNpcChatPayload(
                     ByteBufCodecs.VAR_INT.decode(buf),
@@ -240,7 +220,8 @@ public record OpenNpcChatPayload(
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     OPTIONS_CODEC.decode(buf),
-                    ByteBufCodecs.STRING_UTF8.decode(buf)
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    NpcDefinition.ChatTheme.STREAM_CODEC.decode(buf)
             )
     );
 

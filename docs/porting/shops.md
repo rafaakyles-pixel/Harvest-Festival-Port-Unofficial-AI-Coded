@@ -7,6 +7,7 @@
 - **Fatia 33 (implementada em 06/12/2026):** suporte opcional a `requires_marriage_eligible` em `ShopListing` (`RejectionReason.MARRIAGE_ELIGIBILITY_REQUIRED` em `ShopTransactions`), aplicado à oferta `blue_feather` (`harvestfestival:blue_feather`, `1000G`, `stock: 1`) em `general.json`, liberada quando o jogador possui ao menos 1 NPC casável (`marriage_candidate: true`) com `>= 50_000` RP.
 - **Fatia 35 (aprovada em 06/12/2026; complemento pós-35 na mesma data):** bloqueio das lojas durante festivais com `shops_open = false` (`FestivalDefinition.shopsOpen()` / `FestivalData.getActive(server)`) em `ShopRegistry.isOpen` / `isOpenForNpc`, `ShopTransactions.validatePurchase` / `handleOpenShop` / `handlePurchase` (retornando `SHOP_CLOSED`) e `HfNpcEntity.sendChatWithContext` (exibindo diálogo explicativo `.shop.festival_closed` em `NpcChatScreen` no complemento pós-35).
 - **Fatia 39-B (15/12/2026):** adicionado o campo opcional `notes` (`List<Identifier>`) em `ShopListing`, aplicado às 5 sementes de árvore de `general.json` (`harvestfestival:trees`) e à `shipping_box` de `carpenter.json` (`harvestfestival:shipping`); `ShopTransactions.handleOpenShop` ensina `harvestfestival:shops` ao abrir uma loja e `ShopTransactions.handlePurchase` ensina `listing.notes()` após entrega dos itens.
+- **Fatia 40-B (17/12/2026):** polimento completo de `NpcShopScreen` apoiado pelo modelo puro `NpcShopModel` (`harvestfestival.shops`): moldura em madeira quente consistente com `NpcChatScreen`, sem blur de fundo, ícone de moeda de `gui_elements.png` no saldo e nas ofertas, faixa de paginação no cabeçalho, barra de rolagem proporcional clicável entre `▲`/`▼` (`computeScrollbar`), navegação por teclado (`W`/`S`/setas, `PageUp`/`PageDown`, `Home`/`End`, `Enter`/`Espaço`, `Esc`), prévia ao vivo da quantidade/custo em lote ao segurar `Shift` (até 10 unidades limitado por estoque e ouro, via `computePurchaseQuantity`), tooltips completos do item e tooltips de ação/motivo no botão Comprar, além de feedback visual temporário (`45` ticks) ao confirmar compra via atualização de `OpenShopPayload`. Contratos e pacotes de `ShopTransactions` preservados intactos.
 - **Fora de escopo:** itens de sistemas ainda não portados (animais, culinária, pesca, mineração, blueprints de `buildings`, melhoria/reparo/bênção de ferramentas e lojas de festivais), venda de itens pelo jogador em lojas e requisitos de materiais/ano.
 
 ## Evidência consultada no original
@@ -45,7 +46,7 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` e
 
 ## APIs verificadas nos fontes 26.2 / NeoForge 26.2.0.93
 
-- `Minecraft#gui`, `Gui#screen`, `Screen#rebuildWidgets`, `GuiEventListener#mouseScrolled`, `Minecraft#hasShiftDown`, `Font#plainSubstrByWidth`, `GuiGraphicsExtractor#fill`/`outline`/`item`/`itemDecorations`/`setTooltipForNextFrame`, `BuiltInRegistries.ITEM#getOptional`/`getKey`, `Player#addItem`/`drop`, `StreamCodec.of`. Demais APIs de `SavedData` e `SimplePreparableReloadListener` reutilizam verificações já registradas nos contratos de calendário e NPCs.
+- `Minecraft#gui`, `Gui#screen`, `Screen#rebuildWidgets`, `Screen#tick`, `Screen#keyPressed(KeyEvent)`, `Screen#mouseClicked(MouseButtonEvent, boolean)`, `GuiEventListener#mouseScrolled`, `Minecraft#hasShiftDown`, `Font#plainSubstrByWidth`, `GuiGraphicsExtractor#fill`/`outline`/`item`/`itemDecorations`/`blit`/`setTooltipForNextFrame`/`setComponentTooltipForNextFrame`, `RenderPipelines.GUI_TEXTURED`, `BuiltInRegistries.ITEM#getOptional`/`getKey`, `Player#addItem`/`drop`, `StreamCodec.of`. Demais APIs de `SavedData` e `SimplePreparableReloadListener` reutilizam verificações já registradas nos contratos de calendário e NPCs.
 
 ## Divergências registradas em relação ao original
 
@@ -59,10 +60,11 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` e
 
 ## Validação e limitações
 
-- **Automatizada (fatias 30, 31, 33, 35 e pós-35):**
+- **Automatizada (fatias 30, 31, 33, 35, pós-35 e 40-B):**
   - `ShopHoursTest` (3 testes ao todo; +1 novo na fatia 31 cobrindo `OpeningWindow` com `requires_quest`).
   - `ShopRegistryTest` (2 testes: carga dos 6 JSONs reais incluindo validação da janela de quarta-feira da Jenni, `iron_sprinkler` no Yulif e `blue_feather` em `general.json`; rejeição segura de JSON inválido/duplicado).
   - `ShopTransactionsTest` (6 testes ao todo; +1 novo na fatia 31 cobrindo `requires_quest`, +1 novo na fatia 33 cobrindo `requires_marriage_eligible` e `MARRIAGE_ELIGIBILITY_REQUIRED`, e +1 novo na fatia 35 cobrindo bloqueio por `shops_open = false` e liberação com `shops_open = true`).
   - `NpcRegistryTest` (15 testes ao todo; +1 novo pós-35 cobrindo diálogos `.shop.festival_closed` e fallback).
-  - Suíte total via `.\gradlew.bat build test --rerun`: **461 testes efetivamente executados**, 0 falhas, 0 erros, 0 ignorados.
-- **Limitações:** `runClient`, servidor dedicado, validação visual da dica ajustada no rodapé de `NpcShopScreen`, compras com inventário cheio e `/reload` em mundo vivo não foram executados pelo agente; aceite da Fatia 30 informado pelo responsável para a entrega anterior ao ajuste pós-30.
+  - `NpcShopModelTest` (3 testes novos na fatia 40-B: seleção/rolagem/barra de rolagem/cálculo `Shift`, confirmação e expiração do feedback de compra em `OpenShopPayload`, e chaves `en_us`/`pt_br` da loja polida).
+  - Suíte total via `.\gradlew.bat build test --rerun`: **533 testes efetivamente executados em 98 suítes** (461 na pós-35), 0 falhas, 0 erros, 0 ignorados.
+- **Limitações:** `runClient`, servidor dedicado, validação visual da `NpcShopScreen` polida em jogo, compras com inventário cheio e `/reload` em mundo vivo não foram executados pelo agente; aceite da Fatia 30 informado pelo responsável para a entrega anterior ao ajuste pós-30.

@@ -1,5 +1,6 @@
 package harvestfestival.npcs.client;
 
+import harvestfestival.core.HfClientConfig;
 import harvestfestival.npcs.HfNpcEntity;
 import harvestfestival.npcs.NpcDialogueCameraModel;
 import net.minecraft.client.Minecraft;
@@ -16,6 +17,10 @@ public final class NpcDialogueCamera {
     private NpcDialogueCamera() {}
 
     public static void onClientTick(ClientTickEvent.Post event) {
+        if (!HfClientConfig.enableDialogueCamera()) {
+            MODEL.reset();
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui.screen() instanceof NpcChatScreen chat) {
             MODEL.tick(true, chat.entityId());
@@ -25,6 +30,9 @@ public final class NpcDialogueCamera {
     }
 
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        if (!HfClientConfig.enableDialogueCamera()) {
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || event.getCamera().isDetached()) {
             return;
@@ -54,6 +62,9 @@ public final class NpcDialogueCamera {
     }
 
     public static void onComputeFov(ViewportEvent.ComputeFov event) {
+        if (!HfClientConfig.enableDialogueCamera()) {
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || event.getCamera().isDetached()) {
             return;

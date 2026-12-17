@@ -1,5 +1,21 @@
 # Ferramentas e solo — contratos vigentes
 
+## Fatia 40-B — tooltips de ferramentas e wireframe da área carregada
+
+Implementada em 17/12/2026 em `harvestfestival.tools` (sem pacote `.client` novo e sem novo mixin), respeitando `HfClientConfig.showToolTooltips()` e `HfClientConfig.showToolWireframe()`.
+
+- **Tooltips de ferramentas (`ToolTooltipFormatter`):** formatador puro consumido em `HoeItem.registerTooltips`, `WateringCanItem.registerTooltips` e `SickleItem.registerTooltips` (`RegisterTooltipAppendersEvent` / `TooltipLocation.POST_CUSTOM`). Exibe tier colorido (`BASIC`..`MYSTRIL`), domínio (`0%..100%` via `Math.floor`, alinhado a `RenderToolLevel`), aviso vermelho quando quebrada (`!canUse`), reserva de água (`water / 128`) e área do regador, além da área atual da enxada/foice (inclusive `1×1` no básico) e dicas de carga/descarga.
+- **Wireframe da área (`ToolActionSync`, `ToolAreaPreview`, `ToolAreaWireframeClient`):**
+  - `ToolActionSync` (`harvestfestival:tool_actions_sync`, `playToClient` em `OnDatapackSyncEvent`) sincroniza as regras ativas de `ToolActionRules` para o cliente (com fallback local quando vazio e limpeza em `ClientPlayerNetworkEvent.LoggingOut`).
+  - `ToolAreaPreview.compute` calcula exatamente os alvos afetados sem inventar área fora da lógica real do servidor:
+    - **Enxada (`HoeItem`):** exige `canUse` e `clickedFace != DOWN`; suprime prévia ao agachar fora de uso contínuo (clique vai descarregar); usa carga atual ou carga progressiva ao segurar (`useElapsedTicks / 20`); percorre `ToolArea.positions` e filtra por regra única `HOE` (`#tillable` + ar acima + estado diferente do resultado). Cor âmbar `0xC8F5C452`.
+    - **Regador (`WateringCanItem`):** exige `canUse`, `clickedFace != DOWN` e `water > 0`; percorre `ToolArea.positions` nos planos `y-1`/`y`, resolve cultivo via `ToolActions.resolveTarget`, filtra por regra única `WATER` (`#waterable` ainda não molhado), deduplica em `LinkedHashSet` e limita ao estoque de água quando `!creative`. Cor azul-água `0xC848B9FF`.
+    - **Foice (`SickleItem`):** exige `canUse` e âncora válida em `SickleArea.isTarget` (`#crops` ou `#sickle_weeds`); usa carga atual ou progressiva ao segurar (mantém área ao agachar); percorre `SickleArea.positions` filtrando apenas alvos `SickleArea.isTarget`. Cor verde `0xC86EE06C`.
+  - `ToolAreaWireframeClient` usa `ExtractBlockOutlineRenderStateEvent` + `CustomBlockOutlineRenderer` para desenhar cada `VoxelShape` via `OrderedSubmitNodeCollector.submitShapeOutline` (`RenderTypes.lines()` e `RenderTypes.secondaryBlockOutline()` em alto contraste), cancelando a borda vanilla padrão apenas quando o bloco sob a mira também faz parte dos alvos (evitando z-fighting).
+- **Divergências registradas:** o original `ItemHoe.getBlocks` em `RenderToolBreak` excluía o centro e não cobria regador nem foice; no port, o wireframe cobre as três ferramentas e exibe exatamente os alvos reais (incluindo o centro quando elegível).
+- **APIs verificadas nos fontes 26.2 / NeoForge 26.2.0.93:** `ExtractBlockOutlineRenderStateEvent`, `CustomBlockOutlineRenderer`, `OrderedSubmitNodeCollector.submitShapeOutline`, `RenderTypes.lines()`, `RenderTypes.secondaryBlockOutline()`, `BlockStateModel.hasMaterialFlag`, `VoxelShape` / `Shapes.block()`, `LivingEntity.getUseItem` / `getUseItemRemainingTicks`.
+- **Validação (`.\gradlew.bat build test --rerun`):** `4` testes novos em `ToolAreaPreviewAndTooltipTest` (alinhamento 1-a-1 de enxada/regador/foice nas 4 orientações horizontais e 5 tiers, carga ao vivo por ticks, filtros de regras/água, round-trip `ToolActionSync.Snapshot`, `ToolTooltipFormatter` e chaves `en_us`/`pt_br`), integrados aos `533` testes totais sem falhas; `runClient` não executado pelo agente.
+
 ## Fatia 25 — foice nas ervas daninhas HF
 
 Implementada em 06/12/2026 no domínio estrito da erva daninha HF (`harvestfestival:weed`) via tag `data/harvestfestival/tags/block/sickle_weeds.json`, reutilizando `harvestfestival.tools` e `harvestfestival.crops`, sem pacote `gathering` novo, sem mixin e sem campo persistido.

@@ -7,6 +7,9 @@
   "slim": false,
   "marriage_candidate": true,
   "texture": "harvestfestival:textures/entity/ashlee.png",
+  "chat_theme": {
+    "corner_item": "minecraft:egg"
+  },
   "dialogues": [
     { "key": "harvestfestival.npc.ashlee.greeting1", "type": "greeting" },
     { "key": "harvestfestival.npc.ashlee.greeting2", "type": "greeting" },

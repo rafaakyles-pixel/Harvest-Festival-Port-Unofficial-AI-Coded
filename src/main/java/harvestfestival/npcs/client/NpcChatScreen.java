@@ -8,12 +8,13 @@ import harvestfestival.npcs.HfNpcEntity;
 import harvestfestival.npcs.NpcChatHooks;
 import harvestfestival.npcs.NpcChatModel;
 import harvestfestival.npcs.NpcChatModel.AdvanceResult;
+import harvestfestival.npcs.NpcChatModel.HeartFill;
+import harvestfestival.npcs.NpcDefinition;
 import harvestfestival.npcs.NpcDialogueText;
 import harvestfestival.npcs.NpcSelectionOption;
 import harvestfestival.npcs.NpcSelectionOption.ActionKind;
 import harvestfestival.npcs.OpenNpcChatPayload;
 import harvestfestival.npcs.SelectNpcOptionPayload;
-import harvestfestival.player.RelationshipData;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -40,7 +41,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Polished NPC dialogue screen with 3D bust portrait, fused name tag, 9-slice sprites, and right-aligned option cards. */
+/** Warm rustic oak-framed NPC dialogue screen with 3D bust, integrated 5-heart plaque, wooden footer bar, and themes. */
 public class NpcChatScreen extends Screen {
     public static final Identifier SPRITE_DIALOGUE_BOX =
             Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc_chat/dialogue_box");
@@ -48,23 +49,32 @@ public class NpcChatScreen extends Screen {
             Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc_chat/portrait_frame");
     public static final Identifier SPRITE_NAME_TAG =
             Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc_chat/name_tag");
+    public static final Identifier SPRITE_FOOTER_BAR =
+            Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc_chat/footer_bar");
     public static final Identifier SPRITE_OPTION_NORMAL =
             Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc_chat/option_normal");
     public static final Identifier SPRITE_OPTION_HOVER =
             Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc_chat/option_hover");
     public static final Identifier SPRITE_OPTION_DISABLED =
             Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc_chat/option_disabled");
+    public static final Identifier SPRITE_OPTION_ARROW =
+            Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "npc_chat/option_arrow");
 
     private static final Identifier HEART_CONTAINER_SPRITE =
             Identifier.withDefaultNamespace("hud/heart/container");
+    private static final Identifier HEART_HALF_SPRITE =
+            Identifier.withDefaultNamespace("hud/heart/half");
     private static final Identifier HEART_FULL_SPRITE =
             Identifier.withDefaultNamespace("hud/heart/full");
 
     private static final int LINE_HEIGHT = 10;
     private static final int HEART_SIZE = 9;
     private static final int HEART_SPACING = 9;
+    private static final int HEARTS_TOTAL_WIDTH = NpcChatModel.DISPLAY_HEART_SLOTS * HEART_SPACING;
+    private static final int NAME_TAG_HEIGHT = 19;
+    private static final int FOOTER_HEIGHT = 16;
     private static final int OPTION_ROW_HEIGHT = 20;
-    private static final int OPTION_ROW_GAP = 2;
+    private static final int OPTION_ROW_GAP = 3;
 
     private final OpenNpcChatPayload payload;
     private final NpcChatModel model;
@@ -106,26 +116,27 @@ public class NpcChatScreen extends Screen {
     }
 
     private LayoutMetrics computeLayout() {
-        int portraitSize = this.width < 290 ? 46 : 58;
+        int portraitSize = this.width < 300 ? 58 : 68;
         int gap = 3;
-        int maxTotalWidth = Math.max(200, this.width - 16);
-        int dialogueWidth = Math.min(256, Math.max(140, maxTotalWidth - portraitSize - gap));
+        int maxTotalWidth = Math.max(220, this.width - 16);
+        int dialogueWidth = Math.min(272, Math.max(150, maxTotalWidth - portraitSize - gap));
         int dialogueHeight = portraitSize;
         int totalWidth = portraitSize + gap + dialogueWidth;
         int groupLeft = (this.width - totalWidth) / 2;
         int portraitX = groupLeft;
         int boxX = groupLeft + portraitSize + gap;
-        int boxY = Math.max(36, this.height - dialogueHeight - 20);
-        int textWrapWidth = Math.max(96, dialogueWidth - 26);
+        int boxY = Math.max(32, this.height - dialogueHeight - 22);
+        int textWrapWidth = Math.max(96, dialogueWidth - 36);
 
         Component spouseBadge = payload.marriedToNpc()
                 ? Component.translatable("harvestfestival.npc.spouse_badge")
                 : Component.empty();
         int nameTextWidth = this.font.width(this.title)
-                + (payload.marriedToNpc() ? 6 + this.font.width(spouseBadge) : 0);
-        int nameTagWidth = Math.min(dialogueWidth - 16, Math.max(54, nameTextWidth + 16));
-        int nameTagX = boxX + 8;
-        int nameTagY = boxY - 13;
+                + (payload.marriedToNpc() ? 5 + this.font.width(spouseBadge) : 0);
+        int naturalTagWidth = 8 + nameTextWidth + 8 + HEARTS_TOTAL_WIDTH + 8;
+        int nameTagWidth = Math.min(dialogueWidth - 26, Math.max(88, naturalTagWidth));
+        int nameTagX = boxX + 10;
+        int nameTagY = boxY - NAME_TAG_HEIGHT + 4;
 
         return new LayoutMetrics(
                 portraitX,
@@ -150,17 +161,17 @@ public class NpcChatScreen extends Screen {
             NpcSelectionOption opt = visible.get(row);
             int globalIndex = model.scrollOffset() + row;
             String label = "[" + (globalIndex + 1) + "] " + resolvedOptionLabel(opt);
-            int width = 14 + this.font.width(label);
+            int width = 18 + this.font.width(label);
             if (opt.hasItemRequirement()) {
                 String countText = String.valueOf(opt.requiredCount());
                 width += 6 + 16 + 3 + this.font.width(countText);
             }
             maxNatural = Math.max(maxNatural, width);
         }
-        int columnWidth = Math.clamp(maxNatural, 98, Math.min(188, layout.dialogueWidth() - 4));
+        int columnWidth = Math.clamp(maxNatural, 108, Math.min(192, layout.dialogueWidth() - 8));
         int optionX = layout.boxX() + layout.dialogueWidth() - columnWidth;
-        boolean overlapsHeader = optionX < layout.nameTagX() + layout.nameTagWidth() + 6;
-        int stackBottomY = overlapsHeader ? layout.nameTagY() - 14 : layout.boxY() - 4;
+        boolean overlapsTag = optionX < layout.nameTagX() + layout.nameTagWidth() + 8;
+        int stackBottomY = overlapsTag ? layout.nameTagY() - 4 : layout.boxY() - 6;
         int totalHeight = visible.size() * OPTION_ROW_HEIGHT
                 + Math.max(0, visible.size() - 1) * OPTION_ROW_GAP;
         int topY = stackBottomY - totalHeight;
@@ -267,35 +278,92 @@ public class NpcChatScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         LayoutMetrics layout = computeLayout();
+        NpcDefinition.ChatTheme theme = payload.chatTheme();
+        Identifier portraitSprite = theme.portraitFrameSprite().orElse(SPRITE_PORTRAIT_FRAME);
+        Identifier dialogueSprite = theme.dialogueBoxSprite().orElse(SPRITE_DIALOGUE_BOX);
+        Identifier nameTagSprite = theme.nameTagSprite().orElse(SPRITE_NAME_TAG);
+        int frameTint = theme.borderTint().orElse(-1);
 
-        // 1. Portrait frame + 3D NPC bust on the left
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_PORTRAIT_FRAME,
-                layout.portraitX(), layout.boxY(), layout.portraitSize(), layout.portraitSize());
+        // 1. Left portrait frame + 3D NPC bust
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, portraitSprite,
+                layout.portraitX(), layout.boxY(), layout.portraitSize(), layout.portraitSize(), frameTint);
         renderNpcPortrait(graphics, layout, mouseX, mouseY, partialTick);
 
-        // 2. Dialogue box + fused name tag + hearts
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_DIALOGUE_BOX,
-                layout.boxX(), layout.boxY(), layout.dialogueWidth(), layout.dialogueHeight());
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_NAME_TAG,
-                layout.nameTagX(), layout.nameTagY(), layout.nameTagWidth(), 16);
+        // 2. Wooden footer bar tucked cleanly under the dialogue box
+        OptionsLayout optionsLayout = computeOptionsLayout(layout);
+        renderWoodenFooterBar(graphics, layout, optionsLayout, frameTint);
 
-        renderNameAndHearts(graphics, layout);
+        // 3. Main wooden corner-post dialogue box + warm oak name/hearts plaque
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, dialogueSprite,
+                layout.boxX(), layout.boxY(), layout.dialogueWidth(), layout.dialogueHeight(), frameTint);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, nameTagSprite,
+                layout.nameTagX(), layout.nameTagY(), layout.nameTagWidth(), NAME_TAG_HEIGHT, frameTint);
+        renderNameAndHeartsInsideTag(graphics, layout);
+
+        // 4. Optional per-NPC corner decoration inside top-right corner
+        renderCornerDecoration(graphics, layout, theme);
+
+        // 5. Dialogue text + golden advance/end arrow
         renderDialogueText(graphics, layout, partialTick);
 
-        // 3. Right-aligned compact options panel above the dialogue box
-        OptionsLayout optionsLayout = computeOptionsLayout(layout);
+        // 6. Right-aligned compact options stack above the dialogue box
         if (!optionsLayout.visible().isEmpty()) {
             renderOptionsColumn(graphics, optionsLayout, mouseX, mouseY);
         }
 
-        renderFooterHints(graphics, layout, optionsLayout);
-
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private void renderNameAndHeartsInsideTag(GuiGraphicsExtractor graphics, LayoutMetrics layout) {
+        int heartsX = layout.nameTagX() + layout.nameTagWidth() - 8 - HEARTS_TOTAL_WIDTH;
+        int heartsY = layout.nameTagY() + 5;
+        List<HeartFill> hearts = NpcChatModel.displayHeartsForPoints(payload.relationshipPoints());
+        for (int i = 0; i < hearts.size(); i++) {
+            int x = heartsX + (i * HEART_SPACING);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER_SPRITE, x, heartsY, HEART_SIZE, HEART_SIZE);
+            HeartFill fill = hearts.get(i);
+            if (fill == HeartFill.FULL) {
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_FULL_SPRITE, x, heartsY, HEART_SIZE, HEART_SIZE);
+            } else if (fill == HeartFill.HALF) {
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_HALF_SPRITE, x, heartsY, HEART_SIZE, HEART_SIZE);
+            }
+        }
+
+        int textX = layout.nameTagX() + 8;
+        int textY = layout.nameTagY() + 5;
+        int availableNameWidth = Math.max(16, (heartsX - 8) - textX);
+        if (payload.marriedToNpc()) {
+            Component badge = Component.translatable("harvestfestival.npc.spouse_badge");
+            int badgeWidth = this.font.width(badge);
+            String clippedName = clipToWidth(
+                    this.title.getString(), Math.max(14, availableNameWidth - badgeWidth - 5));
+            graphics.text(this.font, clippedName, textX, textY, 0xFFFFFFFF, true);
+            graphics.text(this.font, badge, textX + this.font.width(clippedName) + 5, textY, 0xFFFFB2C8, true);
+        } else {
+            String clippedName = clipToWidth(this.title.getString(), availableNameWidth);
+            graphics.text(this.font, clippedName, textX, textY, 0xFFFFFFFF, true);
+        }
+    }
+
+    private void renderCornerDecoration(
+            GuiGraphicsExtractor graphics, LayoutMetrics layout, NpcDefinition.ChatTheme theme) {
+        int iconX = layout.boxX() + layout.dialogueWidth() - 22;
+        int iconY = layout.boxY() + 4;
+        if (theme.cornerIcon().isPresent()) {
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, theme.cornerIcon().get(), iconX, iconY, 16, 16);
+            return;
+        }
+        if (theme.cornerItem().isPresent()) {
+            Item item = BuiltInRegistries.ITEM.getOptional(theme.cornerItem().get()).orElse(Items.AIR);
+            if (item != Items.AIR) {
+                graphics.item(new ItemStack(item), iconX, iconY);
+            }
+        }
     }
 
     private void renderNpcPortrait(
             GuiGraphicsExtractor graphics, LayoutMetrics layout, int mouseX, int mouseY, float partialTick) {
-        int pad = 5;
+        int pad = 6;
         int x0 = layout.portraitX() + pad;
         int y0 = layout.boxY() + pad;
         int x1 = layout.portraitX() + layout.portraitSize() - pad;
@@ -331,7 +399,7 @@ public class NpcChatScreen extends Screen {
                 isBaby = npcState.isBaby;
             }
             float bustCenterY = isBaby ? 0.78F : 1.56F;
-            float scale = innerSize * 1.28F;
+            float scale = innerSize * 1.26F;
             Vector3f translation = new Vector3f(0.0F, bustCenterY, 0.0F);
 
             graphics.enableScissor(x0, y0, x1, y1);
@@ -340,7 +408,6 @@ public class NpcChatScreen extends Screen {
             return;
         }
 
-        // 2D skin face fallback when entity is not tracked locally
         Identifier skin = Identifier.tryParse(payload.texture());
         if (skin != null) {
             graphics.blit(RenderPipelines.GUI_TEXTURED, skin, x0, y0, 8.0F, 8.0F, innerSize, innerSize, 8, 8, 64, 64);
@@ -348,38 +415,11 @@ public class NpcChatScreen extends Screen {
         }
     }
 
-    private void renderNameAndHearts(GuiGraphicsExtractor graphics, LayoutMetrics layout) {
-        int filledHearts = RelationshipData.heartsFor(payload.relationshipPoints());
-        int heartsX = layout.nameTagX() + 2;
-        int heartsY = layout.nameTagY() - 11;
-        for (int i = 0; i < RelationshipData.MAX_HEARTS; i++) {
-            int x = heartsX + (i * HEART_SPACING);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER_SPRITE, x, heartsY, HEART_SIZE, HEART_SIZE);
-            if (i < filledHearts) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_FULL_SPRITE, x, heartsY, HEART_SIZE, HEART_SIZE);
-            }
-        }
-
-        int textX = layout.nameTagX() + 8;
-        int textY = layout.nameTagY() + 4;
-        int availableNameWidth = layout.nameTagWidth() - 16;
-        if (payload.marriedToNpc()) {
-            Component badge = Component.translatable("harvestfestival.npc.spouse_badge");
-            int badgeWidth = this.font.width(badge);
-            String clippedName = clipToWidth(this.title.getString(), Math.max(16, availableNameWidth - badgeWidth - 6));
-            graphics.text(this.font, clippedName, textX, textY, 0xFFFFF3D6, true);
-            graphics.text(this.font, badge, textX + this.font.width(clippedName) + 6, textY, 0xFFFF80AB, true);
-        } else {
-            String clippedName = clipToWidth(this.title.getString(), Math.max(16, availableNameWidth));
-            graphics.text(this.font, clippedName, textX, textY, 0xFFFFF3D6, true);
-        }
-    }
-
     private void renderDialogueText(GuiGraphicsExtractor graphics, LayoutMetrics layout, float partialTick) {
         int visibleChars = model.visibleCharCount(partialTick);
         int lineCount = model.currentPageLines().size();
-        int textX = layout.boxX() + 10;
-        int textY = layout.boxY() + 8;
+        int textX = layout.boxX() + 12;
+        int textY = layout.boxY() + 11;
         for (int i = 0; i < lineCount; i++) {
             String visibleLine = model.visibleLineText(i, visibleChars);
             if (!visibleLine.isEmpty()) {
@@ -388,14 +428,77 @@ public class NpcChatScreen extends Screen {
         }
 
         if (model.isCurrentPageRevealed()) {
-            int indicatorX = layout.boxX() + layout.dialogueWidth() - 14;
-            int indicatorY = layout.boxY() + layout.dialogueHeight() - 14;
-            if (model.hasNextPage()) {
-                int bob = (animationTicks / 8) % 2;
-                graphics.text(this.font, "▼", indicatorX, indicatorY + bob, 0xFFFFE082, true);
-            } else {
-                graphics.text(this.font, "▸", indicatorX, indicatorY, 0xFFD8D0C5, true);
-            }
+            int arrowX = layout.boxX() + layout.dialogueWidth() - 19;
+            int arrowY = layout.boxY() + layout.dialogueHeight() - 13;
+            int bob = model.hasNextPage() ? ((animationTicks / 8) % 2) : 0;
+            drawGoldenDownArrow(graphics, arrowX, arrowY + bob, model.hasNextPage());
+        }
+    }
+
+    private static void drawGoldenDownArrow(GuiGraphicsExtractor graphics, int x, int y, boolean hasNext) {
+        // 9x6 pixel-art golden downward triangle matching the reference indicator
+        for (int row = 0; row < 5; row++) {
+            int half = 4 - row;
+            graphics.fill(x + 4 - half - 1, y + row, x + 4 + half + 2, y + row + 1, 0xFF2E1709);
+        }
+        graphics.fill(x + 3, y + 5, x + 6, y + 6, 0xFF2E1709);
+        int innerColor = hasNext ? 0xFFF2BC55 : 0xFFFFDF7A;
+        int shadowColor = 0xFFD68C3B;
+        for (int row = 1; row < 5; row++) {
+            int half = 4 - row;
+            int color = row == 1 ? innerColor : shadowColor;
+            graphics.fill(x + 4 - half, y + row, x + 4 + half + 1, y + row + 1, color);
+        }
+    }
+
+    private void renderWoodenFooterBar(
+            GuiGraphicsExtractor graphics, LayoutMetrics layout, OptionsLayout optionsLayout, int frameTint) {
+        String hintKey = !model.isCurrentPageRevealed()
+                ? "harvestfestival.npc.chat.hint.reveal"
+                : model.hasNextPage()
+                        ? "harvestfestival.npc.chat.hint.next"
+                        : optionsLayout.visible().isEmpty()
+                                ? "harvestfestival.npc.chat.hint.close"
+                                : "harvestfestival.npc.menu.hint";
+
+        String rawHint = Language.getInstance().getOrDefault(hintKey);
+        int rawHintWidth = this.font.width(rawHint);
+        String pageLabel = model.pageCount() > 1 ? (model.pageIndex() + 1) + "/" + model.pageCount() : "";
+        int rightReserve = pageLabel.isEmpty() ? 0 : this.font.width(pageLabel) + 8;
+
+        NpcChatModel.FooterFit fit = NpcChatModel.computeFooterFit(
+                layout.dialogueWidth(), this.width, rawHintWidth, rightReserve);
+        int footerWidth = fit.footerWidth();
+        int footerX = layout.boxX() + (layout.dialogueWidth() - footerWidth) / 2;
+        footerX = Math.max(8, Math.min(this.width - 8 - footerWidth, footerX));
+        int footerY = layout.boxY() + layout.dialogueHeight() - 2;
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_FOOTER_BAR,
+                footerX, footerY, footerWidth, FOOTER_HEIGHT, frameTint);
+
+        int textY = footerY + 5;
+        int availableHintWidth = Math.max(40, (footerWidth - 14) - rightReserve);
+        int hintAreaWidth = footerWidth - rightReserve;
+        if (fit.textScale() >= 0.999F) {
+            int hintX = footerX + Math.max(7, (hintAreaWidth - rawHintWidth) / 2);
+            graphics.text(this.font, rawHint, hintX, textY, 0xFFF5E8D6, true);
+        } else {
+            float textScale = fit.textScale();
+            String drawHint = (rawHintWidth * textScale > availableHintWidth)
+                    ? clipToWidth(rawHint, (int) (availableHintWidth / textScale))
+                    : rawHint;
+            float drawnWidth = this.font.width(drawHint) * textScale;
+            float scaledX = footerX + Math.max(7.0F, (hintAreaWidth - drawnWidth) / 2.0F);
+            float scaledY = footerY + (FOOTER_HEIGHT - this.font.lineHeight * textScale) / 2.0F + 0.5F;
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(scaledX, scaledY);
+            graphics.pose().scale(textScale, textScale);
+            graphics.text(this.font, drawHint, 0, 0, 0xFFF5E8D6, true);
+            graphics.pose().popMatrix();
+        }
+
+        if (!pageLabel.isEmpty()) {
+            int labelWidth = this.font.width(pageLabel);
+            graphics.text(this.font, pageLabel, footerX + footerWidth - labelWidth - 7, textY, 0xFFFFE28A, true);
         }
     }
 
@@ -423,18 +526,23 @@ public class NpcChatScreen extends Screen {
             int globalIndex = model.scrollOffset() + row;
             boolean selected = globalIndex == model.selectedIndex();
             NpcSelectionOption option = visible.get(row);
+            boolean highlighted = option.enabled() && (hovered || selected);
 
             Identifier cardSprite = !option.enabled()
                     ? SPRITE_OPTION_DISABLED
-                    : (hovered || selected ? SPRITE_OPTION_HOVER : SPRITE_OPTION_NORMAL);
+                    : (highlighted ? SPRITE_OPTION_HOVER : SPRITE_OPTION_NORMAL);
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, cardSprite, x, rowY, width, OPTION_ROW_HEIGHT);
 
+            if (highlighted) {
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_OPTION_ARROW, x - 5, rowY + 4, 9, 11);
+            }
+
             ItemStack reqStack = resolveRequirementStack(option);
-            int rightReserve = 7;
+            int rightReserve = 8;
             if (option.hasItemRequirement()) {
                 String countText = String.valueOf(option.requiredCount());
                 int countWidth = this.font.width(countText);
-                int countX = x + width - 6 - countWidth;
+                int countX = x + width - 7 - countWidth;
                 int countColor = option.isRequirementMet() ? 0xFF80FF80 : 0xFFFF7A7A;
                 graphics.text(this.font, countText, countX, rowY + 6, countColor, true);
 
@@ -445,13 +553,14 @@ public class NpcChatScreen extends Screen {
                 rightReserve = (x + width - iconX) + 4;
             }
 
+            int textStartX = x + 9;
             String text = clipToWidth(
                     "[" + (globalIndex + 1) + "] " + resolvedOptionLabel(option),
-                    Math.max(24, width - 7 - rightReserve));
+                    Math.max(24, (x + width - rightReserve) - textStartX));
             int textColor = !option.enabled()
-                    ? 0xFF8C8278
-                    : (hovered || selected ? 0xFFFFF3C4 : 0xFFE6DDD0);
-            graphics.text(this.font, text, x + 7, rowY + 6, textColor, true);
+                    ? 0xFF6E645C
+                    : (highlighted ? 0xFFFFF8E7 : 0xFF9E8D7B);
+            graphics.text(this.font, text, textStartX, rowY + 6, textColor, true);
 
             if (hovered) {
                 List<Component> tooltipLines = buildOptionTooltip(option, reqStack);
@@ -491,29 +600,6 @@ public class NpcChatScreen extends Screen {
                     .withStyle(color));
         }
         return lines;
-    }
-
-    private void renderFooterHints(GuiGraphicsExtractor graphics, LayoutMetrics layout, OptionsLayout optionsLayout) {
-        String hintKey = !model.isCurrentPageRevealed()
-                ? "harvestfestival.npc.chat.hint.reveal"
-                : model.hasNextPage()
-                        ? "harvestfestival.npc.chat.hint.next"
-                        : optionsLayout.visible().isEmpty()
-                                ? "harvestfestival.npc.chat.hint.close"
-                                : "harvestfestival.npc.menu.hint";
-        int hintY = layout.boxY() + layout.dialogueHeight() + 4;
-        String pageLabel = model.pageCount() > 1 ? (model.pageIndex() + 1) + "/" + model.pageCount() : "";
-        int rightReserve = pageLabel.isEmpty() ? 0 : this.font.width(pageLabel) + 8;
-        String hint = clipToWidth(
-                Language.getInstance().getOrDefault(hintKey),
-                Math.max(40, layout.dialogueWidth() - rightReserve));
-        graphics.text(this.font, hint, layout.boxX() + 2, hintY, 0xFFD8D0C5, true);
-
-        if (!pageLabel.isEmpty()) {
-            int labelWidth = this.font.width(pageLabel);
-            graphics.text(this.font, pageLabel,
-                    layout.boxX() + layout.dialogueWidth() - labelWidth - 2, hintY, 0xFFD8D0C5, true);
-        }
     }
 
     private String clipToWidth(String text, int maxWidth) {

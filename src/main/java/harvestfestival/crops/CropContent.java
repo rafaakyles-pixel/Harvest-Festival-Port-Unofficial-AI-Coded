@@ -78,5 +78,6 @@ public final class CropContent {
         ENTITIES.register(bus);
         PotatoHarvestLoot.register(bus);
         CropDailyUpdates.register(bus);
+        CropTooltipSync.register(bus);
     }
 }

@@ -33,7 +33,7 @@ public final class HarvestFestival {
 
     public HarvestFestival(IEventBus modBus, ModContainer container) {
         OwnerAttachmentSync.register();
-        container.registerConfig(ModConfig.Type.CLIENT, harvestfestival.calendar.CalendarHudConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, harvestfestival.core.HfClientConfig.SPEC);
         harvestfestival.crops.FieldResources.register(modBus);
         harvestfestival.crops.OrchardContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.crops.TreeDefinitions::register);

@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-/** Server-to-client payload opening the NPC dialogue or selection screen with pre-resolved server data. */
+/** Server-to-client payload opening the NPC dialogue screen with pre-resolved server data and response options. */
 public record OpenNpcChatPayload(
         int entityId,
         String npcId,
@@ -34,11 +34,13 @@ public record OpenNpcChatPayload(
         boolean marriedToNpc,
         String shopClosedDialogueKey,
         String selectionPromptKey,
-        List<NpcSelectionOption> selectionOptions
+        List<NpcSelectionOption> selectionOptions,
+        String questReminderDialogueKey
 ) implements CustomPacketPayload {
     public OpenNpcChatPayload {
         selectionPromptKey = selectionPromptKey == null ? "" : selectionPromptKey;
         selectionOptions = selectionOptions == null ? List.of() : List.copyOf(selectionOptions);
+        questReminderDialogueKey = questReminderDialogueKey == null ? "" : questReminderDialogueKey;
     }
 
     public OpenNpcChatPayload(
@@ -83,7 +85,8 @@ public record OpenNpcChatPayload(
                 marriedToNpc,
                 "",
                 "",
-                List.of());
+                List.of(),
+                "");
     }
 
     public OpenNpcChatPayload(
@@ -129,7 +132,57 @@ public record OpenNpcChatPayload(
                 marriedToNpc,
                 shopClosedDialogueKey,
                 "",
-                List.of());
+                List.of(),
+                "");
+    }
+
+    public OpenNpcChatPayload(
+            int entityId,
+            String npcId,
+            String npcNameKey,
+            String texture,
+            String dialogueKey,
+            long playerGold,
+            String playerName,
+            int relationshipPoints,
+            String infoButtonLabelKey,
+            String infoDialogueKey,
+            int infoDialogueNumberArg,
+            boolean giftable,
+            boolean shopOpen,
+            String questId,
+            String questButtonLabelKey,
+            String questTitleKey,
+            String questPreviewDialogueKey,
+            String playerSpouseNameKey,
+            boolean marriedToNpc,
+            String shopClosedDialogueKey,
+            String selectionPromptKey,
+            List<NpcSelectionOption> selectionOptions) {
+        this(
+                entityId,
+                npcId,
+                npcNameKey,
+                texture,
+                dialogueKey,
+                playerGold,
+                playerName,
+                relationshipPoints,
+                infoButtonLabelKey,
+                infoDialogueKey,
+                infoDialogueNumberArg,
+                giftable,
+                shopOpen,
+                questId,
+                questButtonLabelKey,
+                questTitleKey,
+                questPreviewDialogueKey,
+                playerSpouseNameKey,
+                marriedToNpc,
+                shopClosedDialogueKey,
+                selectionPromptKey,
+                selectionOptions,
+                "");
     }
 
     public static final Type<OpenNpcChatPayload> TYPE =
@@ -162,6 +215,7 @@ public record OpenNpcChatPayload(
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.shopClosedDialogueKey);
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.selectionPromptKey);
                 OPTIONS_CODEC.encode(buf, payload.selectionOptions);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.questReminderDialogueKey);
             },
             buf -> new OpenNpcChatPayload(
                     ByteBufCodecs.VAR_INT.decode(buf),
@@ -185,7 +239,8 @@ public record OpenNpcChatPayload(
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
-                    OPTIONS_CODEC.decode(buf)
+                    OPTIONS_CODEC.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf)
             )
     );
 
@@ -209,6 +264,10 @@ public record OpenNpcChatPayload(
 
     public boolean hasQuestPreview() {
         return hasQuestButton() && !questPreviewDialogueKey.isEmpty();
+    }
+
+    public boolean hasQuestReminder() {
+        return !questReminderDialogueKey.isEmpty();
     }
 
     public boolean hasPlayerSpouse() {

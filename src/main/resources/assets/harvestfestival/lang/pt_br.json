@@ -1095,5 +1095,7 @@
   "harvestfestival.npc.chat.hint.reveal": "[Espaço/Clique] Concluir",
   "harvestfestival.npc.chat.hint.next": "[Espaço/Clique] Avançar",
   "harvestfestival.npc.chat.hint.close": "[Espaço/Clique] Fechar",
-  "harvestfestival.npc.menu.hint": "[W/S] Mover  [Enter/1-9] Selecionar  [Esc] Fechar"
+  "harvestfestival.npc.menu.hint": "[W/S] Mover  [Enter/1-9] Selecionar  [Esc] Fechar",
+  "harvestfestival.npc.option.requirement.met": "Itens: %1$s/%2$s %3$s",
+  "harvestfestival.npc.option.requirement.missing": "Requisito: %1$s/%2$s %3$s"
 }

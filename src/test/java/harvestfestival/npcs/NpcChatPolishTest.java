@@ -2,9 +2,11 @@ package harvestfestival.npcs;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.NewDayEvent;
 import harvestfestival.calendar.Season;
+import harvestfestival.calendar.Weather;
 import harvestfestival.npcs.NpcChatModel.AdvanceResult;
 import harvestfestival.npcs.NpcChatModel.Mode;
 import harvestfestival.npcs.NpcInteractionFlow.Context;
@@ -33,7 +35,7 @@ class NpcChatPolishTest {
     }
 
     @Test
-    void dailyDialogueTrackerDoesNotRepeatIsolatesPairsPreservesFestivalPriorityAndResetsOnNewDay() {
+    void dailyDialogueTrackerDoesNotRepeatIsolatesPairsFiltersSeasonWeatherAndResetsOnNewDay() {
         Identifier cookingFestival = Identifier.parse("harvestfestival:cooking");
         Identifier unknownFestival = Identifier.parse("harvestfestival:unknown");
         var npc = new NpcDefinition(
@@ -48,6 +50,8 @@ class NpcChatPolishTest {
                         new NpcDefinition.DialogueEntry("greeting.1", "greeting", Optional.empty(), Optional.empty()),
                         new NpcDefinition.DialogueEntry("greeting.2", "greeting", Optional.empty(), Optional.empty()),
                         new NpcDefinition.DialogueEntry("greeting.3", "greeting", Optional.empty(), Optional.empty()),
+                        new NpcDefinition.DialogueEntry("greeting.snow", "greeting", Optional.of("snow"),
+                                Optional.of("winter"), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()),
                         new NpcDefinition.DialogueEntry("festival.1", "festival", Optional.empty(), Optional.empty(),
                                 Optional.empty(), Optional.empty(), Optional.of(cookingFestival)),
                         new NpcDefinition.DialogueEntry("festival.2", "festival", Optional.empty(), Optional.empty(),
@@ -56,13 +60,36 @@ class NpcChatPolishTest {
                 )
         );
 
+        // Season & weather filtering blocks snow/winter line during sunny summer
+        assertEquals(
+                List.of("greeting.1", "greeting.2", "greeting.3"),
+                NpcRegistry.eligibleDailyDialogues(
+                        npc, Optional.empty(), Optional.of(Season.SUMMER), Optional.of(Weather.SUNNY), q -> false));
+        assertEquals(
+                List.of("greeting.1", "greeting.2", "greeting.3", "greeting.snow"),
+                NpcRegistry.eligibleDailyDialogues(
+                        npc, Optional.empty(), Optional.of(Season.WINTER), Optional.of(Weather.SNOW), q -> false));
+
+        // JSON codec preserves optional "season" field
+        JsonObject snowEntryJson = new Gson().fromJson(
+                "{\"key\":\"k.snow\",\"type\":\"greeting\",\"weather\":\"snow\",\"season\":\"winter\"}",
+                JsonObject.class);
+        NpcDefinition.DialogueEntry parsedEntry =
+                NpcDefinition.DialogueEntry.CODEC.parse(JsonOps.INSTANCE, snowEntryJson).getOrThrow();
+        assertEquals(Optional.of("winter"), parsedEntry.season());
+        assertEquals(Optional.of("snow"), parsedEntry.weather());
+        assertTrue(parsedEntry.matchesEnvironment(Optional.of(Season.WINTER), Optional.of(Weather.SNOW)));
+        assertFalse(parsedEntry.matchesEnvironment(Optional.of(Season.SUMMER), Optional.of(Weather.SUNNY)));
+
         assertEquals(
                 List.of("festival.1", "festival.2"),
                 NpcRegistry.eligibleDailyDialogues(npc, Optional.of(cookingFestival), q -> false));
         assertEquals(
                 List.of("greeting.1", "greeting.2", "greeting.3"),
-                NpcRegistry.eligibleDailyDialogues(npc, Optional.of(unknownFestival), q -> false));
-        List<String> normalEligible = NpcRegistry.eligibleDailyDialogues(npc, Optional.empty(), q -> false);
+                NpcRegistry.eligibleDailyDialogues(
+                        npc, Optional.of(unknownFestival), Optional.of(Season.SPRING), Optional.of(Weather.SUNNY), q -> false));
+        List<String> normalEligible = NpcRegistry.eligibleDailyDialogues(
+                npc, Optional.empty(), Optional.of(Season.SPRING), Optional.of(Weather.SUNNY), q -> false);
         assertEquals(List.of("greeting.1", "greeting.2", "greeting.3"), normalEligible);
 
         var tracker = new NpcDailyDialogueTracker();
@@ -112,45 +139,69 @@ class NpcChatPolishTest {
     }
 
     @Test
-    void interactionFlowTransitionsFromDialogueToWelcomeSelectionOrHeadShakeAndHandlesShopMenu() {
-        // Remaining dialogue with no open shop -> normal dialogue
-        Decision normal = NpcInteractionFlow.decide(new Context(
-                true, false, false, true, "harvestfestival.npc.tooltip.quest.talk", "quest.title",
-                true, true, "harvestfestival.npc.tooltip.clock"));
-        assertEquals(Outcome.DIALOGUE, normal.outcome());
-        assertTrue(normal.options().isEmpty());
-
-        // Exhausted dialogue with remaining actions -> welcome selection without repeating chat
-        Decision welcome = NpcInteractionFlow.decide(new Context(
-                false, false, true, true, "harvestfestival.npc.tooltip.quest.talk", "quest.title",
-                true, true, "harvestfestival.npc.tooltip.clock"));
-        assertEquals(Outcome.SELECTION_MENU, welcome.outcome());
-        assertEquals(NpcInteractionFlow.WELCOME_PROMPT_KEY, welcome.promptKey());
+    void interactionFlowDeliversGreetingsFirstThenWelcomeWithActionsOrHeadShakeAndBuildsRequirementOptions() {
+        // Shopkeeper with remaining daily dialogue -> speaks daily greeting first while exposing Open Shop + actions
+        Decision shopWithDialogue = NpcInteractionFlow.decide(new Context(
+                true, true, false, false, "", "", false, true, "harvestfestival.npc.tooltip.clock"));
+        assertEquals(Outcome.DIALOGUE, shopWithDialogue.outcome());
         assertEquals(
-                List.of(ActionKind.SHOP_CLOSED, ActionKind.QUEST, ActionKind.GIFT, ActionKind.INFO),
-                welcome.options().stream().map(NpcSelectionOption::kind).toList());
-        assertEquals("quest.title", welcome.options().get(1).tooltipKey());
+                List.of(ActionKind.OPEN_SHOP, ActionKind.INFO),
+                shopWithDialogue.options().stream().map(NpcSelectionOption::kind).toList());
+
+        // Shopkeeper with exhausted dialogue -> short welcome prompt + Open Shop (without repeating greetings)
+        Decision shopExhausted = NpcInteractionFlow.decide(new Context(
+                false, true, false, false, "", "", false, false, ""));
+        assertEquals(Outcome.WELCOME_DIALOGUE, shopExhausted.outcome());
+        assertEquals(NpcInteractionFlow.SHOP_OPTIONS_PROMPT_KEY, shopExhausted.promptKey());
+        assertEquals(List.of(ActionKind.OPEN_SHOP), shopExhausted.options().stream().map(NpcSelectionOption::kind).toList());
+
+        // Non-shopkeeper with exhausted dialogue and remaining actions -> welcome greeting + action options
+        Decision welcomeWithQuestRequirement = NpcInteractionFlow.decide(new Context(
+                false,
+                false,
+                true,
+                true,
+                "harvestfestival.npc.tooltip.quest.deliver",
+                "harvestfestival.quest.deliver_turnips.title",
+                true,
+                false,
+                "harvestfestival:turnip",
+                2,
+                5,
+                "",
+                true,
+                true,
+                true,
+                "harvestfestival.npc.tooltip.clock"));
+        assertEquals(Outcome.WELCOME_DIALOGUE, welcomeWithQuestRequirement.outcome());
+        assertEquals(NpcInteractionFlow.WELCOME_PROMPT_KEY, welcomeWithQuestRequirement.promptKey());
+        assertEquals(
+                List.of(
+                        ActionKind.SHOP_CLOSED,
+                        ActionKind.QUEST,
+                        ActionKind.QUEST_REMINDER,
+                        ActionKind.GIFT,
+                        ActionKind.INFO),
+                welcomeWithQuestRequirement.options().stream().map(NpcSelectionOption::kind).toList());
+
+        NpcSelectionOption deliverOpt = welcomeWithQuestRequirement.options().get(1);
+        assertFalse(deliverOpt.enabled());
+        assertTrue(deliverOpt.hasItemRequirement());
+        assertFalse(deliverOpt.isRequirementMet());
+        assertEquals("harvestfestival:turnip", deliverOpt.requiredItemId());
+        assertEquals(2, deliverOpt.ownedCount());
+        assertEquals(5, deliverOpt.requiredCount());
+        assertEquals("harvestfestival.quest.deliver_turnips.title", deliverOpt.tooltipKey());
+
+        NpcSelectionOption reminderOpt = welcomeWithQuestRequirement.options().get(2);
+        assertTrue(reminderOpt.enabled());
+        assertEquals(ActionKind.QUEST_REMINDER, reminderOpt.kind());
 
         // Exhausted dialogue and no actions -> head shake
         Decision exhausted = NpcInteractionFlow.decide(new Context(
                 false, false, false, false, "", "", false, false, ""));
         assertEquals(Outcome.HEAD_SHAKE, exhausted.outcome());
         assertTrue(exhausted.options().isEmpty());
-
-        // Open shop -> GuiNPCSelect shop prompt with Open Shop + Chat while dialogue remains
-        Decision shopWithChat = NpcInteractionFlow.decide(new Context(
-                true, true, false, false, "", "", false, true, "harvestfestival.npc.tooltip.clock"));
-        assertEquals(Outcome.SELECTION_MENU, shopWithChat.outcome());
-        assertEquals(NpcInteractionFlow.SHOP_OPTIONS_PROMPT_KEY, shopWithChat.promptKey());
-        assertEquals(
-                List.of(ActionKind.OPEN_SHOP, ActionKind.CHAT, ActionKind.INFO),
-                shopWithChat.options().stream().map(NpcSelectionOption::kind).toList());
-
-        // Open shop after dialogue exhaustion omits Chat
-        Decision shopWithoutChat = NpcInteractionFlow.decide(new Context(
-                false, true, false, false, "", "", false, false, ""));
-        assertEquals(Outcome.SELECTION_MENU, shopWithoutChat.outcome());
-        assertEquals(List.of(ActionKind.OPEN_SHOP), shopWithoutChat.options().stream().map(NpcSelectionOption::kind).toList());
 
         // Gift eligibility rules
         assertFalse(NpcInteractionFlow.isEligibleGift(false, false, false, false, false));
@@ -191,8 +242,40 @@ class NpcChatPolishTest {
     }
 
     @Test
-    void chatModelHandlesProgressiveRevealPaginationGuiSelectNavigationAndSafeLayout() {
-        // Dialogue progressive reveal + 2-step advance
+    void dialogueCameraModelComputesAnglesShortestArcLerpAndSmoothFovZoom() {
+        var cam = new NpcDialogueCameraModel();
+        assertFalse(cam.isActive());
+        assertEquals(0.0F, cam.interpolatedProgress(0.5F));
+
+        for (int i = 0; i < 6; i++) {
+            cam.tick(true, 42);
+        }
+        assertTrue(cam.isActive());
+        assertEquals(42, cam.targetEntityId());
+        assertEquals(1.0F, cam.interpolatedProgress(1.0F), 1.0E-4F);
+        assertEquals(70.0F * NpcDialogueCameraModel.TARGET_FOV_MULTIPLIER,
+                NpcDialogueCameraModel.applyFovZoom(70.0F, 1.0F), 1.0E-4F);
+        assertEquals(70.0F, NpcDialogueCameraModel.applyFovZoom(70.0F, 0.0F), 1.0E-4F);
+
+        // South (+Z) is yaw 0 in Minecraft; East (+X) is yaw -90
+        assertEquals(0.0F, NpcDialogueCameraModel.targetYawDegrees(0.0D, 3.0D), 1.0E-3F);
+        assertEquals(-90.0F, NpcDialogueCameraModel.targetYawDegrees(3.0D, 0.0D), 1.0E-3F);
+        assertEquals(-45.0F, NpcDialogueCameraModel.targetPitchDegrees(0.0D, 3.0D, 3.0D), 1.0E-3F);
+
+        // Shortest-arc interpolation across +-180 boundary
+        float mid = NpcDialogueCameraModel.lerpAngle(0.5F, 170.0F, -170.0F);
+        assertEquals(180.0F, mid, 1.0E-3F);
+
+        for (int i = 0; i < 6; i++) {
+            cam.tick(false, NpcDialogueCameraModel.NO_ENTITY);
+        }
+        assertFalse(cam.isActive());
+        assertEquals(NpcDialogueCameraModel.NO_ENTITY, cam.targetEntityId());
+        assertEquals(0.0F, cam.interpolatedProgress(1.0F), 1.0E-4F);
+    }
+
+    @Test
+    void chatModelHandlesProgressiveRevealDisabledRequirementOptionsScrollAndSafeLayout() {
         var model = new NpcChatModel(
                 List.of(
                         List.of("Hello", "World!"),
@@ -207,91 +290,87 @@ class NpcChatPolishTest {
         assertEquals("He", model.visibleLineText(0, model.visibleCharCount(0.0F)));
         assertEquals("", model.visibleLineText(1, model.visibleCharCount(0.0F)));
 
-        // 1st advance completes current page immediately
         assertEquals(AdvanceResult.REVEALED_PAGE, model.advance());
         assertTrue(model.isCurrentPageRevealed());
-        assertEquals(0, model.pageIndex());
         assertEquals("Hello", model.visibleLineText(0, model.visibleCharCount(0.0F)));
         assertEquals("World!", model.visibleLineText(1, model.visibleCharCount(0.0F)));
 
-        // 2nd advance moves to page 2 and resets reveal
         assertEquals(AdvanceResult.ADVANCED_PAGE, model.advance());
         assertEquals(1, model.pageIndex());
         assertFalse(model.isCurrentPageRevealed());
-        assertEquals(0, model.visibleCharCount(0.0F));
 
-        // Previous page returns to revealed page 1
         assertEquals(AdvanceResult.REVEALED_PAGE, model.advance());
         assertTrue(model.previousPage());
         assertEquals(0, model.pageIndex());
         assertTrue(model.isCurrentPageRevealed());
 
-        // Advance through to end closes
         assertEquals(AdvanceResult.ADVANCED_PAGE, model.advance());
         assertEquals(AdvanceResult.REVEALED_PAGE, model.advance());
         assertEquals(AdvanceResult.CLOSED, model.advance());
 
-        // Unicode surrogate pair safety (e.g. heart or emoji)
+        // Unicode surrogate pair safety
         var surrogateModel = new NpcChatModel(List.of(List.of("A\uD83D\uDC96B")), 2.0D);
-        surrogateModel.tick(); // 2 chars ends inside high surrogate at index 1
+        surrogateModel.tick();
         assertEquals("A\uD83D\uDC96", surrogateModel.visibleLineText(0, 2));
 
-        // Selection navigation, wraparound, scrolling, number shortcuts, and @ prefix strip
+        // Options alongside dialogue: disabled requirement blocks confirmation but allows hover/selection focus
         var options = List.of(
                 new NpcSelectionOption("open_shop", ActionKind.OPEN_SHOP, "shop.buy", ""),
-                new NpcSelectionOption("chat", ActionKind.CHAT, "shop.chat", ""),
-                new NpcSelectionOption("quest", ActionKind.QUEST, "quest.talk", "quest.title"),
+                new NpcSelectionOption("quest", ActionKind.QUEST, "quest.deliver", "quest.title",
+                        false, "harvestfestival:turnip", 2, 5, ""),
+                new NpcSelectionOption("quest_reminder", ActionKind.QUEST_REMINDER, "quest.reminder", "quest.title"),
                 new NpcSelectionOption("gift", ActionKind.GIFT, "npc.gift", ""),
-                new NpcSelectionOption("info", ActionKind.INFO, "npc.info", "")
+                new NpcSelectionOption("info", ActionKind.INFO, "npc.info", ""),
+                new NpcSelectionOption("extra", ActionKind.SERVER_ACTION, "npc.extra", "")
         );
-        var select = NpcChatModel.selection(NpcInteractionFlow.SHOP_OPTIONS_PROMPT_KEY, options);
-        assertEquals(Mode.SELECTION, select.mode());
-        assertEquals(0, select.selectedIndex());
-        assertEquals(3, select.visibleOptions().size());
-        assertFalse(select.canScrollUp());
-        assertTrue(select.canScrollDown());
+        model.setOptions(options);
+        assertEquals(5, model.visibleOptions().size());
+        assertFalse(model.canScrollUp());
+        assertTrue(model.canScrollDown());
 
-        select.moveSelection(-1); // wrap to last
-        assertEquals(4, select.selectedIndex());
-        assertEquals(2, select.scrollOffset());
-        assertTrue(select.canScrollUp());
-        assertFalse(select.canScrollDown());
-        assertEquals(List.of("quest", "gift", "info"), select.visibleOptions().stream().map(NpcSelectionOption::id).toList());
+        // Disabled option at index 1 cannot be executed via selectIndex, selectNumberShortcut, or confirmSelected
+        assertTrue(model.selectIndex(1).isEmpty());
+        assertEquals(1, model.selectedIndex());
+        assertTrue(model.confirmSelected().isEmpty());
+        assertTrue(model.selectNumberShortcut(2).isEmpty());
 
-        select.moveSelection(1); // wrap back to 0
-        assertEquals(0, select.selectedIndex());
-        assertEquals(0, select.scrollOffset());
+        // Enabled option executes normally
+        assertEquals("quest_reminder", model.selectNumberShortcut(3).orElseThrow().id());
 
-        assertTrue(select.hoverVisibleRow(2));
-        assertEquals(2, select.selectedIndex());
-        assertFalse(select.hoverVisibleRow(3));
+        // Wraparound and scroll window across 6 options (max 5 visible)
+        model.selectIndex(0);
+        model.moveSelection(-1);
+        assertEquals(5, model.selectedIndex());
+        assertEquals(1, model.scrollOffset());
+        assertTrue(model.canScrollUp());
+        assertFalse(model.canScrollDown());
+        assertEquals("extra", model.confirmSelected().orElseThrow().id());
 
-        assertEquals("gift", select.selectNumberShortcut(4).orElseThrow().id());
-        assertTrue(select.selectNumberShortcut(9).isEmpty());
         assertEquals("Buy", NpcChatModel.stripSelectionPrefix("@Buy"));
         assertEquals("Chat", NpcChatModel.stripSelectionPrefix("Chat"));
-
-        // Safe action button placement avoiding header collision
         assertEquals(100 - 22, NpcChatModel.computeActionButtonsBaseY(100, 342, 200, 100));
         assertEquals(100 - 48, NpcChatModel.computeActionButtonsBaseY(100, 342, 250, 100));
     }
 
     @Test
-    void newPayloadsCodecsTranslationsAndCustomOptionHookRoundTripCleanly() throws Exception {
+    void payloadsCodecsSpritesTranslationsAndCustomOptionHookRoundTripCleanly() throws Exception {
         var options = List.of(
                 new NpcSelectionOption(NpcSelectionOption.ID_OPEN_SHOP, ActionKind.OPEN_SHOP,
                         NpcInteractionFlow.SHOP_OPTION_BUY_KEY, ""),
                 new NpcSelectionOption(NpcSelectionOption.ID_QUEST, ActionKind.QUEST,
-                        "harvestfestival.npc.tooltip.quest.talk", "harvestfestival.quest.deliver_turnips.title"),
+                        "harvestfestival.npc.tooltip.quest.deliver", "harvestfestival.quest.deliver_turnips.title",
+                        false, "harvestfestival:turnip", 3, 5, ""),
+                new NpcSelectionOption(NpcSelectionOption.ID_QUEST_REMINDER, ActionKind.QUEST_REMINDER,
+                        "harvestfestival.npc.tooltip.quest.reminder", "harvestfestival.quest.deliver_turnips.title"),
                 new NpcSelectionOption("custom.festival", ActionKind.SERVER_ACTION,
                         "harvestfestival.npc.menu.welcome", "")
         );
-        var selectionPayload = new OpenNpcChatPayload(
+        var fullPayload = new OpenNpcChatPayload(
                 55,
                 "harvestfestival:jenni",
                 "harvestfestival.npc.jenni.name",
                 "harvestfestival:textures/entity/jenni.png",
-                "",
+                "harvestfestival.npc.jenni.greeting1",
                 1250L,
                 "Alex",
                 15_000,
@@ -301,24 +380,26 @@ class NpcChatPolishTest {
                 true,
                 true,
                 "harvestfestival:deliver_turnips",
-                "harvestfestival.npc.tooltip.quest.talk",
+                "harvestfestival.npc.tooltip.quest.deliver",
                 "harvestfestival.quest.deliver_turnips.title",
-                "harvestfestival.quest.deliver_turnips.start",
+                "",
                 "",
                 false,
                 "",
-                NpcInteractionFlow.SHOP_OPTIONS_PROMPT_KEY,
-                options
+                "",
+                options,
+                "harvestfestival.quest.deliver_turnips.reminder"
         );
-        assertTrue(selectionPayload.isSelectionMenu());
+        assertTrue(fullPayload.isSelectionMenu());
+        assertTrue(fullPayload.hasQuestReminder());
 
         var shakePayload = new NpcHeadShakePayload(55, 16);
         var selectOptionPayload = new SelectNpcOptionPayload(55, NpcSelectionOption.ID_CHAT);
 
         var buffer = Unpooled.buffer();
         try {
-            OpenNpcChatPayload.STREAM_CODEC.encode(buffer, selectionPayload);
-            assertEquals(selectionPayload, OpenNpcChatPayload.STREAM_CODEC.decode(buffer));
+            OpenNpcChatPayload.STREAM_CODEC.encode(buffer, fullPayload);
+            assertEquals(fullPayload, OpenNpcChatPayload.STREAM_CODEC.decode(buffer));
             assertFalse(buffer.isReadable());
 
             NpcHeadShakePayload.STREAM_CODEC.encode(buffer, shakePayload);
@@ -330,6 +411,19 @@ class NpcChatPolishTest {
             assertFalse(buffer.isReadable());
         } finally {
             buffer.release();
+        }
+
+        // Verify all 6 9-slice sprite textures and .png.mcmeta files exist on classpath
+        for (String sprite : List.of(
+                "dialogue_box", "portrait_frame", "name_tag",
+                "option_normal", "option_hover", "option_disabled")) {
+            byte[] png = readClasspathResource(
+                    "/assets/harvestfestival/textures/gui/sprites/npc_chat/" + sprite + ".png");
+            byte[] mcmeta = readClasspathResource(
+                    "/assets/harvestfestival/textures/gui/sprites/npc_chat/" + sprite + ".png.mcmeta");
+            assertTrue(png.length > 0);
+            JsonObject meta = new Gson().fromJson(new String(mcmeta, StandardCharsets.UTF_8), JsonObject.class);
+            assertEquals("nine_slice", meta.getAsJsonObject("gui").getAsJsonObject("scaling").get("type").getAsString());
         }
 
         // Translation coverage for new keys in both en_us and pt_br
@@ -347,12 +441,13 @@ class NpcChatPolishTest {
                 "harvestfestival.npc.chat.hint.reveal",
                 "harvestfestival.npc.chat.hint.next",
                 "harvestfestival.npc.chat.hint.close",
-                "harvestfestival.npc.menu.hint")) {
+                "harvestfestival.npc.menu.hint",
+                "harvestfestival.npc.option.requirement.met",
+                "harvestfestival.npc.option.requirement.missing")) {
             assertTrue(enUs.has(key) && !enUs.get(key).getAsString().isBlank(), "Missing en_us key: " + key);
             assertTrue(ptBr.has(key) && !ptBr.get(key).getAsString().isBlank(), "Missing pt_br key: " + key);
         }
 
-        // Extensible custom option hook lifecycle
         try {
             NpcChatHooks.registerOptionHandler((player, npc, opt) -> "custom.option".equals(opt));
             assertTrue(NpcChatHooks.handleCustomOption(null, null, "custom.option"));

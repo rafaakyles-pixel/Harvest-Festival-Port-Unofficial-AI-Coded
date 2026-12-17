@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Pure state model for NpcChatScreen supporting progressive text reveal, pagination, and GuiNPCSelect menus. */
+/** Pure state model for NpcChatScreen supporting progressive text reveal, pagination, and side response options. */
 public final class NpcChatModel {
     public static final int MAX_LINES_PER_PAGE = 4;
-    public static final int MAX_VISIBLE_OPTIONS = 3;
+    public static final int MAX_VISIBLE_OPTIONS = 5;
     public static final double DEFAULT_CHARS_PER_TICK = 1.5D;
 
     public enum Mode {
@@ -68,6 +68,17 @@ public final class NpcChatModel {
         this.pageIndex = Math.clamp(this.pageIndex, 0, Math.max(0, this.pages.size() - 1));
         int total = currentPageTotalChars();
         this.revealedChars = wasRevealed ? total : Math.min(this.revealedChars, total);
+    }
+
+    public void setOptions(List<NpcSelectionOption> newOptions) {
+        this.options = newOptions == null ? List.of() : List.copyOf(newOptions);
+        if (this.options.isEmpty()) {
+            this.selectedIndex = 0;
+            this.scrollOffset = 0;
+            return;
+        }
+        this.selectedIndex = Math.clamp(this.selectedIndex, 0, this.options.size() - 1);
+        ensureSelectedVisible();
     }
 
     public void setSelection(String promptKey, List<NpcSelectionOption> options) {
@@ -205,6 +216,10 @@ public final class NpcChatModel {
         return options;
     }
 
+    public boolean hasOptions() {
+        return !options.isEmpty();
+    }
+
     public int selectedIndex() {
         return selectedIndex;
     }
@@ -244,7 +259,8 @@ public final class NpcChatModel {
         }
         selectedIndex = index;
         ensureSelectedVisible();
-        return Optional.of(options.get(selectedIndex));
+        NpcSelectionOption chosen = options.get(selectedIndex);
+        return chosen.enabled() ? Optional.of(chosen) : Optional.empty();
     }
 
     public Optional<NpcSelectionOption> selectNumberShortcut(int numberOneBased) {
@@ -270,7 +286,8 @@ public final class NpcChatModel {
         if (options.isEmpty() || selectedIndex < 0 || selectedIndex >= options.size()) {
             return Optional.empty();
         }
-        return Optional.of(options.get(selectedIndex));
+        NpcSelectionOption chosen = options.get(selectedIndex);
+        return chosen.enabled() ? Optional.of(chosen) : Optional.empty();
     }
 
     private void ensureSelectedVisible() {

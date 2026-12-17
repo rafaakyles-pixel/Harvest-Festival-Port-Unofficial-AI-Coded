@@ -3,6 +3,8 @@ package harvestfestival.npcs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import harvestfestival.calendar.Season;
+import harvestfestival.calendar.Weather;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -82,6 +84,7 @@ public record NpcDefinition(
             String key,
             String type,
             Optional<String> weather,
+            Optional<String> season,
             Optional<String> requiresSystem,
             Optional<Identifier> requiresQuest,
             Optional<Identifier> requiresNotQuest,
@@ -92,7 +95,7 @@ public record NpcDefinition(
                 String type,
                 Optional<String> weather,
                 Optional<String> requiresSystem) {
-            this(key, type, weather, requiresSystem, Optional.empty(), Optional.empty(), Optional.empty());
+            this(key, type, weather, Optional.empty(), requiresSystem, Optional.empty(), Optional.empty(), Optional.empty());
         }
 
         public DialogueEntry(
@@ -102,13 +105,25 @@ public record NpcDefinition(
                 Optional<String> requiresSystem,
                 Optional<Identifier> requiresQuest,
                 Optional<Identifier> requiresNotQuest) {
-            this(key, type, weather, requiresSystem, requiresQuest, requiresNotQuest, Optional.empty());
+            this(key, type, weather, Optional.empty(), requiresSystem, requiresQuest, requiresNotQuest, Optional.empty());
+        }
+
+        public DialogueEntry(
+                String key,
+                String type,
+                Optional<String> weather,
+                Optional<String> requiresSystem,
+                Optional<Identifier> requiresQuest,
+                Optional<Identifier> requiresNotQuest,
+                Optional<Identifier> festival) {
+            this(key, type, weather, Optional.empty(), requiresSystem, requiresQuest, requiresNotQuest, festival);
         }
 
         public static final Codec<DialogueEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("key").forGetter(DialogueEntry::key),
                 Codec.STRING.optionalFieldOf("type", "greeting").forGetter(DialogueEntry::type),
                 Codec.STRING.optionalFieldOf("weather").forGetter(DialogueEntry::weather),
+                Codec.STRING.optionalFieldOf("season").forGetter(DialogueEntry::season),
                 Codec.STRING.optionalFieldOf("requires_system").forGetter(DialogueEntry::requiresSystem),
                 Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(DialogueEntry::requiresQuest),
                 Identifier.CODEC.optionalFieldOf("requires_not_quest").forGetter(DialogueEntry::requiresNotQuest),
@@ -129,8 +144,29 @@ public record NpcDefinition(
             return true;
         }
 
+        public boolean matchesEnvironment(Optional<Season> currentSeason, Optional<Weather> currentWeather) {
+            if (season.isPresent()) {
+                if (currentSeason.isEmpty() || !season.get().equalsIgnoreCase(currentSeason.get().getSerializedName())) {
+                    return false;
+                }
+            }
+            if (weather.isPresent()) {
+                if (currentWeather.isEmpty() || !weather.get().equalsIgnoreCase(currentWeather.get().getSerializedName())) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         public boolean isSelectable(Predicate<Identifier> completedQuests) {
             return isAvailable() && matchesQuests(completedQuests);
+        }
+
+        public boolean isSelectable(
+                Predicate<Identifier> completedQuests,
+                Optional<Season> currentSeason,
+                Optional<Weather> currentWeather) {
+            return isSelectable(completedQuests) && matchesEnvironment(currentSeason, currentWeather);
         }
     }
 }

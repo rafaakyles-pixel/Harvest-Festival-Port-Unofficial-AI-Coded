@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import harvestfestival.calendar.DailyWeather;
 import harvestfestival.calendar.FestivalData;
 import harvestfestival.calendar.FestivalDefinition;
+import harvestfestival.calendar.Season;
 import harvestfestival.calendar.Weather;
 import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.economy.EconomyService;
@@ -336,7 +337,7 @@ public class HfNpcEntity extends PathfinderMob {
             NpcInteractionFlow.Context flowCtx = ctx.toFlowContext(false);
             if (flowCtx.hasAnyAction()) {
                 NpcInteractionFlow.Decision fallback = NpcInteractionFlow.decide(flowCtx);
-                npc.sendChatSelection(player, def, id, ctx, fallback.promptKey(), fallback.options());
+                npc.sendChatFromContext(player, def, id, ctx, fallback.promptKey(), "", fallback.options());
             } else {
                 npc.stopTalking(player);
                 npc.triggerHeadShake(player);
@@ -583,13 +584,13 @@ public class HfNpcEntity extends PathfinderMob {
             NpcInteractionFlow.Decision decision = NpcInteractionFlow.decide(ctx.toFlowContext(hasRemainingDialogue));
             switch (decision.outcome()) {
                 case HEAD_SHAKE -> triggerHeadShake(serverPlayer);
-                case SELECTION_MENU -> sendChatSelection(
-                        serverPlayer, def, id, ctx, decision.promptKey(), decision.options());
+                case WELCOME_DIALOGUE -> sendChatFromContext(
+                        serverPlayer, def, id, ctx, decision.promptKey(), "", decision.options());
                 case DIALOGUE -> {
                     Optional<String> spoken = NpcDailyDialogueTracker.SERVER.selectAndMark(
                             serverPlayer.getUUID(), id, ctx.eligibleDialogues(), getRandom());
                     if (spoken.isPresent()) {
-                        sendChatFromContext(serverPlayer, def, id, ctx, spoken.get(), "", List.of());
+                        sendChatFromContext(serverPlayer, def, id, ctx, spoken.get(), "", decision.options());
                     } else {
                         triggerHeadShake(serverPlayer);
                     }
@@ -653,8 +654,14 @@ public class HfNpcEntity extends PathfinderMob {
         boolean blacklisted = !held.isEmpty() && GiftRegistry.isBlacklisted(GiftSubject.of(held));
         boolean hasEligibleGift = NpcInteractionFlow.isEligibleGift(
                 !held.isEmpty(), holdingBlueFeather, isGoddess, alreadyGiftedToday, blacklisted);
+        Optional<Season> currentSeason = server != null
+                ? Optional.of(WorldCalendar.get(server).season())
+                : Optional.empty();
+        Optional<Weather> currentWeather = server != null
+                ? Optional.of(DailyWeather.get(server).today())
+                : Optional.empty();
         List<String> eligibleDialogues = NpcRegistry.eligibleDailyDialogues(
-                def, activeFestival.map(FestivalDefinition::id), completedQuests);
+                def, activeFestival.map(FestivalDefinition::id), currentSeason, currentWeather, completedQuests);
         return new ChatContext(
                 infoButtonLabelKey,
                 infoDialogueKey,
@@ -669,17 +676,8 @@ public class HfNpcEntity extends PathfinderMob {
 
     public void sendChatWithContext(ServerPlayer serverPlayer, NpcDefinition def, Identifier id, String dialogueKey) {
         ChatContext ctx = buildChatContext(serverPlayer, def, id);
-        sendChatFromContext(serverPlayer, def, id, ctx, dialogueKey, "", List.of());
-    }
-
-    private void sendChatSelection(
-            ServerPlayer serverPlayer,
-            NpcDefinition def,
-            Identifier id,
-            ChatContext ctx,
-            String selectionPromptKey,
-            List<NpcSelectionOption> selectionOptions) {
-        sendChatFromContext(serverPlayer, def, id, ctx, "", selectionPromptKey, selectionOptions);
+        List<NpcSelectionOption> options = NpcInteractionFlow.buildActionOptions(ctx.toFlowContext(false));
+        sendChatFromContext(serverPlayer, def, id, ctx, dialogueKey, "", options);
     }
 
     private void sendChatFromContext(
@@ -705,6 +703,7 @@ public class HfNpcEntity extends PathfinderMob {
                 ctx.questPrompt().buttonLabelKey(),
                 ctx.questPrompt().titleKey(),
                 ctx.questPrompt().previewDialogueKey(),
+                ctx.questPrompt().reminderDialogueKey(),
                 selectionPromptKey,
                 selectionOptions);
     }
@@ -793,6 +792,44 @@ public class HfNpcEntity extends PathfinderMob {
             String questPreviewDialogueKey,
             String selectionPromptKey,
             List<NpcSelectionOption> selectionOptions) {
+        sendChat(
+                player,
+                def,
+                id,
+                dialogueKey,
+                infoButtonLabelKey,
+                infoDialogueKey,
+                infoDialogueNumberArg,
+                giftable,
+                shopOpen,
+                shopClosedDialogueKey,
+                questId,
+                questButtonLabelKey,
+                questTitleKey,
+                questPreviewDialogueKey,
+                "",
+                selectionPromptKey,
+                selectionOptions);
+    }
+
+    void sendChat(
+            ServerPlayer player,
+            NpcDefinition def,
+            Identifier id,
+            String dialogueKey,
+            String infoButtonLabelKey,
+            String infoDialogueKey,
+            int infoDialogueNumberArg,
+            boolean giftable,
+            boolean shopOpen,
+            String shopClosedDialogueKey,
+            String questId,
+            String questButtonLabelKey,
+            String questTitleKey,
+            String questPreviewDialogueKey,
+            String questReminderDialogueKey,
+            String selectionPromptKey,
+            List<NpcSelectionOption> selectionOptions) {
         Optional<Identifier> spouseOpt = PlayerRelationships.getSpouseId(player);
         String playerSpouseNameKey = spouseOpt.map(s -> s.getNamespace() + ".npc." + s.getPath() + ".name").orElse("");
         boolean marriedToNpc = spouseOpt.map(id::equals).orElse(false);
@@ -819,7 +856,8 @@ public class HfNpcEntity extends PathfinderMob {
                 marriedToNpc,
                 shopClosedDialogueKey,
                 selectionPromptKey,
-                selectionOptions
+                selectionOptions,
+                questReminderDialogueKey
         ));
     }
 
@@ -841,6 +879,13 @@ public class HfNpcEntity extends PathfinderMob {
                     !questPrompt.questId().isEmpty() && !questPrompt.buttonLabelKey().isEmpty(),
                     questPrompt.buttonLabelKey(),
                     questPrompt.titleKey(),
+                    questPrompt.deliverableRequirement(),
+                    questPrompt.requirementMet(),
+                    questPrompt.requiredItemId(),
+                    questPrompt.ownedCount(),
+                    questPrompt.requiredCount(),
+                    questPrompt.requirementLabelKey(),
+                    !questPrompt.reminderDialogueKey().isEmpty(),
                     hasEligibleGift,
                     !infoButtonLabelKey.isEmpty() && !infoDialogueKey.isEmpty(),
                     infoButtonLabelKey);

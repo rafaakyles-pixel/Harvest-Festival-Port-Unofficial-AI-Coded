@@ -1095,5 +1095,7 @@
   "harvestfestival.npc.chat.hint.reveal": "[Space/Click] Complete",
   "harvestfestival.npc.chat.hint.next": "[Space/Click] Next",
   "harvestfestival.npc.chat.hint.close": "[Space/Click] Close",
-  "harvestfestival.npc.menu.hint": "[W/S] Move  [Enter/1-9] Select  [Esc] Close"
+  "harvestfestival.npc.menu.hint": "[W/S] Move  [Enter/1-9] Select  [Esc] Close",
+  "harvestfestival.npc.option.requirement.met": "Items: %1$s/%2$s %3$s",
+  "harvestfestival.npc.option.requirement.missing": "Requires: %1$s/%2$s %3$s"
 }

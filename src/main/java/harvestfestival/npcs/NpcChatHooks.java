@@ -18,14 +18,35 @@ public final class NpcChatHooks {
             String questId,
             String buttonLabelKey,
             String titleKey,
-            String previewDialogueKey) {
-        public static final QuestPrompt EMPTY = new QuestPrompt("", "", "", "");
+            String previewDialogueKey,
+            boolean deliverableRequirement,
+            boolean requirementMet,
+            String requiredItemId,
+            int ownedCount,
+            int requiredCount,
+            String requirementLabelKey,
+            String reminderDialogueKey) {
+        public static final QuestPrompt EMPTY = new QuestPrompt(
+                "", "", "", "", false, true, "", 0, 0, "", "");
+
+        public QuestPrompt(
+                String questId,
+                String buttonLabelKey,
+                String titleKey,
+                String previewDialogueKey) {
+            this(questId, buttonLabelKey, titleKey, previewDialogueKey, false, true, "", 0, 0, "", "");
+        }
 
         public QuestPrompt {
             questId = questId == null ? "" : questId;
             buttonLabelKey = buttonLabelKey == null ? "" : buttonLabelKey;
             titleKey = titleKey == null ? "" : titleKey;
             previewDialogueKey = previewDialogueKey == null ? "" : previewDialogueKey;
+            requiredItemId = requiredItemId == null ? "" : requiredItemId;
+            ownedCount = Math.max(0, ownedCount);
+            requiredCount = Math.max(0, requiredCount);
+            requirementLabelKey = requirementLabelKey == null ? "" : requirementLabelKey;
+            reminderDialogueKey = reminderDialogueKey == null ? "" : reminderDialogueKey;
         }
     }
 

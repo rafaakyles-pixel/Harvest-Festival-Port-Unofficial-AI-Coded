@@ -1,10 +1,11 @@
 package harvestfestival.npcs;
 
+import harvestfestival.npcs.NpcSelectionOption.ActionKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Pure server-side decision model for NPC interaction flow (dialogue, selection menu, or head shake). */
+/** Pure server-side decision model for NPC interaction flow (daily dialogue, welcome greeting, or head shake). */
 public final class NpcInteractionFlow {
     public static final String SHOP_OPTIONS_PROMPT_KEY = "harvestfestival.shop.general.options";
     public static final String SHOP_OPTION_BUY_KEY = "harvestfestival.shop.general.options.shop";
@@ -13,7 +14,7 @@ public final class NpcInteractionFlow {
 
     public enum Outcome {
         DIALOGUE,
-        SELECTION_MENU,
+        WELCOME_DIALOGUE,
         HEAD_SHAKE
     }
 
@@ -24,13 +25,53 @@ public final class NpcInteractionFlow {
             boolean hasQuest,
             String questButtonLabelKey,
             String questTitleKey,
+            boolean questHasRequirement,
+            boolean questRequirementMet,
+            String questRequiredItemId,
+            int questOwnedCount,
+            int questRequiredCount,
+            String questRequirementLabelKey,
+            boolean hasQuestReminder,
             boolean hasEligibleGift,
             boolean hasInfo,
             String infoButtonLabelKey
     ) {
+        public Context(
+                boolean hasRemainingDialogue,
+                boolean shopOpen,
+                boolean hasShopFestivalClosed,
+                boolean hasQuest,
+                String questButtonLabelKey,
+                String questTitleKey,
+                boolean hasEligibleGift,
+                boolean hasInfo,
+                String infoButtonLabelKey) {
+            this(
+                    hasRemainingDialogue,
+                    shopOpen,
+                    hasShopFestivalClosed,
+                    hasQuest,
+                    questButtonLabelKey,
+                    questTitleKey,
+                    false,
+                    true,
+                    "",
+                    0,
+                    0,
+                    "",
+                    false,
+                    hasEligibleGift,
+                    hasInfo,
+                    infoButtonLabelKey);
+        }
+
         public Context {
             questButtonLabelKey = questButtonLabelKey == null ? "" : questButtonLabelKey;
             questTitleKey = questTitleKey == null ? "" : questTitleKey;
+            questRequiredItemId = questRequiredItemId == null ? "" : questRequiredItemId;
+            questOwnedCount = Math.max(0, questOwnedCount);
+            questRequiredCount = Math.max(0, questRequiredCount);
+            questRequirementLabelKey = questRequirementLabelKey == null ? "" : questRequirementLabelKey;
             infoButtonLabelKey = infoButtonLabelKey == null ? "" : infoButtonLabelKey;
         }
 
@@ -38,6 +79,7 @@ public final class NpcInteractionFlow {
             return shopOpen
                     || hasShopFestivalClosed
                     || (hasQuest && !questButtonLabelKey.isEmpty())
+                    || hasQuestReminder
                     || hasEligibleGift
                     || (hasInfo && !infoButtonLabelKey.isEmpty());
         }
@@ -67,67 +109,75 @@ public final class NpcInteractionFlow {
         return !isGoddess && !alreadyGiftedToday && !blacklisted;
     }
 
-    public static Decision decide(Context ctx) {
+    public static List<NpcSelectionOption> buildActionOptions(Context ctx) {
         Objects.requireNonNull(ctx, "ctx");
+        List<NpcSelectionOption> options = new ArrayList<>();
         if (ctx.shopOpen()) {
-            List<NpcSelectionOption> options = new ArrayList<>();
             options.add(new NpcSelectionOption(
                     NpcSelectionOption.ID_OPEN_SHOP,
-                    NpcSelectionOption.ActionKind.OPEN_SHOP,
+                    ActionKind.OPEN_SHOP,
                     SHOP_OPTION_BUY_KEY,
                     ""));
-            if (ctx.hasRemainingDialogue()) {
-                options.add(new NpcSelectionOption(
-                        NpcSelectionOption.ID_CHAT,
-                        NpcSelectionOption.ActionKind.CHAT,
-                        SHOP_OPTION_CHAT_KEY,
-                        ""));
-            }
-            appendSecondaryActions(ctx, options);
-            return new Decision(Outcome.SELECTION_MENU, SHOP_OPTIONS_PROMPT_KEY, List.copyOf(options));
-        }
-
-        if (ctx.hasRemainingDialogue()) {
-            return new Decision(Outcome.DIALOGUE, "", List.of());
-        }
-
-        if (ctx.hasAnyAction()) {
-            List<NpcSelectionOption> options = new ArrayList<>();
-            if (ctx.hasShopFestivalClosed()) {
-                options.add(new NpcSelectionOption(
-                        NpcSelectionOption.ID_SHOP_CLOSED,
-                        NpcSelectionOption.ActionKind.SHOP_CLOSED,
-                        "harvestfestival.npc.tooltip.shop",
-                        ""));
-            }
-            appendSecondaryActions(ctx, options);
-            return new Decision(Outcome.SELECTION_MENU, WELCOME_PROMPT_KEY, List.copyOf(options));
-        }
-
-        return new Decision(Outcome.HEAD_SHAKE, "", List.of());
-    }
-
-    private static void appendSecondaryActions(Context ctx, List<NpcSelectionOption> options) {
-        if (ctx.hasQuest() && !ctx.questButtonLabelKey().isEmpty()) {
+        } else if (ctx.hasShopFestivalClosed()) {
             options.add(new NpcSelectionOption(
-                    NpcSelectionOption.ID_QUEST,
-                    NpcSelectionOption.ActionKind.QUEST,
-                    ctx.questButtonLabelKey(),
+                    NpcSelectionOption.ID_SHOP_CLOSED,
+                    ActionKind.SHOP_CLOSED,
+                    "harvestfestival.npc.tooltip.shop",
+                    ""));
+        }
+        if (ctx.hasQuest() && !ctx.questButtonLabelKey().isEmpty()) {
+            if (ctx.questHasRequirement()) {
+                options.add(new NpcSelectionOption(
+                        NpcSelectionOption.ID_QUEST,
+                        ActionKind.QUEST,
+                        ctx.questButtonLabelKey(),
+                        ctx.questTitleKey(),
+                        ctx.questRequirementMet(),
+                        ctx.questRequiredItemId(),
+                        ctx.questOwnedCount(),
+                        ctx.questRequiredCount(),
+                        ctx.questRequirementLabelKey()));
+            } else {
+                options.add(new NpcSelectionOption(
+                        NpcSelectionOption.ID_QUEST,
+                        ActionKind.QUEST,
+                        ctx.questButtonLabelKey(),
+                        ctx.questTitleKey()));
+            }
+        }
+        if (ctx.hasQuestReminder()) {
+            options.add(new NpcSelectionOption(
+                    NpcSelectionOption.ID_QUEST_REMINDER,
+                    ActionKind.QUEST_REMINDER,
+                    "harvestfestival.npc.tooltip.quest.reminder",
                     ctx.questTitleKey()));
         }
         if (ctx.hasEligibleGift()) {
             options.add(new NpcSelectionOption(
                     NpcSelectionOption.ID_GIFT,
-                    NpcSelectionOption.ActionKind.GIFT,
+                    ActionKind.GIFT,
                     "harvestfestival.npc.tooltip.gift",
                     ""));
         }
         if (ctx.hasInfo() && !ctx.infoButtonLabelKey().isEmpty()) {
             options.add(new NpcSelectionOption(
                     NpcSelectionOption.ID_INFO,
-                    NpcSelectionOption.ActionKind.INFO,
+                    ActionKind.INFO,
                     ctx.infoButtonLabelKey(),
                     ""));
         }
+        return List.copyOf(options);
+    }
+
+    public static Decision decide(Context ctx) {
+        Objects.requireNonNull(ctx, "ctx");
+        if (ctx.hasRemainingDialogue()) {
+            return new Decision(Outcome.DIALOGUE, "", buildActionOptions(ctx));
+        }
+        if (ctx.hasAnyAction()) {
+            String promptKey = ctx.shopOpen() ? SHOP_OPTIONS_PROMPT_KEY : WELCOME_PROMPT_KEY;
+            return new Decision(Outcome.WELCOME_DIALOGUE, promptKey, buildActionOptions(ctx));
+        }
+        return new Decision(Outcome.HEAD_SHAKE, "", List.of());
     }
 }

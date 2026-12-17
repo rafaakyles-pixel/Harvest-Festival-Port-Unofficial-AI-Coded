@@ -101,12 +101,40 @@ public final class QuestActions {
         if (quest.objective().type() != QuestDefinition.ObjectiveType.DELIVER) {
             return true;
         }
+        return countRequiredItems(player, quest) >= quest.objective().count();
+    }
+
+    public static int countRequiredItems(ServerPlayer player, QuestDefinition quest) {
+        if (quest.objective().type() != QuestDefinition.ObjectiveType.DELIVER) {
+            return 0;
+        }
         QuestDefinition.ItemMatcher matcher = quest.objective().item().orElse(null);
         if (matcher == null) {
-            return false;
+            return 0;
         }
-        return QuestEngine.countMatching(collectInventoryStacks(player.getInventory()), matcher::matches)
-                >= quest.objective().count();
+        return QuestEngine.countMatching(collectInventoryStacks(player.getInventory()), matcher::matches);
+    }
+
+    public static Optional<Identifier> resolveRequirementIconItem(QuestDefinition quest) {
+        if (quest.objective().type() != QuestDefinition.ObjectiveType.DELIVER) {
+            return Optional.empty();
+        }
+        QuestDefinition.ItemMatcher matcher = quest.objective().item().orElse(null);
+        if (matcher == null) {
+            return Optional.empty();
+        }
+        if (matcher.item().isPresent()) {
+            return matcher.item();
+        }
+        if (matcher.tag().isPresent()) {
+            for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(matcher.tag().get())) {
+                Identifier key = BuiltInRegistries.ITEM.getKey(holder.value());
+                if (key != null && !Items.AIR.equals(holder.value())) {
+                    return Optional.of(key);
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     static boolean consumeItems(ServerPlayer player, QuestDefinition.ItemMatcher matcher, int requiredCount) {

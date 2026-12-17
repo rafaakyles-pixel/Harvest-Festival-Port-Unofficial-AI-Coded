@@ -21,11 +21,38 @@ public final class QuestNetwork {
             @Override
             public Optional<NpcChatHooks.QuestPrompt> selectOffer(ServerPlayer player, Identifier npcId) {
                 return QuestActions.selectOfferForPlayer(player, npcId)
-                        .map(offer -> new NpcChatHooks.QuestPrompt(
-                                offer.questId().toString(),
-                                offer.initialButtonLabelKey(),
-                                offer.titleKey(),
-                                offer.previewDialogueKey()));
+                        .map(offer -> {
+                            QuestDefinition quest = offer.quest();
+                            if (offer.kind() == QuestEngine.ActionKind.DELIVER
+                                    || offer.kind() == QuestEngine.ActionKind.REMINDER) {
+                                int owned = QuestActions.countRequiredItems(player, quest);
+                                int required = quest.objective().count();
+                                boolean met = offer.kind() == QuestEngine.ActionKind.DELIVER || owned >= required;
+                                String iconId = QuestActions.resolveRequirementIconItem(quest)
+                                        .map(Identifier::toString)
+                                        .orElse("");
+                                String reminderKey = offer.kind() == QuestEngine.ActionKind.REMINDER
+                                        ? quest.dialogues().reminderOrFallback()
+                                        : "";
+                                return new NpcChatHooks.QuestPrompt(
+                                        offer.questId().toString(),
+                                        QuestEngine.ActionKind.DELIVER.buttonLabelKey(),
+                                        offer.titleKey(),
+                                        "",
+                                        true,
+                                        met,
+                                        iconId,
+                                        owned,
+                                        required,
+                                        "",
+                                        reminderKey);
+                            }
+                            return new NpcChatHooks.QuestPrompt(
+                                    offer.questId().toString(),
+                                    offer.initialButtonLabelKey(),
+                                    offer.titleKey(),
+                                    offer.previewDialogueKey());
+                        });
             }
         });
         NpcChatHooks.setQuestActionPayloadFactory(QuestActionPayload::new);

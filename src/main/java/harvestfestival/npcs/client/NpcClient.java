@@ -14,7 +14,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /** Client-only NPC renderer and dialogue screen registration. */
 @EventBusSubscriber(modid = HfCore.MOD_ID, value = Dist.CLIENT)
@@ -51,5 +54,25 @@ public final class NpcClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(NpcContent.NPC.get(), HfNpcRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        NpcDialogueCamera.onClientTick(event);
+    }
+
+    @SubscribeEvent
+    public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        NpcDialogueCamera.onComputeCameraAngles(event);
+    }
+
+    @SubscribeEvent
+    public static void onComputeFov(ViewportEvent.ComputeFov event) {
+        NpcDialogueCamera.onComputeFov(event);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        NpcDialogueCamera.onLogout(event);
     }
 }

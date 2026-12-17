@@ -9,6 +9,7 @@ import com.mojang.serialization.JsonOps;
 import harvestfestival.core.HfCore;
 import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.CalendarDate;
+import harvestfestival.calendar.Season;
 import harvestfestival.calendar.Weather;
 import java.io.IOException;
 import java.util.HashMap;
@@ -84,8 +85,16 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
     }
 
     public static List<String> availableGreetings(NpcDefinition npc, Predicate<Identifier> completedQuests) {
+        return availableGreetings(npc, Optional.empty(), Optional.empty(), completedQuests);
+    }
+
+    public static List<String> availableGreetings(
+            NpcDefinition npc,
+            Optional<Season> season,
+            Optional<Weather> weather,
+            Predicate<Identifier> completedQuests) {
         return npc.dialogues().stream()
-                .filter(entry -> entry.isSelectable(completedQuests))
+                .filter(entry -> entry.isSelectable(completedQuests, season, weather))
                 .filter(entry -> "greeting".equals(entry.type()))
                 .map(NpcDefinition.DialogueEntry::key)
                 .distinct()
@@ -105,11 +114,20 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
 
     public static List<String> availableFestivalDialogues(
             NpcDefinition npc, Identifier festivalId, Predicate<Identifier> completedQuests) {
+        return availableFestivalDialogues(npc, festivalId, Optional.empty(), Optional.empty(), completedQuests);
+    }
+
+    public static List<String> availableFestivalDialogues(
+            NpcDefinition npc,
+            Identifier festivalId,
+            Optional<Season> season,
+            Optional<Weather> weather,
+            Predicate<Identifier> completedQuests) {
         if (festivalId == null) {
             return List.of();
         }
         return npc.dialogues().stream()
-                .filter(entry -> entry.isSelectable(completedQuests))
+                .filter(entry -> entry.isSelectable(completedQuests, season, weather))
                 .filter(entry -> "festival".equals(entry.type()))
                 .filter(entry -> entry.festival().map(festivalId::equals).orElse(false))
                 .map(NpcDefinition.DialogueEntry::key)
@@ -133,14 +151,23 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
 
     public static List<String> eligibleDailyDialogues(
             NpcDefinition npc, Optional<Identifier> activeFestivalId, Predicate<Identifier> completedQuests) {
+        return eligibleDailyDialogues(npc, activeFestivalId, Optional.empty(), Optional.empty(), completedQuests);
+    }
+
+    public static List<String> eligibleDailyDialogues(
+            NpcDefinition npc,
+            Optional<Identifier> activeFestivalId,
+            Optional<Season> season,
+            Optional<Weather> weather,
+            Predicate<Identifier> completedQuests) {
         if (activeFestivalId.isPresent()) {
-            List<String> festivalDialogues =
-                    availableFestivalDialogues(npc, activeFestivalId.get(), completedQuests);
+            List<String> festivalDialogues = availableFestivalDialogues(
+                    npc, activeFestivalId.get(), season, weather, completedQuests);
             if (!festivalDialogues.isEmpty()) {
                 return festivalDialogues;
             }
         }
-        return availableGreetings(npc, completedQuests);
+        return availableGreetings(npc, season, weather, completedQuests);
     }
 
     public static Optional<String> selectWeatherDialogue(NpcDefinition npc, Weather tomorrow, RandomSource random) {

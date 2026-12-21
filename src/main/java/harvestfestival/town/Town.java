@@ -14,23 +14,33 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 
-/** Persistent town record holding center coordinates, named location anchors, and bound inhabitants. */
+/** Persistent town record holding center coordinates, named location anchors, inhabitants, and buildings. */
 public record Town(
         UUID id,
         BlockPos center,
         Map<String, TownAnchor> anchors,
-        Map<Identifier, Optional<UUID>> inhabitants) {
+        Map<Identifier, Optional<UUID>> inhabitants,
+        List<TownBuildingRecord> buildings) {
     public static final double DEFAULT_RANGE = 256.0D;
 
     public static final Codec<Town> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(Town::id),
             BlockPos.CODEC.fieldOf("center").forGetter(Town::center),
             Codec.unboundedMap(Codec.STRING, TownAnchor.CODEC).optionalFieldOf("anchors", Map.of()).forGetter(Town::anchors),
-            InhabitantEntry.CODEC.listOf().optionalFieldOf("inhabitants", List.of()).forGetter(Town::encodeInhabitants)
+            InhabitantEntry.CODEC.listOf().optionalFieldOf("inhabitants", List.of()).forGetter(Town::encodeInhabitants),
+            TownBuildingRecord.CODEC.listOf().optionalFieldOf("buildings", List.of()).forGetter(Town::buildings)
     ).apply(instance, Town::fromCodec));
 
     public Town(UUID id, BlockPos center, Map<String, TownAnchor> anchors) {
-        this(id, center, anchors, Map.of());
+        this(id, center, anchors, Map.of(), List.of());
+    }
+
+    public Town(
+            UUID id,
+            BlockPos center,
+            Map<String, TownAnchor> anchors,
+            Map<Identifier, Optional<UUID>> inhabitants) {
+        this(id, center, anchors, inhabitants, List.of());
     }
 
     public Town {
@@ -52,15 +62,20 @@ public record Town(
             }
         }
         inhabitants = Collections.unmodifiableMap(normalizedInhabitants);
+        buildings = buildings == null ? List.of() : List.copyOf(buildings);
     }
 
     private static Town fromCodec(
-            UUID id, BlockPos center, Map<String, TownAnchor> anchors, List<InhabitantEntry> entries) {
+            UUID id,
+            BlockPos center,
+            Map<String, TownAnchor> anchors,
+            List<InhabitantEntry> entries,
+            List<TownBuildingRecord> buildings) {
         Map<Identifier, Optional<UUID>> loaded = new LinkedHashMap<>();
         for (InhabitantEntry entry : entries) {
             loaded.put(entry.npcId(), entry.entityUuid());
         }
-        return new Town(id, center, anchors, loaded);
+        return new Town(id, center, anchors, loaded, buildings);
     }
 
     private List<InhabitantEntry> encodeInhabitants() {
@@ -115,6 +130,41 @@ public record Town(
             return Optional.empty();
         }
         return inhabitants.getOrDefault(npcId, Optional.empty());
+    }
+
+    public boolean hasBuilding(Identifier buildingId) {
+        if (buildingId == null) {
+            return false;
+        }
+        return buildings.stream().anyMatch(record -> record.buildingId().equals(buildingId));
+    }
+
+    public boolean hasBuiltBuilding(Identifier buildingId) {
+        if (buildingId == null) {
+            return false;
+        }
+        return buildings.stream().anyMatch(record -> record.built() && record.buildingId().equals(buildingId));
+    }
+
+    public boolean isBuildingInProgress(Identifier buildingId) {
+        if (buildingId == null) {
+            return false;
+        }
+        return buildings.stream().anyMatch(record -> !record.built() && record.buildingId().equals(buildingId));
+    }
+
+    public Optional<TownBuildingRecord> building(Identifier buildingId) {
+        if (buildingId == null) {
+            return Optional.empty();
+        }
+        return buildings.stream().filter(record -> record.buildingId().equals(buildingId)).findFirst();
+    }
+
+    public List<TownBuildingRecord> buildings(Identifier buildingId) {
+        if (buildingId == null) {
+            return List.of();
+        }
+        return buildings.stream().filter(record -> record.buildingId().equals(buildingId)).toList();
     }
 
     public record InhabitantEntry(Identifier npcId, Optional<UUID> entityUuid) {

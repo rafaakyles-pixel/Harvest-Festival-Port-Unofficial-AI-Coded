@@ -105,6 +105,9 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcDailyDialogueTracker::onNewDay);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcDailyDialogueTracker::onServerStopped);
         NeoForge.EVENT_BUS.addListener(harvestfestival.town.TownCommands::register);
+        harvestfestival.buildings.BuildingContent.register(modBus);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.buildings.BuildingRegistry::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.buildings.BuildingCommands::register);
         NeoForge.EVENT_BUS.addListener(BirthdayCommands::register);
         NeoForge.EVENT_BUS.addListener(NpcBirthdayCommands::register);
         PlayerShipping.register(modBus);

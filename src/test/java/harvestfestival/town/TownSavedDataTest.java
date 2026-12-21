@@ -10,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Rotation;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -127,5 +128,68 @@ class TownSavedDataTest {
         TownSavedData legacyDecoded = TownSavedData.CODEC.parse(JsonOps.INSTANCE, legacyJson).getOrThrow();
         assertEquals(1, legacyDecoded.all().size());
         assertTrue(legacyDecoded.all().iterator().next().inhabitants().isEmpty());
+    }
+
+    @Test
+    void buildingsPersistAcrossCodecsPreserveOnEditsAndStayBackwardCompatible() {
+        var data = new TownSavedData();
+        Town town = data.createTown(new BlockPos(0, 64, 0));
+        Identifier carpenter = Identifier.parse("harvestfestival:carpenter");
+        Identifier supermarket = Identifier.parse("harvestfestival:supermarket");
+        Identifier yulif = Identifier.parse("harvestfestival:yulif");
+
+        assertTrue(data.setAnchor(town.id(), "carpenter.entrance", new BlockPos(8, 64, 3), Direction.EAST));
+        assertTrue(data.registerInhabitant(town.id(), yulif, UUID.randomUUID()));
+
+        var builtCarpenter = new TownBuildingRecord(carpenter, new BlockPos(0, 63, 0), Rotation.CLOCKWISE_90, true);
+        var queuedMarket = new TownBuildingRecord(supermarket, new BlockPos(20, 63, 0), Rotation.CLOCKWISE_180, false);
+
+        assertTrue(data.addBuilding(town.id(), builtCarpenter));
+        assertFalse(data.addBuilding(town.id(), builtCarpenter));
+        assertTrue(data.addBuilding(town.id(), queuedMarket));
+
+        Town snapshot = data.findById(town.id()).orElseThrow();
+        assertTrue(snapshot.hasBuilding(carpenter));
+        assertTrue(snapshot.hasBuiltBuilding(carpenter));
+        assertFalse(snapshot.isBuildingInProgress(carpenter));
+        assertTrue(snapshot.hasBuilding(supermarket));
+        assertFalse(snapshot.hasBuiltBuilding(supermarket));
+        assertTrue(snapshot.isBuildingInProgress(supermarket));
+
+        assertTrue(data.setBuildingBuilt(town.id(), supermarket, new BlockPos(20, 63, 0), true));
+        assertFalse(data.setBuildingBuilt(town.id(), supermarket, new BlockPos(20, 63, 0), true));
+        assertTrue(data.findById(town.id()).orElseThrow().hasBuiltBuilding(supermarket));
+
+        // Mutating center/anchors/inhabitants must preserve buildings
+        assertTrue(data.setCenter(town.id(), new BlockPos(4, 64, 4)));
+        assertTrue(data.setAnchor(town.id(), "park.centre", new BlockPos(10, 64, 10), Direction.SOUTH));
+        assertTrue(data.removeAnchor(town.id(), "park.centre"));
+        assertTrue(data.markInhabitantDead(town.id(), yulif, null));
+        assertTrue(data.removeInhabitant(town.id(), yulif));
+        assertEquals(2, data.findById(town.id()).orElseThrow().buildings().size());
+
+        // Round-trip through NBT and JSON codecs
+        Tag nbtTag = TownSavedData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        TownSavedData decodedNbt = TownSavedData.CODEC.parse(NbtOps.INSTANCE, nbtTag).getOrThrow();
+        JsonElement json = TownSavedData.CODEC.encodeStart(JsonOps.INSTANCE, decodedNbt).getOrThrow();
+        TownSavedData decodedJson = TownSavedData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+
+        Town reloaded = decodedJson.findById(town.id()).orElseThrow();
+        assertEquals(2, reloaded.buildings().size());
+        assertEquals(builtCarpenter, reloaded.building(carpenter).orElseThrow());
+        assertEquals(Rotation.CLOCKWISE_180, reloaded.building(supermarket).orElseThrow().rotation());
+        assertTrue(reloaded.building(supermarket).orElseThrow().built());
+
+        assertTrue(decodedJson.removeBuilding(town.id(), supermarket));
+        assertFalse(decodedJson.removeBuilding(town.id(), supermarket));
+        assertEquals(1, decodedJson.findById(town.id()).orElseThrow().buildings().size());
+
+        // Legacy saves without "buildings" field still decode cleanly
+        var legacyJson = new Gson().fromJson(
+                "{\"towns\":[{\"id\":\"" + UUID.randomUUID() + "\",\"center\":[0,64,0],\"anchors\":{},\"inhabitants\":[]}]}",
+                JsonElement.class);
+        TownSavedData legacyDecoded = TownSavedData.CODEC.parse(JsonOps.INSTANCE, legacyJson).getOrThrow();
+        assertEquals(1, legacyDecoded.all().size());
+        assertTrue(legacyDecoded.all().iterator().next().buildings().isEmpty());
     }
 }

@@ -28,7 +28,8 @@ Não há tabela global acumulativa nem diário de fatias neste arquivo.
 | Base de NPCs e 19 NPCs iniciais da vila (fatias 24, 26–35), nomes padronizados, diálogos, presentes, rotinas diárias/festivas (`NpcSchedule`), IA/dano/respawn (`NpcTownRespawn`), lojas, missões e casamento | [NPCs](porting/npcs.md) |
 | Motor de missões (`QuestRegistry`, `PlayerQuests`, `QuestEngine`, `QuestActions`, `QuestCommands`, 11 missões iniciais) | [Missões](porting/quests.md) |
 | Lojas e comércio (`ShopRegistry`, `ShopHours`, `ShopStockData`, `ShopTransactions`, `NpcShopScreen`, 6 lojas iniciais, requisitos de missão/casamento e bloqueio em festivais) | [Lojas](porting/shops.md) |
-| Base persistente de cidades por dimensão (`TownSavedData`), âncoras, habitantes e comando `/hf town` (fatias 29 e 35) | [Cidades](porting/town.md) |
+| Base persistente de cidades por dimensão (`TownSavedData`), âncoras, habitantes, edifícios (`TownBuildingRecord`) e comando `/hf town` (fatias 29, 35 e 41-A) | [Cidades](porting/town.md) |
+| Templates data-driven (`BuildingRegistry`, piloto `carpenter`), validação de terreno, fundação automática, ponte `TownBuildingService`, `BlueprintItem` e `/hf building` (fatia 41-A) | [Construções](porting/buildings.md) |
 | Ouro (`harvestfestival.economy`), relacionamentos com NPCs (`GIFTED`/`BIRTHDAY_GIFT`/`CHRISTMAS_GIFT`/`MARRIED`), tracking, attachments, sincronização, aniversários do jogador (notificação `year > 1`) e NPCs | [Jogador](porting/jogador.md) |
 | Relógio, datas, clima diário/previsão, festivais (`FestivalRegistry`/`FestivalData`/`shops_open`/`/hf festival`), virada do dia e consumidores de `NewDayEvent` | [Calendário](porting/calendario.md) |
 | Caixa (`harvestfestival.shipping`), fila, preços por item/tag (`ShippingValueService`), resumo matinal, venda e pagamento | [Remessas](porting/remessas.md) |

@@ -49,6 +49,7 @@
                    "minecraft:pumpkin",
                    "minecraft:pumpkin_seeds",
                    "#harvestfestival:calendars",
-                   "harvestfestival:stats_book"
+                   "harvestfestival:stats_book",
+                   "harvestfestival:blueprint"
                ]
 }

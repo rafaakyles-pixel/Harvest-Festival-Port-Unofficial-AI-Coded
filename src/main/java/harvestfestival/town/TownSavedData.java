@@ -2,6 +2,7 @@ package harvestfestival.town;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -80,7 +81,7 @@ public final class TownSavedData extends SavedData {
         if (existing == null) {
             return false;
         }
-        towns.put(townId, new Town(existing.id(), newCenter, existing.anchors(), existing.inhabitants()));
+        towns.put(townId, new Town(existing.id(), newCenter, existing.anchors(), existing.inhabitants(), existing.buildings()));
         setDirty();
         return true;
     }
@@ -93,7 +94,7 @@ public final class TownSavedData extends SavedData {
         String normalized = Town.normalizeLocation(location);
         Map<String, TownAnchor> updated = new LinkedHashMap<>(existing.anchors());
         updated.put(normalized, new TownAnchor(pos, facing));
-        towns.put(townId, new Town(existing.id(), existing.center(), updated, existing.inhabitants()));
+        towns.put(townId, new Town(existing.id(), existing.center(), updated, existing.inhabitants(), existing.buildings()));
         setDirty();
         return true;
     }
@@ -109,7 +110,7 @@ public final class TownSavedData extends SavedData {
         }
         Map<String, TownAnchor> updated = new LinkedHashMap<>(existing.anchors());
         updated.remove(normalized);
-        towns.put(townId, new Town(existing.id(), existing.center(), updated, existing.inhabitants()));
+        towns.put(townId, new Town(existing.id(), existing.center(), updated, existing.inhabitants(), existing.buildings()));
         setDirty();
         return true;
     }
@@ -128,7 +129,7 @@ public final class TownSavedData extends SavedData {
         }
         Map<Identifier, Optional<UUID>> updated = new LinkedHashMap<>(existing.inhabitants());
         updated.put(npcId, next);
-        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated));
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated, existing.buildings()));
         setDirty();
         return true;
     }
@@ -150,7 +151,7 @@ public final class TownSavedData extends SavedData {
         }
         Map<Identifier, Optional<UUID>> updated = new LinkedHashMap<>(existing.inhabitants());
         updated.put(npcId, Optional.empty());
-        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated));
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated, existing.buildings()));
         setDirty();
         return true;
     }
@@ -165,7 +166,78 @@ public final class TownSavedData extends SavedData {
         }
         Map<Identifier, Optional<UUID>> updated = new LinkedHashMap<>(existing.inhabitants());
         updated.remove(npcId);
-        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated));
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated, existing.buildings()));
+        setDirty();
+        return true;
+    }
+
+    public boolean addBuilding(UUID townId, TownBuildingRecord record) {
+        if (townId == null || record == null) {
+            return false;
+        }
+        Town existing = towns.get(townId);
+        if (existing == null) {
+            return false;
+        }
+        List<TownBuildingRecord> updated = new ArrayList<>(existing.buildings());
+        boolean replaced = false;
+        for (int i = 0; i < updated.size(); i++) {
+            TownBuildingRecord current = updated.get(i);
+            if (current.buildingId().equals(record.buildingId()) && current.origin().equals(record.origin())) {
+                if (current.equals(record)) {
+                    return false;
+                }
+                updated.set(i, record);
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            updated.add(record);
+        }
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), existing.inhabitants(), updated));
+        setDirty();
+        return true;
+    }
+
+    public boolean setBuildingBuilt(UUID townId, Identifier buildingId, BlockPos origin, boolean built) {
+        if (townId == null || buildingId == null || origin == null) {
+            return false;
+        }
+        Town existing = towns.get(townId);
+        if (existing == null) {
+            return false;
+        }
+        List<TownBuildingRecord> updated = new ArrayList<>(existing.buildings());
+        for (int i = 0; i < updated.size(); i++) {
+            TownBuildingRecord current = updated.get(i);
+            if (current.buildingId().equals(buildingId) && current.origin().equals(origin)) {
+                if (current.built() == built) {
+                    return false;
+                }
+                updated.set(i, new TownBuildingRecord(current.buildingId(), current.origin(), current.rotation(), built));
+                towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), existing.inhabitants(), updated));
+                setDirty();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean removeBuilding(UUID townId, Identifier buildingId) {
+        if (townId == null || buildingId == null) {
+            return false;
+        }
+        Town existing = towns.get(townId);
+        if (existing == null) {
+            return false;
+        }
+        List<TownBuildingRecord> updated = new ArrayList<>(existing.buildings());
+        boolean removed = updated.removeIf(record -> record.buildingId().equals(buildingId));
+        if (!removed) {
+            return false;
+        }
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), existing.inhabitants(), updated));
         setDirty();
         return true;
     }

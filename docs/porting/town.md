@@ -1,10 +1,11 @@
-# Cidades (`town`) — base persistente por dimensão, âncoras e habitantes (fatias 29 e 35)
+# Cidades (`town`) — base persistente por dimensão, âncoras, habitantes e edifícios (fatias 29, 35 e 41-A)
 
 ## Estado e recorte implementado
 
 - **Fatia 29 (aprovada em 06/12/2026):** base mínima persistente de cidades em `harvestfestival.town` (`TownAnchor`, `Town`, `TownSavedData`, `TownCommands`) com centro da cidade e mapa nomeado de âncoras de localização (posição e direção horizontal) por dimensão, além dos comandos `/hf town`.
 - **Fatia 35 (aprovada em 06/12/2026):** suporte persistente a `inhabitants` (`Map<Identifier, Optional<UUID>>` via `Town.InhabitantEntry`) em `Town` / `TownSavedData` (`registerInhabitant`, `markInhabitantDead`, `removeInhabitant`, preservando habitantes ao editar centro/âncoras), integrado ao vínculo `TownId` e respawn diário em [NPCs](npcs.md).
-- **Fora de escopo:** pacote `harvestfestival.buildings` (`ItemBlueprint`, prévia, colocação automática de blocos/estruturas, `BuildingRegistry` e `EntityAIBuild`).
+- **Fatia 41-A (implementada em 20/12/2026):** suporte persistente retrocompatível a `buildings` (`List<TownBuildingRecord>`: `building_id`, `origin`, `rotation`, `built`) em `Town` / `TownSavedData` (`addBuilding`, `setBuildingBuilt`, `removeBuilding`, `hasBuilding`, `hasBuiltBuilding`, `isBuildingInProgress`, `building`, `buildings`), preservado em edições de centro/âncoras/habitantes e consumido por `harvestfestival.buildings` ([Construções](buildings.md)).
+- **Fora de escopo:** vinculação automática de `TownBuildingRecord` → âncoras e spawn de NPCs (Fatia 42) e `EntityAIBuild`.
 
 ## Evidência consultada no original
 
@@ -18,11 +19,12 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` (
 
 ## Arquitetura, formato persistido e APIs verificadas (MC 26.2 / NeoForge 26.2.0.93)
 
-- **Persistência por dimensão (`TownSavedData`):** estende `SavedData` com `SavedDataType("harvestfestival:towns", TownSavedData::new, CODEC)` em `ServerLevel.getDataStorage().computeIfAbsent(TYPE)`. Cada entrada `Town` armazena `id` (`UUIDUtil.STRING_CODEC`), `center` (`BlockPos.CODEC`), `anchors` (`Codec.unboundedMap(Codec.STRING, TownAnchor.CODEC)`) e `inhabitants` opcional (`Town.InhabitantEntry.CODEC.listOf()`, onde `entity_uuid` é opcional para manter o registro de habitante morto/desaparecido). `TownAnchor` guarda `pos` (`BlockPos`) e `facing` (`Direction.CODEC`, normalizado para eixos horizontais com fallback `Direction.NORTH`).
+- **Persistência por dimensão (`TownSavedData`):** estende `SavedData` com `SavedDataType("harvestfestival:towns", TownSavedData::new, CODEC)` em `ServerLevel.getDataStorage().computeIfAbsent(TYPE)`. Cada entrada `Town` armazena `id` (`UUIDUtil.STRING_CODEC`), `center` (`BlockPos.CODEC`), `anchors` (`Codec.unboundedMap(Codec.STRING, TownAnchor.CODEC)`), `inhabitants` opcional (`Town.InhabitantEntry.CODEC.listOf()`, onde `entity_uuid` é opcional para manter o registro de habitante morto/desaparecido) e `buildings` opcional (`TownBuildingRecord.CODEC.listOf()`, contendo `building_id`, `origin`, `rotation` e `built`). `TownAnchor` guarda `pos` (`BlockPos`) e `facing` (`Direction.CODEC`, normalizado para eixos horizontais com fallback `Direction.NORTH`). Saves anteriores sem `inhabitants` ou `buildings` decodificam com coleções vazias.
 - **Consultas e normalização (`Town` / `TownSavedData`):**
   - `Town.DEFAULT_RANGE = 256.0D`; `Town.normalizeLocation(String)` remove espaços externos, converte para minúsculas (`Locale.ROOT`) e rejeita strings vazias ou com espaços internos.
   - `TownSavedData.get(ServerLevel)` obtém o armazenamento da dimensão; `findClosest(BlockPos)` retorna a cidade de menor distância quadrática ao centro dentro de `range()`.
-  - `Town.hasInhabitant(Identifier)` e `Town.inhabitantUuid(Identifier)` consultam habitantes; `registerInhabitant`, `markInhabitantDead` (com validação de `expectedEntityUuid`) e `removeInhabitant` atualizam `TownSavedData` marcando `setDirty()`. `setCenter`, `setAnchor` e `removeAnchor` preservam `inhabitants`.
+  - `Town.hasInhabitant(Identifier)` e `Town.inhabitantUuid(Identifier)` consultam habitantes; `registerInhabitant`, `markInhabitantDead` (com validação de `expectedEntityUuid`) e `removeInhabitant` atualizam `TownSavedData` marcando `setDirty()`.
+  - `Town.hasBuilding(Identifier)`, `hasBuiltBuilding`, `isBuildingInProgress`, `building` e `buildings` consultam edifícios; `addBuilding`, `setBuildingBuilt` e `removeBuilding` atualizam `TownSavedData` marcando `setDirty()`. Todas as mutações preservam os demais campos de `Town`.
   - `createTown`, `getOrCreateTown`, `setCenter`, `setAnchor` e `removeAnchor` marcam `setDirty()`.
 - **Comandos administrativos (`/hf town`, nível `LEVEL_GAMEMASTERS`):**
   - `/hf town create [<pos>]` (cria cidade se não houver outra no alcance de 256 blocos), `/hf town info`, `/hf town list`.
@@ -38,5 +40,5 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` (
 
 ## Validação e limitações
 
-- **Automatizada:** `TownSavedDataTest` (4 testes ao todo; +1 novo na fatia 35 cobrindo `registerInhabitant`, `markInhabitantDead`, `removeInhabitant`, preservação em edições de centro/âncora, round-trip `CODEC` em `NbtOps`/`JsonOps` e compatibilidade com saves sem `inhabitants`) executados na suíte total via `.\gradlew.bat build test --rerun` (460 testes, 0 falhas/erros/ignorados).
+- **Automatizada:** `TownSavedDataTest` (5 testes ao todo; +1 novo na fatia 41-A cobrindo `TownBuildingRecord`, `addBuilding`, `setBuildingBuilt`, `removeBuilding`, preservação em edições de centro/âncoras/habitantes, round-trip `CODEC` em `NbtOps`/`JsonOps` e compatibilidade com saves sem `buildings`) executados na suíte total via `.\gradlew.bat build test --rerun` (541 testes, 0 falhas/erros/ignorados).
 - **Limitações:** `runClient`, servidor dedicado, execução real dos comandos `/hf town` no jogo e salvamento/reabertura de mundo não foram executados pelo agente; permanecem para validação manual.

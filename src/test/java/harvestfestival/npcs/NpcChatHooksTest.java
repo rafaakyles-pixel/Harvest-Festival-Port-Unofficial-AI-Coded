@@ -73,6 +73,15 @@ class NpcChatHooksTest {
             assertThrows(NullPointerException.class, () -> NpcChatHooks.registerShopHook(null));
             assertThrows(NullPointerException.class, () -> NpcChatHooks.setQuestActionPayloadFactory(null));
             assertThrows(NullPointerException.class, () -> NpcChatHooks.setOpenShopPayloadFactory(null));
+            assertThrows(NullPointerException.class, () -> NpcChatHooks.registerBusyHook(null));
+            assertThrows(NullPointerException.class, () -> NpcChatHooks.registerBusyDialogueHook(null));
+
+            assertFalse(NpcChatHooks.isBusy(null));
+            assertTrue(NpcChatHooks.getBusyDialogueKey(null).isEmpty());
+            NpcChatHooks.registerBusyHook(npc -> true);
+            NpcChatHooks.registerBusyDialogueHook(npc -> Optional.of("harvestfestival.npc.builder.build|harvestfestival.structures.supermarket"));
+            assertFalse(NpcChatHooks.isBusy(null));
+            assertTrue(NpcChatHooks.getBusyDialogueKey(null).isEmpty());
         } finally {
             NpcChatHooks.reset();
         }

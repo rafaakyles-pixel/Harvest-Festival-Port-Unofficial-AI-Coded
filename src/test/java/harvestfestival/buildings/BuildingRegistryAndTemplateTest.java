@@ -110,6 +110,103 @@ class BuildingRegistryAndTemplateTest {
     }
 
     @Test
+    void loadsRealSupermarketDefinitionWithCarpenterAndValidatesRotationsAndFoundation() throws IOException {
+        List<String> warnings = new ArrayList<>();
+        Map<Identifier, Resource> resources = new LinkedHashMap<>();
+        resources.put(
+                Identifier.parse("harvestfestival:buildings/carpenter.json"),
+                classpathResource("data/harvestfestival/buildings/carpenter.json"));
+        resources.put(
+                Identifier.parse("harvestfestival:buildings/supermarket.json"),
+                classpathResource("data/harvestfestival/buildings/supermarket.json"));
+
+        Map<Identifier, BuildingDefinition> loaded = BuildingRegistry.read(resources, warnings::add);
+        assertTrue(warnings.isEmpty(), "Unexpected warnings loading building definitions: " + warnings);
+        assertEquals(2, loaded.size());
+
+        BuildingDefinition supermarket = loaded.get(Identifier.parse("harvestfestival:supermarket"));
+        assertNotNull(supermarket);
+        assertEquals(7, supermarket.offsetX());
+        assertEquals(-1, supermarket.offsetY());
+        assertEquals(12, supermarket.offsetZ());
+        assertEquals(Direction.EAST, supermarket.defaultFacing());
+        assertFalse(supermarket.canHaveMultiple());
+        assertEquals(5L, supermarket.tickTime());
+        assertEquals(List.of(
+                Identifier.parse("harvestfestival:candice"),
+                Identifier.parse("harvestfestival:jenni")), supermarket.inhabitants());
+        assertEquals(Optional.of("market.front"), supermarket.entranceAnchor());
+        assertEquals(Blocks.COBBLESTONE.defaultBlockState(), supermarket.foundationBlock());
+        assertEquals(64, supermarket.maxFoundationDepth());
+
+        BuildingTemplate template = supermarket.template();
+        assertEquals(1465, template.blocks().size());
+        BoundingBox bounds = template.localBounds();
+        assertEquals(13, bounds.getXSpan());
+        assertEquals(13, bounds.getYSpan());
+        assertEquals(15, bounds.getZSpan());
+        assertEquals(6, template.anchors().size());
+        assertEquals(20, template.entities().size());
+
+        int basePillars = template.localPillarBase().size();
+        assertTrue(basePillars >= 4, "Expected at least 4 pillars on supermarket");
+        for (Rotation rot : Rotation.values()) {
+            assertEquals(basePillars, template.worldPillarBase(new BlockPos(20, 64, 30), rot).size());
+        }
+
+        long signs = template.blocks().stream().filter(e -> !e.signLines().isEmpty()).count();
+        assertEquals(15, signs);
+        long chests = template.blocks().stream().filter(e -> e.lootTable().isPresent()).count();
+        assertEquals(3, chests);
+        long flowerPots = template.blocks().stream().filter(BuildingTemplate.BlockEntry::randomFlowerPot).count();
+        assertEquals(8, flowerPots);
+        long cobwebs = template.blocks().stream().filter(BuildingTemplate.BlockEntry::randomCobweb).count();
+        assertEquals(5, cobwebs);
+
+        List<BuildingTemplate.BlockEntry> doors = template.blocks().stream()
+                .filter(e -> e.state().is(Blocks.OAK_DOOR))
+                .toList();
+        assertEquals(4, doors.size());
+        long lowerDoors = doors.stream().filter(e -> e.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER).count();
+        long upperDoors = doors.stream().filter(e -> e.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER).count();
+        assertEquals(2, lowerDoors);
+        assertEquals(2, upperDoors);
+
+        long frameLootEntities = template.entities().stream()
+                .filter(e -> BuildingTemplate.DecorationEntityEntry.KIND_ITEM_FRAME.equals(e.kind())
+                        && e.lootTable().isPresent())
+                .count();
+        assertEquals(5, frameLootEntities);
+        long paintings = template.entities().stream()
+                .filter(e -> BuildingTemplate.DecorationEntityEntry.KIND_PAINTING.equals(e.kind()))
+                .count();
+        assertEquals(3, paintings);
+
+        // Verify supermarket frame loot tables exist and parse as valid JSON
+        assertNotNull(readJson("data/harvestfestival/loot_table/frames/market_entry.json"));
+        assertNotNull(readJson("data/harvestfestival/loot_table/frames/market_bedroom.json"));
+
+        // Verify foundation computes shallow platform + pillars on a slope beneath supermarket
+        BuildingTerrainView slope = new BuildingTerrainView() {
+            @Override public int minY() { return -64; }
+            @Override public int maxY() { return 320; }
+            @Override public boolean isInWorldBounds(BlockPos pos) { return pos.getY() >= -64 && pos.getY() <= 320; }
+            @Override public boolean isChunkLoaded(int chunkX, int chunkZ) { return true; }
+            @Override public BlockState getBlockState(BlockPos pos) {
+                int groundY = pos.getX() >= 10 ? 58 : 63;
+                return pos.getY() <= groundY ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            }
+            @Override public boolean isProtected(BlockPos pos, BlockState state) { return false; }
+            @Override public boolean isSolidSupport(BlockPos pos, BlockState state) { return !state.isAir(); }
+        };
+        BuildingFoundation.FoundationPlan plan = BuildingFoundation.compute(
+                supermarket, new BlockPos(0, 64, 0), Rotation.NONE, slope);
+        assertTrue(plan.fullySupported());
+        assertEquals(5, plan.maxDepthUsed());
+        assertFalse(plan.positions().isEmpty());
+    }
+
+    @Test
     void discardsInvalidDuplicateAndBadAnchorDefinitionsSafely() {
         List<String> warnings = new ArrayList<>();
         String validJson = """
@@ -270,10 +367,33 @@ class BuildingRegistryAndTemplateTest {
                 "harvestfestival.structures.blueprint",
                 "harvestfestival.structures.carpenter",
                 "harvestfestival.structures.carpenter.tooltip",
+                "harvestfestival.structures.supermarket",
+                "harvestfestival.structures.supermarket.tooltip",
                 "harvestfestival.shop.carpenter",
                 "harvestfestival.shop.carpenter.sign1",
                 "harvestfestival.shop.carpenter.sign2",
                 "harvestfestival.shop.carpenter.sign3",
+                "harvestfestival.shop.general",
+                "harvestfestival.shop.general.sign1",
+                "harvestfestival.shop.general.sign2",
+                "harvestfestival.shop.general.sign3",
+                "harvestfestival.building.preview.header",
+                "harvestfestival.building.preview.mode.hovering",
+                "harvestfestival.building.preview.mode.locked",
+                "harvestfestival.building.preview.status.valid",
+                "harvestfestival.building.preview.status.invalid",
+                "harvestfestival.building.preview.foundation_info",
+                "harvestfestival.building.preview.hint.lock",
+                "harvestfestival.building.preview.hint.locked_valid",
+                "harvestfestival.building.preview.hint.locked_invalid",
+                "harvestfestival.building.preview.locked_chat",
+                "harvestfestival.building.preview.cancelled",
+                "harvestfestival.building.preview.placed",
+                "harvestfestival.building.preview.place_failed",
+                "harvestfestival.building.preview.no_target",
+                "harvestfestival.building.preview.out_of_range",
+                "harvestfestival.building.preview.no_permission",
+                "harvestfestival.building.preview.invalid_item",
                 "commands.harvestfestival.building.list_empty",
                 "commands.harvestfestival.building.list_header",
                 "commands.harvestfestival.building.list_entry",

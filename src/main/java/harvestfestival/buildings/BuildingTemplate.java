@@ -325,15 +325,27 @@ public record BuildingTemplate(
             BuildingStage stage,
             List<String> signLines,
             Optional<Identifier> lootTable,
-            boolean randomFlowerPot) {
+            boolean randomFlowerPot,
+            boolean randomCobweb) {
         public static final Codec<BlockEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BlockPos.CODEC.fieldOf("pos").forGetter(BlockEntry::pos),
                 BlockState.CODEC.fieldOf("state").forGetter(BlockEntry::state),
                 BuildingStage.CODEC.optionalFieldOf("stage", BuildingStage.BUILD).forGetter(BlockEntry::stage),
                 Codec.STRING.listOf().optionalFieldOf("sign_lines", List.of()).forGetter(BlockEntry::signLines),
                 Identifier.CODEC.optionalFieldOf("loot_table").forGetter(BlockEntry::lootTable),
-                Codec.BOOL.optionalFieldOf("random_flower_pot", false).forGetter(BlockEntry::randomFlowerPot)
+                Codec.BOOL.optionalFieldOf("random_flower_pot", false).forGetter(BlockEntry::randomFlowerPot),
+                Codec.BOOL.optionalFieldOf("random_cobweb", false).forGetter(BlockEntry::randomCobweb)
         ).apply(instance, BlockEntry::new));
+
+        public BlockEntry(
+                BlockPos pos,
+                BlockState state,
+                BuildingStage stage,
+                List<String> signLines,
+                Optional<Identifier> lootTable,
+                boolean randomFlowerPot) {
+            this(pos, state, stage, signLines, lootTable, randomFlowerPot, false);
+        }
 
         public BlockEntry {
             Objects.requireNonNull(pos, "Block entry pos cannot be null");
@@ -369,7 +381,8 @@ public record BuildingTemplate(
             Direction facing,
             Optional<Identifier> item,
             int rotation,
-            Optional<Identifier> paintingVariant) {
+            Optional<Identifier> paintingVariant,
+            Optional<Identifier> lootTable) {
         public static final String KIND_ITEM_FRAME = "item_frame";
         public static final String KIND_PAINTING = "painting";
 
@@ -379,8 +392,19 @@ public record BuildingTemplate(
                 Direction.CODEC.optionalFieldOf("facing", Direction.NORTH).forGetter(DecorationEntityEntry::facing),
                 Identifier.CODEC.optionalFieldOf("item").forGetter(DecorationEntityEntry::item),
                 Codec.intRange(0, 7).optionalFieldOf("rotation", 0).forGetter(DecorationEntityEntry::rotation),
-                Identifier.CODEC.optionalFieldOf("painting_variant").forGetter(DecorationEntityEntry::paintingVariant)
+                Identifier.CODEC.optionalFieldOf("painting_variant").forGetter(DecorationEntityEntry::paintingVariant),
+                Identifier.CODEC.optionalFieldOf("loot_table").forGetter(DecorationEntityEntry::lootTable)
         ).apply(instance, DecorationEntityEntry::new));
+
+        public DecorationEntityEntry(
+                String kind,
+                BlockPos pos,
+                Direction facing,
+                Optional<Identifier> item,
+                int rotation,
+                Optional<Identifier> paintingVariant) {
+            this(kind, pos, facing, item, rotation, paintingVariant, Optional.empty());
+        }
 
         public DecorationEntityEntry {
             Objects.requireNonNull(kind, "Entity kind cannot be null");
@@ -395,6 +419,7 @@ public record BuildingTemplate(
                 throw new IllegalArgumentException("Item frame rotation must be in 0..7: " + rotation);
             }
             paintingVariant = paintingVariant == null ? Optional.empty() : paintingVariant;
+            lootTable = lootTable == null ? Optional.empty() : lootTable;
         }
     }
 }

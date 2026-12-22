@@ -4,6 +4,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import harvestfestival.town.Town;
+import harvestfestival.town.TownSavedData;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +38,29 @@ public final class BuildingCommands {
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("list")
                                 .executes(ctx -> listBuildings(ctx.getSource())))
+                        .then(Commands.literal("status")
+                                .executes(ctx -> showStatus(ctx.getSource())))
+                        .then(Commands.literal("build")
+                                .then(Commands.argument("id", IdentifierArgument.id())
+                                        .suggests(BuildingCommands::suggestBuildings)
+                                        .executes(ctx -> queueBuilding(
+                                                ctx.getSource(),
+                                                IdentifierArgument.getId(ctx, "id"),
+                                                null,
+                                                Rotation.NONE))
+                                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                                .executes(ctx -> queueBuilding(
+                                                        ctx.getSource(),
+                                                        IdentifierArgument.getId(ctx, "id"),
+                                                        BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                        Rotation.NONE))
+                                                .then(Commands.argument("rotation", StringArgumentType.word())
+                                                        .suggests(BuildingCommands::suggestRotations)
+                                                        .executes(ctx -> queueBuildingWithRotation(
+                                                                ctx.getSource(),
+                                                                IdentifierArgument.getId(ctx, "id"),
+                                                                BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                StringArgumentType.getString(ctx, "rotation")))))))
                         .then(Commands.literal("place")
                                 .then(Commands.argument("id", IdentifierArgument.id())
                                         .suggests(BuildingCommands::suggestBuildings)
@@ -137,6 +162,82 @@ public final class BuildingCommands {
                 result.foundationBlocks(),
                 result.placedEntities()), true);
         return 1;
+    }
+
+    private static int queueBuildingWithRotation(
+            CommandSourceStack source, Identifier rawId, BlockPos pos, String rawRotation) {
+        Optional<Rotation> rotation = parseRotation(rawRotation);
+        if (rotation.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.harvestfestival.building.invalid_rotation", rawRotation));
+            return 0;
+        }
+        return queueBuilding(source, rawId, pos, rotation.get());
+    }
+
+    private static int queueBuilding(
+            CommandSourceStack source, Identifier rawId, BlockPos explicitOrigin, Rotation rotation) {
+        TownBuildingService service = TownBuildingService.get();
+        Optional<BuildingDefinition> defOpt = service.getDefinition(rawId);
+        if (defOpt.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.harvestfestival.building.unknown", rawId.toString()));
+            return 0;
+        }
+        BuildingDefinition def = defOpt.get();
+        BlockPos origin = explicitOrigin != null
+                ? explicitOrigin
+                : BlockPos.containing(source.getPosition()).offset(0, def.offsetY(), 0);
+
+        TownBuildingService.PlacementResult result = service.queueConstruction(
+                source.getLevel(), def.id(), origin, rotation);
+        if (!result.success()) {
+            String errorList = result.errors().stream()
+                    .map(error -> Component.translatable(error.translationKey()).getString())
+                    .collect(Collectors.joining(", "));
+            source.sendFailure(Component.translatable(
+                    "commands.harvestfestival.building.place_failed", def.id().toString(), errorList));
+            return 0;
+        }
+
+        String townShort = result.townId().map(uuid -> uuid.toString().substring(0, 8)).orElse("?");
+        source.sendSuccess(() -> Component.translatable(
+                "commands.harvestfestival.building.queued",
+                def.id().toString(),
+                origin.getX(), origin.getY(), origin.getZ(),
+                rotation.getSerializedName(),
+                townShort), true);
+        return 1;
+    }
+
+    private static int showStatus(CommandSourceStack source) {
+        BlockPos pos = BlockPos.containing(source.getPosition());
+        Optional<Town> townOpt = TownSavedData.get(source.getLevel()).findClosest(pos);
+        if (townOpt.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.harvestfestival.building.no_town"));
+            return 0;
+        }
+        Town town = townOpt.get();
+        List<BuildingConstructionJob> queue = TownBuildingService.get().getConstructionQueue(source.getLevel(), town.id());
+        if (queue.isEmpty()) {
+            source.sendSuccess(() -> Component.translatable(
+                    "commands.harvestfestival.building.status_empty", town.id().toString().substring(0, 8)), false);
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable(
+                "commands.harvestfestival.building.status_header",
+                town.id().toString().substring(0, 8),
+                queue.size()), false);
+        for (BuildingConstructionJob job : queue) {
+            int pct = BuildingRegistry.INSTANCE.resolve(job.buildingId())
+                    .map(job::progressPercent)
+                    .orElse(0);
+            source.sendSuccess(() -> Component.translatable(
+                    "commands.harvestfestival.building.status_entry",
+                    job.buildingId().toString(),
+                    job.phase().getSerializedName(),
+                    pct,
+                    job.origin().getX(), job.origin().getY(), job.origin().getZ()), false);
+        }
+        return queue.size();
     }
 
     static Optional<Rotation> parseRotation(String raw) {

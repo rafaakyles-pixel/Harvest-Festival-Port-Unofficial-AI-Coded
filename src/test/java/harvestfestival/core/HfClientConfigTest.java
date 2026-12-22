@@ -18,6 +18,7 @@ class HfClientConfigTest {
         assertFalse(def.hideDateTexture());
         assertFalse(def.hideGoldTexture());
         assertTrue(def.showToolWireframe());
+        assertTrue(def.showBuildingPreview());
         assertTrue(def.enableDialogueCamera());
         assertTrue(def.hideHudDuringDialogue());
         assertTrue(def.showSeedTooltips());
@@ -28,7 +29,7 @@ class HfClientConfigTest {
                 true, true, false,
                 999, -999, true,
                 50, -50, true,
-                false, false, false, false, false, false);
+                false, false, false, false, false, false, false);
         assertEquals(HfClientSettings.DATE_X_MAX, clamped.dateX());
         assertEquals(HfClientSettings.DATE_Y_MIN, clamped.dateY());
         assertEquals(HfClientSettings.GOLD_X_MAX, clamped.goldX());
@@ -40,6 +41,7 @@ class HfClientConfigTest {
             HfClientConfig.apply(clamped);
             assertEquals(clamped, HfClientConfig.current());
             assertFalse(HfClientConfig.showToolWireframe());
+            assertFalse(HfClientConfig.showBuildingPreview());
             assertFalse(HfClientConfig.enableDialogueCamera());
             assertFalse(HfClientConfig.hideHudDuringDialogue());
             assertFalse(HfClientConfig.showSeedTooltips());
@@ -82,6 +84,10 @@ class HfClientConfigTest {
                 "harvestfestival.configuration.tools.tooltip",
                 "harvestfestival.configuration.tools.showToolWireframe",
                 "harvestfestival.configuration.tools.showToolWireframe.tooltip",
+                "harvestfestival.configuration.buildings",
+                "harvestfestival.configuration.buildings.tooltip",
+                "harvestfestival.configuration.buildings.showBuildingPreview",
+                "harvestfestival.configuration.buildings.showBuildingPreview.tooltip",
                 "harvestfestival.configuration.dialogue",
                 "harvestfestival.configuration.dialogue.tooltip",
                 "harvestfestival.configuration.dialogue.enableDialogueCamera",

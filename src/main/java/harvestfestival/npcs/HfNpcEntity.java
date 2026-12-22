@@ -227,6 +227,10 @@ public class HfNpcEntity extends PathfinderMob {
         return NpcRegistry.INSTANCE.get(getNpcId()).flatMap(NpcDefinition::schedule).isPresent();
     }
 
+    public boolean isBusy() {
+        return NpcChatHooks.isBusy(this);
+    }
+
     boolean isFleeing() {
         return avoidHostilesGoal != null && avoidHostilesGoal.isFleeing();
     }
@@ -577,6 +581,12 @@ public class HfNpcEntity extends PathfinderMob {
                 return InteractionResult.FAIL;
             }
             NpcDefinition def = defOpt.get();
+            Optional<String> busyDialogue = NpcChatHooks.getBusyDialogueKey(this);
+            if (busyDialogue.isPresent()) {
+                ChatContext busyCtx = buildChatContext(serverPlayer, def, id);
+                sendChatFromContext(serverPlayer, def, id, busyCtx, busyDialogue.get(), "", List.of());
+                return InteractionResult.SUCCESS;
+            }
             PlayerRelationships.talkTo(serverPlayer, id);
             ChatContext ctx = buildChatContext(serverPlayer, def, id);
             boolean hasRemainingDialogue = NpcDailyDialogueTracker.SERVER.hasUnused(

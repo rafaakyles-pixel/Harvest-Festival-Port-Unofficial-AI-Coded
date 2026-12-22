@@ -2,11 +2,11 @@ package harvestfestival.buildings;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Read-only world abstraction for pure unit testing of building validation and foundation planning. */
+/** Read-only world abstraction for pure unit testing and client preview of building validation and foundation planning. */
 public interface BuildingTerrainView {
     int minY();
 
@@ -22,15 +22,15 @@ public interface BuildingTerrainView {
 
     boolean isSolidSupport(BlockPos pos, BlockState state);
 
-    static BuildingTerrainView forLevel(ServerLevel level) {
-        return new ServerLevelTerrainView(level);
+    static BuildingTerrainView forLevel(Level level) {
+        return new LevelTerrainView(level);
     }
 }
 
-final class ServerLevelTerrainView implements BuildingTerrainView {
-    private final ServerLevel level;
+final class LevelTerrainView implements BuildingTerrainView {
+    private final Level level;
 
-    ServerLevelTerrainView(ServerLevel level) {
+    LevelTerrainView(Level level) {
         this.level = level;
     }
 

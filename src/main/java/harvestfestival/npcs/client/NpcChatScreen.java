@@ -242,12 +242,12 @@ public class NpcChatScreen extends Screen {
 
     private String formatText(String key) {
         Language lang = Language.getInstance();
-        String raw = lang.getOrDefault(key);
         String noLover = lang.getOrDefault("harvestfestival.nolover");
         String playerLover = payload.hasPlayerSpouse() ? lang.getOrDefault(payload.playerSpouseNameKey()) : noLover;
         String npcLover = payload.marriedToNpc() ? payload.playerName() : noLover;
         String npcName = lang.getOrDefault(payload.npcNameKey());
-        return NpcDialogueText.format(raw, payload.playerGold(), playerLover, npcLover, payload.playerName(), npcName);
+        return NpcDialogueText.formatKeyWithOptionalArg(
+                key, lang::getOrDefault, payload.playerGold(), playerLover, npcLover, payload.playerName(), npcName);
     }
 
     @Override

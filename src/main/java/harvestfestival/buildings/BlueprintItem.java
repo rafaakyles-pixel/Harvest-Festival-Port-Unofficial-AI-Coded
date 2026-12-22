@@ -6,18 +6,34 @@ import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 
 /** Blueprint item carrying a target building Identifier in the harvestfestival:building_id data component. */
 public final class BlueprintItem extends Item {
+    @FunctionalInterface
+    public interface ClientInteractionHandler {
+        boolean onRightClick(Player player, InteractionHand hand, ItemStack stack);
+    }
+
     public static final Identifier DEFAULT_BUILDING_ID =
             Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "carpenter");
 
+    private static volatile ClientInteractionHandler clientInteractionHandler;
+
     public BlueprintItem(Properties properties) {
         super(properties);
+    }
+
+    public static void setClientInteractionHandler(ClientInteractionHandler handler) {
+        clientInteractionHandler = handler;
     }
 
     public static Optional<Identifier> getBuildingId(ItemStack stack) {
@@ -46,15 +62,39 @@ public final class BlueprintItem extends Item {
     }
 
     private static String resolveNameKey(Identifier id) {
-        return BuildingRegistry.INSTANCE.get(id)
+        return BuildingSync.resolveForClient(id)
                 .map(BuildingDefinition::nameKey)
                 .orElseGet(() -> BuildingDefinition.defaultNameKey(id));
     }
 
     private static String resolveTooltipKey(Identifier id) {
-        return BuildingRegistry.INSTANCE.get(id)
+        return BuildingSync.resolveForClient(id)
                 .map(BuildingDefinition::tooltipKey)
                 .orElseGet(() -> BuildingDefinition.defaultTooltipKey(id));
+    }
+
+    private InteractionResult handleRightClick(Level level, Player player, InteractionHand hand, ItemStack stack) {
+        if (player == null || player.isSpectator()) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide()) {
+            ClientInteractionHandler handler = clientInteractionHandler;
+            if (handler != null && handler.onRightClick(player, hand, stack)) {
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        return handleRightClick(context.getLevel(), context.getPlayer(), context.getHand(), context.getItemInHand());
+    }
+
+    @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        return handleRightClick(level, player, hand, player.getItemInHand(hand));
     }
 
     @Override

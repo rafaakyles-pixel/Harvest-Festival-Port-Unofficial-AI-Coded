@@ -19,6 +19,8 @@ public final class HfClientConfig {
 
     public static final ModConfigSpec.BooleanValue SHOW_TOOL_WIREFRAME;
 
+    public static final ModConfigSpec.BooleanValue SHOW_BUILDING_PREVIEW;
+
     public static final ModConfigSpec.BooleanValue ENABLE_DIALOGUE_CAMERA;
     public static final ModConfigSpec.BooleanValue HIDE_HUD_DURING_DIALOGUE;
 
@@ -77,6 +79,13 @@ public final class HfClientConfig {
                 .define("showToolWireframe", true);
         builder.pop();
 
+        builder.translation("harvestfestival.configuration.buildings").push("buildings");
+        SHOW_BUILDING_PREVIEW = builder
+                .comment("Show the 3D ghost preview, foundation plan, and HUD warnings when holding a blueprint.")
+                .translation("harvestfestival.configuration.buildings.showBuildingPreview")
+                .define("showBuildingPreview", true);
+        builder.pop();
+
         builder.translation("harvestfestival.configuration.dialogue").push("dialogue");
         ENABLE_DIALOGUE_CAMERA = builder
                 .comment("Smoothly frame the NPC and zoom FOV while talking.")
@@ -127,7 +136,8 @@ public final class HfClientConfig {
                 HIDE_HUD_DURING_DIALOGUE.get(),
                 SHOW_SEED_TOOLTIPS.get(),
                 SHOW_TOOL_TOOLTIPS.get(),
-                SHOW_SHIPPING_VALUE_TOOLTIPS.get()
+                SHOW_SHIPPING_VALUE_TOOLTIPS.get(),
+                SHOW_BUILDING_PREVIEW.get()
         );
     }
 
@@ -148,7 +158,8 @@ public final class HfClientConfig {
                 next.hideHudDuringDialogue(),
                 next.showSeedTooltips(),
                 next.showToolTooltips(),
-                next.showShippingValueTooltips()
+                next.showShippingValueTooltips(),
+                next.showBuildingPreview()
         );
         fallbackState = normalized;
         if (SPEC.isLoaded()) {
@@ -162,6 +173,7 @@ public final class HfClientConfig {
             GOLD_Y.set(normalized.goldY());
             HIDE_GOLD_TEXTURE.set(normalized.hideGoldTexture());
             SHOW_TOOL_WIREFRAME.set(normalized.showToolWireframe());
+            SHOW_BUILDING_PREVIEW.set(normalized.showBuildingPreview());
             ENABLE_DIALOGUE_CAMERA.set(normalized.enableDialogueCamera());
             HIDE_HUD_DURING_DIALOGUE.set(normalized.hideHudDuringDialogue());
             SHOW_SEED_TOOLTIPS.set(normalized.showSeedTooltips());
@@ -173,6 +185,10 @@ public final class HfClientConfig {
 
     public static boolean showToolWireframe() {
         return current().showToolWireframe();
+    }
+
+    public static boolean showBuildingPreview() {
+        return current().showBuildingPreview();
     }
 
     public static boolean enableDialogueCamera() {

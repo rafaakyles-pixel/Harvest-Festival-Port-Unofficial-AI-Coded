@@ -87,6 +87,61 @@ public final class NpcTownRespawn {
                 .map(TownAnchor::facing);
     }
 
+    public static Optional<HfNpcEntity> findLivingInhabitant(ServerLevel level, Town town, Identifier npcId) {
+        if (level == null || town == null || npcId == null) {
+            return Optional.empty();
+        }
+        Optional<UUID> uuidOpt = town.inhabitantUuid(npcId);
+        if (uuidOpt.isEmpty()) {
+            return Optional.empty();
+        }
+        Entity entity = level.getEntity(uuidOpt.get());
+        if (entity instanceof HfNpcEntity npc && npc.isAlive() && !npc.isRemoved() && npcId.equals(npc.getNpcId())) {
+            return Optional.of(npc);
+        }
+        return Optional.empty();
+    }
+
+    public static Optional<HfNpcEntity> spawnInhabitantAt(
+            ServerLevel level,
+            TownSavedData townData,
+            Town town,
+            Identifier npcId,
+            BlockPos preferredPos,
+            Optional<Direction> preferredFacing) {
+        if (level == null || townData == null || town == null || npcId == null) {
+            return Optional.empty();
+        }
+        Optional<NpcDefinition> defOpt = NpcRegistry.INSTANCE.get(npcId);
+        if (defOpt.isEmpty()) {
+            townData.ensureInhabitant(town.id(), npcId);
+            return Optional.empty();
+        }
+        HfNpcEntity entity = NpcContent.NPC.get().create(level, EntitySpawnReason.EVENT);
+        if (entity == null) {
+            townData.ensureInhabitant(town.id(), npcId);
+            return Optional.empty();
+        }
+        entity.setNpcId(npcId.toString());
+        entity.setTownId(town.id());
+
+        BlockPos base = (preferredPos != null && level.isLoaded(preferredPos)) ? preferredPos : town.center();
+        BlockPos spawnPos = findSafeSpawnPos(level, entity, base);
+        entity.setPos(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D);
+        preferredFacing.ifPresent(facing -> {
+            float yaw = facing.toYRot();
+            entity.setYRot(yaw);
+            entity.setYHeadRot(yaw);
+            entity.setYBodyRot(yaw);
+        });
+        if (level.addFreshEntity(entity)) {
+            townData.registerInhabitant(town.id(), npcId, entity.getUUID());
+            return Optional.of(entity);
+        }
+        townData.ensureInhabitant(town.id(), npcId);
+        return Optional.empty();
+    }
+
     static boolean isLivingNpcLoaded(ServerLevel level, UUID entityUuid) {
         return isLivingNpcLoaded(level, entityUuid, null);
     }

@@ -46,7 +46,7 @@ public final class NpcScheduleGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (npc.isFloatingNpc() || npc.isTalking() || !(npc.level() instanceof ServerLevel serverLevel)) {
+        if (npc.isFloatingNpc() || npc.isTalking() || npc.isBusy() || !(npc.level() instanceof ServerLevel serverLevel)) {
             return false;
         }
         if (anchorPos == null || npc.tickCount >= nextCheckTick) {
@@ -57,7 +57,7 @@ public final class NpcScheduleGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (npc.isFloatingNpc() || npc.isTalking() || anchorPos == null) {
+        if (npc.isFloatingNpc() || npc.isTalking() || npc.isBusy() || anchorPos == null) {
             return false;
         }
         if (distanceRequired <= 1.0D) {

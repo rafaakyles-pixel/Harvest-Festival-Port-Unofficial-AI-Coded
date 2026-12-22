@@ -37,6 +37,15 @@ public interface TownBuildingService {
     PlacementResult placeInstant(
             ServerLevel level, Identifier buildingId, BlockPos origin, Rotation rotation);
 
+    default PlacementResult queueConstruction(
+            ServerLevel level, Identifier buildingId, BlockPos origin, Rotation rotation) {
+        return placeInstant(level, buildingId, origin, rotation);
+    }
+
+    default List<BuildingConstructionJob> getConstructionQueue(ServerLevel level, UUID townId) {
+        return List.of();
+    }
+
     List<TownBuildingRecord> getTownBuildings(ServerLevel level, BlockPos pos);
 
     boolean hasBuilding(ServerLevel level, BlockPos pos, Identifier buildingId);

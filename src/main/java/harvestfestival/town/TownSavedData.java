@@ -115,6 +115,21 @@ public final class TownSavedData extends SavedData {
         return true;
     }
 
+    public boolean ensureInhabitant(UUID townId, Identifier npcId) {
+        if (townId == null || npcId == null) {
+            return false;
+        }
+        Town existing = towns.get(townId);
+        if (existing == null || existing.hasInhabitant(npcId)) {
+            return false;
+        }
+        Map<Identifier, Optional<UUID>> updated = new LinkedHashMap<>(existing.inhabitants());
+        updated.put(npcId, Optional.empty());
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), updated, existing.buildings()));
+        setDirty();
+        return true;
+    }
+
     public boolean registerInhabitant(UUID townId, Identifier npcId, UUID entityUuid) {
         if (townId == null || npcId == null || entityUuid == null) {
             return false;

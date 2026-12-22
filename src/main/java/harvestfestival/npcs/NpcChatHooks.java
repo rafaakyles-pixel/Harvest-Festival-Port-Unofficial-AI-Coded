@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -72,6 +73,8 @@ public final class NpcChatHooks {
     }
 
     private static final OptionHandler DEFAULT_OPTION_HANDLER = (player, npc, optionId) -> false;
+    private static final Predicate<HfNpcEntity> DEFAULT_BUSY_HOOK = npc -> false;
+    private static final Function<HfNpcEntity, Optional<String>> DEFAULT_BUSY_DIALOGUE_HOOK = npc -> Optional.empty();
 
     private static final QuestHook DEFAULT_QUEST_HOOK = new QuestHook() {
         @Override
@@ -117,6 +120,10 @@ public final class NpcChatHooks {
             new AtomicReference<>(DEFAULT_SHOP_PAYLOAD_FACTORY);
     private static final AtomicReference<OptionHandler> OPTION_HANDLER =
             new AtomicReference<>(DEFAULT_OPTION_HANDLER);
+    private static final AtomicReference<Predicate<HfNpcEntity>> BUSY_HOOK =
+            new AtomicReference<>(DEFAULT_BUSY_HOOK);
+    private static final AtomicReference<Function<HfNpcEntity, Optional<String>>> BUSY_DIALOGUE_HOOK =
+            new AtomicReference<>(DEFAULT_BUSY_DIALOGUE_HOOK);
 
     private NpcChatHooks() {}
 
@@ -174,11 +181,29 @@ public final class NpcChatHooks {
         return OPTION_HANDLER.get().handle(player, npc, optionId);
     }
 
+    public static void registerBusyHook(Predicate<HfNpcEntity> hook) {
+        BUSY_HOOK.set(Objects.requireNonNull(hook, "hook"));
+    }
+
+    public static boolean isBusy(HfNpcEntity npc) {
+        return npc != null && BUSY_HOOK.get().test(npc);
+    }
+
+    public static void registerBusyDialogueHook(Function<HfNpcEntity, Optional<String>> hook) {
+        BUSY_DIALOGUE_HOOK.set(Objects.requireNonNull(hook, "hook"));
+    }
+
+    public static Optional<String> getBusyDialogueKey(HfNpcEntity npc) {
+        return npc == null ? Optional.empty() : BUSY_DIALOGUE_HOOK.get().apply(npc);
+    }
+
     public static void reset() {
         QUEST_HOOK.set(DEFAULT_QUEST_HOOK);
         SHOP_HOOK.set(DEFAULT_SHOP_HOOK);
         QUEST_PAYLOAD_FACTORY.set(DEFAULT_QUEST_PAYLOAD_FACTORY);
         SHOP_PAYLOAD_FACTORY.set(DEFAULT_SHOP_PAYLOAD_FACTORY);
         OPTION_HANDLER.set(DEFAULT_OPTION_HANDLER);
+        BUSY_HOOK.set(DEFAULT_BUSY_HOOK);
+        BUSY_DIALOGUE_HOOK.set(DEFAULT_BUSY_DIALOGUE_HOOK);
     }
 }

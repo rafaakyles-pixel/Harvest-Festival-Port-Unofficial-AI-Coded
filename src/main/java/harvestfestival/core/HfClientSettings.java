@@ -1,6 +1,6 @@
 package harvestfestival.core;
 
-/** Immutable snapshot of all client-side configuration options (HUD, tools wireframe, dialogue, tooltips). */
+/** Immutable snapshot of all client-side configuration options (HUD, tools wireframe, buildings preview, dialogue, tooltips). */
 public record HfClientSettings(
         boolean enableDateHud,
         boolean enableGoldHud,
@@ -16,7 +16,8 @@ public record HfClientSettings(
         boolean hideHudDuringDialogue,
         boolean showSeedTooltips,
         boolean showToolTooltips,
-        boolean showShippingValueTooltips
+        boolean showShippingValueTooltips,
+        boolean showBuildingPreview
 ) {
     public static final int DATE_X_MIN = -6;
     public static final int DATE_X_MAX = 80;
@@ -33,8 +34,45 @@ public record HfClientSettings(
             0, 0, false,
             true,
             true, true,
-            true, true, true
+            true, true, true,
+            true
     );
+
+    public HfClientSettings(
+            boolean enableDateHud,
+            boolean enableGoldHud,
+            boolean clock24h,
+            int dateX,
+            int dateY,
+            boolean hideDateTexture,
+            int goldX,
+            int goldY,
+            boolean hideGoldTexture,
+            boolean showToolWireframe,
+            boolean enableDialogueCamera,
+            boolean hideHudDuringDialogue,
+            boolean showSeedTooltips,
+            boolean showToolTooltips,
+            boolean showShippingValueTooltips) {
+        this(
+                enableDateHud,
+                enableGoldHud,
+                clock24h,
+                dateX,
+                dateY,
+                hideDateTexture,
+                goldX,
+                goldY,
+                hideGoldTexture,
+                showToolWireframe,
+                enableDialogueCamera,
+                hideHudDuringDialogue,
+                showSeedTooltips,
+                showToolTooltips,
+                showShippingValueTooltips,
+                true
+        );
+    }
 
     public HfClientSettings {
         dateX = clampDateX(dateX);

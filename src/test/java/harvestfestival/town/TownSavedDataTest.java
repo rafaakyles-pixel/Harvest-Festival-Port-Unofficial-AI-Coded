@@ -191,5 +191,15 @@ class TownSavedDataTest {
         TownSavedData legacyDecoded = TownSavedData.CODEC.parse(JsonOps.INSTANCE, legacyJson).getOrThrow();
         assertEquals(1, legacyDecoded.all().size());
         assertTrue(legacyDecoded.all().iterator().next().buildings().isEmpty());
+
+        // ensureInhabitant adds empty slot only when missing without overwriting existing UUID
+        UUID liveUuid = UUID.randomUUID();
+        assertTrue(data.ensureInhabitant(town.id(), yulif));
+        assertFalse(data.ensureInhabitant(town.id(), yulif));
+        assertTrue(data.findById(town.id()).orElseThrow().hasInhabitant(yulif));
+        assertTrue(data.findById(town.id()).orElseThrow().inhabitantUuid(yulif).isEmpty());
+        assertTrue(data.registerInhabitant(town.id(), yulif, liveUuid));
+        assertFalse(data.ensureInhabitant(town.id(), yulif));
+        assertEquals(Optional.of(liveUuid), data.findById(town.id()).orElseThrow().inhabitantUuid(yulif));
     }
 }

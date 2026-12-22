@@ -5,7 +5,8 @@
 - **Fatia 29 (aprovada em 06/12/2026):** base mínima persistente de cidades em `harvestfestival.town` (`TownAnchor`, `Town`, `TownSavedData`, `TownCommands`) com centro da cidade e mapa nomeado de âncoras de localização (posição e direção horizontal) por dimensão, além dos comandos `/hf town`.
 - **Fatia 35 (aprovada em 06/12/2026):** suporte persistente a `inhabitants` (`Map<Identifier, Optional<UUID>>` via `Town.InhabitantEntry`) em `Town` / `TownSavedData` (`registerInhabitant`, `markInhabitantDead`, `removeInhabitant`, preservando habitantes ao editar centro/âncoras), integrado ao vínculo `TownId` e respawn diário em [NPCs](npcs.md).
 - **Fatia 41-A (implementada em 20/12/2026):** suporte persistente retrocompatível a `buildings` (`List<TownBuildingRecord>`: `building_id`, `origin`, `rotation`, `built`) em `Town` / `TownSavedData` (`addBuilding`, `setBuildingBuilt`, `removeBuilding`, `hasBuilding`, `hasBuiltBuilding`, `isBuildingInProgress`, `building`, `buildings`), preservado em edições de centro/âncoras/habitantes e consumido por `harvestfestival.buildings` ([Construções](buildings.md)).
-- **Fora de escopo:** vinculação automática de `TownBuildingRecord` → âncoras e spawn de NPCs (Fatia 42) e `EntityAIBuild`.
+- **Fatia 42 (implementada em 21/12/2026):** adicionado `TownSavedData.ensureInhabitant(UUID, Identifier)` (registra slot vazio apenas se ausente, sem sobrescrever UUID vivo) para suportar vinculação automática de âncoras e spawn de habitantes a partir de `harvestfestival.buildings` (`BuildingPlacer.bindAnchorsAndInhabitants`).
+- **Fora de escopo:** demolição e remoção em lojas (Fatia 43).
 
 ## Evidência consultada no original
 
@@ -40,5 +41,5 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` (
 
 ## Validação e limitações
 
-- **Automatizada:** `TownSavedDataTest` (5 testes ao todo; +1 novo na fatia 41-A cobrindo `TownBuildingRecord`, `addBuilding`, `setBuildingBuilt`, `removeBuilding`, preservação em edições de centro/âncoras/habitantes, round-trip `CODEC` em `NbtOps`/`JsonOps` e compatibilidade com saves sem `buildings`) executados na suíte total via `.\gradlew.bat build test --rerun` (541 testes, 0 falhas/erros/ignorados).
+- **Automatizada:** `TownSavedDataTest` (5 testes ao todo; ampliado na fatia 42 para cobrir `ensureInhabitant`) executados na suíte total via `.\gradlew.bat build test --rerun` (550 testes em 103 suítes, 0 falhas/erros/ignorados).
 - **Limitações:** `runClient`, servidor dedicado, execução real dos comandos `/hf town` no jogo e salvamento/reabertura de mundo não foram executados pelo agente; permanecem para validação manual.

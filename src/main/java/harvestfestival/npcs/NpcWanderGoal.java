@@ -21,12 +21,12 @@ public final class NpcWanderGoal extends RandomStrollGoal {
 
     @Override
     public boolean canUse() {
-        return !npc.isFloatingNpc() && !npc.isTalking() && !npc.isHoldingWorkSpot() && super.canUse();
+        return !npc.isFloatingNpc() && !npc.isTalking() && !npc.isBusy() && !npc.isHoldingWorkSpot() && super.canUse();
     }
 
     @Override
     public boolean canContinueToUse() {
-        return !npc.isFloatingNpc() && !npc.isTalking() && !npc.isHoldingWorkSpot() && super.canContinueToUse();
+        return !npc.isFloatingNpc() && !npc.isTalking() && !npc.isBusy() && !npc.isHoldingWorkSpot() && super.canContinueToUse();
     }
 
     @Override

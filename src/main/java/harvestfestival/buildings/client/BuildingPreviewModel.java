@@ -191,7 +191,7 @@ public final class BuildingPreviewModel {
         List<BlockPos> obstructed = new ArrayList<>();
         if (!validation.errors().contains(BuildingPlacementError.OUT_OF_WORLD_BOUNDS)
                 && !validation.errors().contains(BuildingPlacementError.UNLOADED_CHUNK)) {
-            int floorY = definition.template().minY();
+            int floorY = definition.groundFloorLocalY();
             for (BuildingTemplate.BlockEntry entry : definition.template().blocks()) {
                 BlockPos worldPos = BuildingTemplate.transformPos(origin, entry.pos(), rotation);
                 if (!terrain.isInWorldBounds(worldPos)) {

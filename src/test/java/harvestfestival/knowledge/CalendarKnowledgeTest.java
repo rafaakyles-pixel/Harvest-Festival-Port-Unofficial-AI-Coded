@@ -8,8 +8,11 @@ import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.Season;
 import harvestfestival.knowledge.CalendarBirthdaySelection.Result;
+import harvestfestival.knowledge.CalendarGridModel.CalendarMarker;
 import harvestfestival.knowledge.CalendarGridModel.DayCell;
+import harvestfestival.knowledge.CalendarGridModel.EventSlotStyle;
 import harvestfestival.knowledge.CalendarGridModel.MarkerKind;
+import harvestfestival.knowledge.CalendarGridModel.SeasonEvent;
 import harvestfestival.knowledge.CalendarGridModel.SeasonView;
 import harvestfestival.player.PlayerBirthday;
 import io.netty.buffer.ByteBuf;
@@ -284,6 +287,170 @@ class CalendarKnowledgeTest {
         for (String langFile : List.of("assets/harvestfestival/lang/en_us.json", "assets/harvestfestival/lang/pt_br.json")) {
             JsonObject lang = readJson(cl, langFile);
             for (String key : requiredKeys) {
+                assertTrue(lang.has(key), "Missing translation key " + key + " in " + langFile);
+                assertFalse(lang.get(key).getAsString().isBlank(), "Blank translation key " + key + " in " + langFile);
+            }
+        }
+    }
+
+    @Test
+    void modularCalendarUiEventsStylesSpritesAndTranslationsAreValid() throws Exception {
+        ClassLoader cl = CalendarKnowledgeTest.class.getClassLoader();
+
+        // Ensure migrated source folder was removed so no duplicate assets remain in the JAR.
+        assertNull(cl.getResource("assets/harvestfestival/new_sprites/new_sprites_calendar/SPRITES_MANIFEST.md"),
+                "new_sprites_calendar must be removed after migration");
+
+        // Validate slot styles, badges, and icons for all 8 existing festivals, birthdays, and fallback.
+        Map<String, EventSlotStyle> expectedFestivalStyles = Map.of(
+                "new_years", EventSlotStyle.FLOWER,
+                "sheep", EventSlotStyle.FLOWER,
+                "cooking", EventSlotStyle.HARVEST,
+                "chicken", EventSlotStyle.HARVEST,
+                "harvest", EventSlotStyle.HARVEST,
+                "cow", EventSlotStyle.FISH,
+                "starry_night", EventSlotStyle.WINTER,
+                "new_years_eve", EventSlotStyle.WINTER);
+        for (var entry : expectedFestivalStyles.entrySet()) {
+            CalendarMarker marker = new CalendarMarker(
+                    MarkerKind.FESTIVAL,
+                    Identifier.parse("harvestfestival:" + entry.getKey()),
+                    "harvestfestival.festival." + entry.getKey());
+            assertEquals(entry.getValue(), CalendarGridModel.slotStyleFor(marker));
+            String badge = CalendarGridModel.badgeNameFor(marker);
+            String icon = CalendarGridModel.iconNameFor(marker);
+            assertImageDimensions(cl, "assets/harvestfestival/textures/gui/sprites/calendar/badges/" + badge + ".png",
+                    badge.equals("badge_fish") ? 7 : 9, badge.equals("badge_fish") ? 7 : 9);
+            assertImageDimensions(cl, "assets/harvestfestival/textures/gui/sprites/calendar/icons/" + icon + ".png", 16, 16);
+        }
+
+        CalendarMarker unknownFestival = new CalendarMarker(
+                MarkerKind.FESTIVAL, Identifier.parse("harvestfestival:custom_fest"), "harvestfestival.festival.custom");
+        assertEquals(EventSlotStyle.FLOWER, CalendarGridModel.slotStyleFor(unknownFestival));
+        assertEquals("badge_flower", CalendarGridModel.badgeNameFor(unknownFestival));
+        assertEquals("icon_flower", CalendarGridModel.iconNameFor(unknownFestival));
+
+        CalendarMarker playerBday = new CalendarMarker(
+                MarkerKind.PLAYER_BIRTHDAY, null, "harvestfestival.calendar.tooltip.player_birthday");
+        CalendarMarker npcBday = new CalendarMarker(
+                MarkerKind.NPC_BIRTHDAY, Identifier.parse("harvestfestival:jade"), "harvestfestival.npc.jade.name");
+        assertEquals(EventSlotStyle.BIRTHDAY, CalendarGridModel.slotStyleFor(playerBday));
+        assertEquals(EventSlotStyle.BIRTHDAY, CalendarGridModel.slotStyleFor(npcBday));
+        assertEquals("badge_player_birthday", CalendarGridModel.badgeNameFor(playerBday));
+        assertEquals("icon_player_birthday", CalendarGridModel.iconNameFor(playerBday));
+        assertEquals("badge_birthday", CalendarGridModel.badgeNameFor(npcBday));
+        assertEquals("icon_birthday", CalendarGridModel.iconNameFor(npcBday));
+
+        // Verify season events aggregation, ordering (day asc, priority: FESTIVAL -> PLAYER_BIRTHDAY -> NPC_BIRTHDAY), and tooltip gating.
+        CalendarSnapshot snapshot = CalendarSnapshot.build(
+                CalendarDate.of(1, Season.SPRING, 1L),
+                Optional.of(new BirthdayDate(Season.SPRING, 14)),
+                List.of(
+                        new FestivalDefinition(Identifier.parse("harvestfestival:cooking"), Season.SPRING, 22, "harvestfestival.festival.cooking"),
+                        new FestivalDefinition(Identifier.parse("harvestfestival:new_years"), Season.SPRING, 1, "harvestfestival.festival.new_years"),
+                        new FestivalDefinition(Identifier.parse("harvestfestival:harvest"), Season.AUTUMN, 9, "harvestfestival.festival.harvest")),
+                Map.of(
+                        Identifier.parse("harvestfestival:jade"), new BirthdayDate(Season.SPRING, 14),
+                        Identifier.parse("harvestfestival:yulif"), new BirthdayDate(Season.SPRING, 1)),
+                id -> true);
+
+        SeasonView springY1 = new SeasonView(Season.SPRING, 1L);
+        List<DayCell> cells = CalendarGridModel.buildMonth(springY1, snapshot);
+        assertTrue(CalendarGridModel.hasTooltip(cells.get(0)));
+        assertFalse(CalendarGridModel.hasTooltip(cells.get(1)));
+        assertEquals(MarkerKind.FESTIVAL, CalendarGridModel.primaryMarker(cells.get(0)).orElseThrow().kind());
+        assertEquals(MarkerKind.PLAYER_BIRTHDAY, CalendarGridModel.primaryMarker(cells.get(13)).orElseThrow().kind());
+
+        List<SeasonEvent> springEvents = CalendarGridModel.collectSeasonEvents(springY1, snapshot);
+        assertEquals(5, springEvents.size());
+        assertEquals(1, springEvents.get(0).day());
+        assertEquals(MarkerKind.FESTIVAL, springEvents.get(0).marker().kind());
+        assertEquals(1, springEvents.get(1).day());
+        assertEquals(MarkerKind.NPC_BIRTHDAY, springEvents.get(1).marker().kind());
+        assertEquals(14, springEvents.get(2).day());
+        assertEquals(MarkerKind.PLAYER_BIRTHDAY, springEvents.get(2).marker().kind());
+        assertEquals(14, springEvents.get(3).day());
+        assertEquals(MarkerKind.NPC_BIRTHDAY, springEvents.get(3).marker().kind());
+        assertEquals(22, springEvents.get(4).day());
+        assertEquals(MarkerKind.FESTIVAL, springEvents.get(4).marker().kind());
+
+        // Validate modular structural sprites + nine_slice mcmeta files.
+        String base = "assets/harvestfestival/textures/gui/sprites/calendar/";
+        for (String name : List.of("panel_frame", "title_plaque", "season_pill", "calendar_box",
+                "sidebar_card", "sidebar_header", "btn_wood", "btn_wood_hover", "btn_wood_disabled")) {
+            assertNotNull(cl.getResource(base + name + ".png"), "Missing sprite " + name);
+            assertNotNull(cl.getResource(base + name + ".png.mcmeta"), "Missing mcmeta for " + name);
+        }
+        for (String name : List.of("arrow_left", "arrow_left_highlighted", "arrow_left_disabled",
+                "arrow_right", "arrow_right_highlighted", "arrow_right_disabled",
+                "btn_close", "btn_close_highlighted")) {
+            assertImageDimensions(cl, base + name + ".png", 16, 16);
+        }
+        for (String slot : List.of("day_slot", "day_slot_empty", "day_slot_hover", "day_slot_today",
+                "day_slot_event_flower", "day_slot_event_fish", "day_slot_event_harvest",
+                "day_slot_event_winter", "day_slot_event_birthday")) {
+            if (slot.equals("day_slot_event_fish")) {
+                assertImageDimensions(cl, base + "slots/" + slot + ".png", 17, 18);
+                JsonObject mcmeta = readJson(cl, base + "slots/" + slot + ".png.mcmeta");
+                JsonObject scaling = mcmeta.getAsJsonObject("gui").getAsJsonObject("scaling");
+                assertEquals(17, scaling.get("width").getAsInt());
+                assertEquals(18, scaling.get("height").getAsInt());
+            } else {
+                assertImageDimensions(cl, base + "slots/" + slot + ".png", 24, 24);
+                assertNotNull(cl.getResource(base + "slots/" + slot + ".png.mcmeta"), "Missing mcmeta for slot " + slot);
+            }
+        }
+
+        // Validate all 13 badges (badge_fish is 7x7 from user edit; others 9x9) and all 13 icons (16x16).
+        for (String badge : List.of("today_star", "badge_birthday", "badge_player_birthday", "badge_new_years",
+                "badge_cooking", "badge_chicken", "badge_cow", "badge_harvest", "badge_sheep",
+                "badge_winter", "badge_new_years_eve", "badge_flower", "badge_fish")) {
+            int dim = badge.equals("badge_fish") ? 7 : 9;
+            assertImageDimensions(cl, base + "badges/" + badge + ".png", dim, dim);
+        }
+        for (String icon : List.of("icon_birthday", "icon_player_birthday", "icon_new_years", "icon_cooking",
+                "icon_chicken", "icon_cow", "icon_harvest", "icon_sheep", "icon_winter",
+                "icon_new_years_eve", "icon_flower", "icon_fish", "icon_sun")) {
+            assertImageDimensions(cl, base + "icons/" + icon + ".png", 16, 16);
+        }
+
+        // Validate all 40 composed seasonal overlays (1:1 botanical composites) and archived user parts.
+        for (Season season : Season.values()) {
+            String s = base + "seasons/" + season.serializedName() + "/";
+            assertImageDimensions(cl, s + "corner_tl.png", 64, 48);
+            assertImageDimensions(cl, s + "corner_tr.png", 64, 48);
+            assertImageDimensions(cl, s + "corner_bl.png", 64, 44);
+            assertImageDimensions(cl, s + "corner_br.png", 72, 48);
+            assertImageDimensions(cl, s + "pill_accent_left.png", 18, 20);
+            assertImageDimensions(cl, s + "pill_accent_right.png", 18, 20);
+            assertImageDimensions(cl, s + "edge_top.png", 64, 22);
+            assertImageDimensions(cl, s + "edge_left.png", 22, 64);
+            assertImageDimensions(cl, s + "edge_right.png", 22, 64);
+            assertImageDimensions(cl, s + "edge_bottom.png", 64, 20);
+            assertNotNull(cl.getResource(s + "parts/ramo_horizontal.png"), "Missing archived part ramo_horizontal for " + season);
+            assertNotNull(cl.getResource(s + "parts/tufo_folhas.png"), "Missing archived part tufo_folhas for " + season);
+        }
+
+        // Validate ping-pong marquee scrolling helper for long event labels.
+        assertEquals(0, CalendarGridModel.marqueeOffset(60, 80, 0.0));
+        assertEquals(0, CalendarGridModel.marqueeOffset(60, 80, 2.5));
+        assertEquals(0, CalendarGridModel.marqueeOffset(120, 80, 0.5)); // initial pause
+        int midScroll = CalendarGridModel.marqueeOffset(120, 80, 1.4 + 0.9);
+        assertTrue(midScroll > 0 && midScroll < 40, "Expected mid-scroll offset in (0,40), got " + midScroll);
+        assertEquals(40, CalendarGridModel.marqueeOffset(120, 80, 1.4 + 2.0)); // end pause
+        int backScroll = CalendarGridModel.marqueeOffset(120, 80, 1.4 + (40.0 / 22.0) + 1.4 + 0.9);
+        assertTrue(backScroll > 0 && backScroll < 40, "Expected return-scroll offset in (0,40), got " + backScroll);
+
+        List<String> newUiKeys = List.of(
+                "harvestfestival.calendar.season_header",
+                "harvestfestival.calendar.sidebar_title",
+                "harvestfestival.calendar.sidebar_empty",
+                "harvestfestival.calendar.event_day",
+                "harvestfestival.calendar.close",
+                "harvestfestival.calendar.tooltip.event_header");
+        for (String langFile : List.of("assets/harvestfestival/lang/en_us.json", "assets/harvestfestival/lang/pt_br.json")) {
+            JsonObject lang = readJson(cl, langFile);
+            for (String key : newUiKeys) {
                 assertTrue(lang.has(key), "Missing translation key " + key + " in " + langFile);
                 assertFalse(lang.get(key).getAsString().isBlank(), "Blank translation key " + key + " in " + langFile);
             }

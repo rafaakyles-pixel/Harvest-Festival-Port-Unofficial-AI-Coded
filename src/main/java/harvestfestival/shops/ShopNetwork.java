@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-/** Registers network payloads for opening shops and executing purchases. */
+/** Registers network payloads for opening shops, purchasing items/blueprints/demolitions, and selling items. */
 public final class ShopNetwork {
     private ShopNetwork() {}
 
@@ -30,8 +30,14 @@ public final class ShopNetwork {
                     Optional<FestivalDefinition> activeFestival) {
                 return ShopRegistry.INSTANCE.isOpenForNpc(npcId, date, timeOfDay, completedQuests, activeFestival);
             }
+
+            @Override
+            public boolean canSell(Identifier npcId) {
+                return ShopRegistry.INSTANCE.findByNpc(npcId).map(ShopDefinition::canSell).orElse(false);
+            }
         });
         NpcChatHooks.setOpenShopPayloadFactory(RequestOpenShopPayload::new);
+        NpcChatHooks.setOpenShopModePayloadFactory(RequestOpenShopPayload::new);
         modBus.addListener(ShopNetwork::registerPayloads);
     }
 
@@ -40,13 +46,19 @@ public final class ShopNetwork {
         registrar.playToServer(RequestOpenShopPayload.TYPE, RequestOpenShopPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer serverPlayer) {
-                        ShopTransactions.handleOpenShop(serverPlayer, payload.entityId());
+                        ShopTransactions.handleOpenShop(serverPlayer, payload.entityId(), payload.sellMode());
                     }
                 }));
         registrar.playToServer(PurchaseShopItemPayload.TYPE, PurchaseShopItemPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer serverPlayer) {
                         ShopTransactions.handlePurchase(serverPlayer, payload);
+                    }
+                }));
+        registrar.playToServer(SellShopItemPayload.TYPE, SellShopItemPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        ShopTransactions.handleSell(serverPlayer, payload);
                     }
                 }));
         registrar.playToClient(OpenShopPayload.TYPE, OpenShopPayload.STREAM_CODEC, (payload, context) ->

@@ -8,12 +8,16 @@ import harvestfestival.npcs.NpcSchedule;
 import harvestfestival.npcs.NpcTownRespawn;
 import harvestfestival.town.Town;
 import harvestfestival.town.TownAnchor;
+import harvestfestival.town.TownBuildingRecord;
 import harvestfestival.town.TownSavedData;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -24,6 +28,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.decoration.painting.Painting;
 import net.minecraft.world.entity.decoration.painting.PaintingVariant;
@@ -36,9 +41,11 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.phys.AABB;
 
 /** Unified block/entity placement, progressive stepping, anchor binding, and inhabitant spawning. */
 public final class BuildingPlacer {
@@ -68,6 +75,22 @@ public final class BuildingPlacer {
     public record SpawnTarget(BlockPos pos, Optional<Direction> facing) {}
 
     public record StepResult(BuildingConstructionJob nextJob, boolean placedSomething, boolean finished) {}
+
+    public record DemolitionCleanupPlan(
+            List<BlockPos> blockPositions,
+            BoundingBox entityBounds,
+            Set<String> anchorsToRemove,
+            Set<Identifier> inhabitantsToRemove) {
+        public DemolitionCleanupPlan {
+            blockPositions = blockPositions == null ? List.of() : List.copyOf(blockPositions);
+            anchorsToRemove = anchorsToRemove == null ? Set.of() : Set.copyOf(anchorsToRemove);
+            inhabitantsToRemove = inhabitantsToRemove == null ? Set.of() : Set.copyOf(inhabitantsToRemove);
+        }
+    }
+
+    public record WorldDemolitionResult(int removedBlocks, int removedEntities, int discardedInhabitants) {}
+
+    public record MetadataDemolitionResult(int removedAnchors, int removedInhabitants) {}
 
     private BuildingPlacer() {}
 
@@ -268,6 +291,9 @@ public final class BuildingPlacer {
                         bindAnchorsAndInhabitants(level, townData, town, def, moveInJob.origin(), moveInJob.rotation());
                         townData.setBuildingBuilt(town.id(), def.id(), moveInJob.origin(), true);
                     });
+                    if (BuildingFestivalGrounds.FESTIVALS_BUILDING_ID.equals(def.id())) {
+                        BuildingFestivalGrounds.applyActiveOverlay(level, moveInJob.origin(), moveInJob.rotation());
+                    }
                     BuildingSync.broadcastTowns(level);
                     current = moveInJob.advance(buildBlocks.size(), decorateBlocks.size(), entities.size());
                     return new StepResult(current, true, true);
@@ -377,5 +403,144 @@ public final class BuildingPlacer {
             }
         }
         return new SpawnTarget(origin.above(), Optional.empty());
+    }
+
+    /**
+     * Pure planner for demolishing a building: clears DECORATE blocks before BUILD blocks in reverse order,
+     * and excludes any anchors or inhabitants still owned by other buildings in the same town.
+     */
+    public static DemolitionCleanupPlan collectDemolitionCleanupPlan(
+            Town town,
+            BuildingDefinition def,
+            TownBuildingRecord targetRecord,
+            Function<Identifier, Optional<BuildingDefinition>> defLookup) {
+        Set<BlockPos> orderedBlocks = new LinkedHashSet<>();
+        for (BuildingStage stage : List.of(BuildingStage.DECORATE, BuildingStage.BUILD)) {
+            List<BuildingTemplate.BlockEntry> stageBlocks = def.template().blocksForStage(stage);
+            for (int i = stageBlocks.size() - 1; i >= 0; i--) {
+                BlockPos worldPos = BuildingTemplate.transformPos(
+                        targetRecord.origin(), stageBlocks.get(i).pos(), targetRecord.rotation());
+                orderedBlocks.add(worldPos);
+            }
+        }
+        List<BlockPos> foundationBlocks = targetRecord.foundationPositions();
+        for (int i = foundationBlocks.size() - 1; i >= 0; i--) {
+            orderedBlocks.add(foundationBlocks.get(i));
+        }
+        BoundingBox entityBounds = def.worldBounds(targetRecord.origin(), targetRecord.rotation());
+
+        Set<String> anchorsToRemove = new LinkedHashSet<>();
+        for (BuildingTemplate.AnchorEntry anchor : def.template().anchors()) {
+            anchorsToRemove.add(anchor.name());
+        }
+        Set<Identifier> inhabitantsToRemove = new LinkedHashSet<>(def.inhabitants());
+        for (BuildingTemplate.AnchorEntry anchor : def.template().anchors()) {
+            anchor.npcId().ifPresent(inhabitantsToRemove::add);
+        }
+
+        if (town != null) {
+            for (TownBuildingRecord other : town.buildings()) {
+                if (other.buildingId().equals(targetRecord.buildingId())
+                        && other.origin().equals(targetRecord.origin())) {
+                    continue;
+                }
+                Optional<BuildingDefinition> otherDefOpt = defLookup.apply(other.buildingId());
+                if (otherDefOpt.isEmpty()) {
+                    continue;
+                }
+                BuildingDefinition otherDef = otherDefOpt.get();
+                for (BuildingTemplate.AnchorEntry anchor : otherDef.template().anchors()) {
+                    anchorsToRemove.remove(anchor.name());
+                    anchor.npcId().ifPresent(inhabitantsToRemove::remove);
+                }
+                for (Identifier npcId : otherDef.inhabitants()) {
+                    inhabitantsToRemove.remove(npcId);
+                }
+            }
+        }
+
+        return new DemolitionCleanupPlan(
+                new ArrayList<>(orderedBlocks),
+                entityBounds,
+                anchorsToRemove,
+                inhabitantsToRemove);
+    }
+
+    /** Removes pending construction jobs, unshared anchors, unshared inhabitants, and the town building record. */
+    public static MetadataDemolitionResult applyTownMetadataDemolition(
+            TownSavedData townData,
+            BuildingQueueSavedData queueData,
+            UUID townId,
+            TownBuildingRecord record,
+            DemolitionCleanupPlan plan) {
+        if (queueData != null) {
+            queueData.removeJobsForBuilding(townId, record.buildingId(), record.origin());
+        }
+        int removedAnchors = 0;
+        for (String anchorName : plan.anchorsToRemove()) {
+            if (townData.removeAnchor(townId, anchorName)) {
+                removedAnchors++;
+            }
+        }
+        int removedInhabitants = 0;
+        for (Identifier npcId : plan.inhabitantsToRemove()) {
+            if (townData.removeInhabitant(townId, npcId)) {
+                removedInhabitants++;
+            }
+        }
+        townData.removeBuilding(townId, record.buildingId(), record.origin());
+        return new MetadataDemolitionResult(removedAnchors, removedInhabitants);
+    }
+
+    /** Removes decorative entities, clears container contents, replaces building blocks with air, and discards inhabitants. */
+    public static WorldDemolitionResult clearWorldForDemolition(
+            ServerLevel level, Town town, DemolitionCleanupPlan plan) {
+        int removedEntities = 0;
+        BoundingBox bounds = plan.entityBounds();
+        AABB box = new AABB(
+                bounds.minX(), bounds.minY(), bounds.minZ(),
+                bounds.maxX() + 1.0D, bounds.maxY() + 1.0D, bounds.maxZ() + 1.0D).inflate(0.5D);
+        for (ItemFrame frame : level.getEntitiesOfClass(ItemFrame.class, box)) {
+            frame.setItem(ItemStack.EMPTY, false);
+            frame.discard();
+            removedEntities++;
+        }
+        for (Painting painting : level.getEntitiesOfClass(Painting.class, box)) {
+            painting.discard();
+            removedEntities++;
+        }
+
+        int removedBlocks = 0;
+        for (BlockPos pos : plan.blockPositions()) {
+            if (!level.isLoaded(pos) || !level.isInWorldBounds(pos)) {
+                continue;
+            }
+            BlockState existing = level.getBlockState(pos);
+            if (existing.isAir()
+                    || existing.is(BuildingContent.PROTECTED_BLOCKS)
+                    || existing.getDestroySpeed(level, pos) < 0.0F) {
+                continue;
+            }
+            if (level.getBlockEntity(pos) instanceof Container container) {
+                container.clearContent();
+            }
+            if (level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS)) {
+                removedBlocks++;
+            }
+        }
+
+        int discardedInhabitants = 0;
+        for (Identifier npcId : plan.inhabitantsToRemove()) {
+            if (HfNpcEntity.isInvulnerableNpc(npcId)) {
+                continue;
+            }
+            Optional<HfNpcEntity> living = NpcTownRespawn.findLivingInhabitant(level, town, npcId);
+            if (living.isPresent()) {
+                living.get().discard();
+                discardedInhabitants++;
+            }
+        }
+
+        return new WorldDemolitionResult(removedBlocks, removedEntities, discardedInhabitants);
     }
 }

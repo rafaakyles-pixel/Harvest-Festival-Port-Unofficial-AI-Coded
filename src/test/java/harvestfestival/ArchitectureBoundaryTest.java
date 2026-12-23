@@ -89,7 +89,7 @@ class ArchitectureBoundaryTest {
             Map.entry("town", Set.of("core")),
             Map.entry("npcs", Set.of("core", "calendar", "economy", "player", "town")),
             Map.entry("quests", Set.of("core", "calendar", "economy", "player", "npcs")),
-            Map.entry("shops", Set.of("core", "calendar", "economy", "player", "npcs", "quests")),
+            Map.entry("shops", Set.of("core", "calendar", "economy", "player", "town", "npcs", "quests", "buildings", "shipping")),
             Map.entry("knowledge", Set.of(
                     "core", "calendar", "economy", "shipping", "player", "tools", "crops",
                     "town", "npcs", "quests", "shops", "buildings", "gathering", "animals", "minerals")),

@@ -30,9 +30,10 @@ Por decisão explícita do responsável em 13/12/2026, o port adota arquitetura 
 | `harvestfestival.town` | — | `core` |
 | `harvestfestival.npcs` | `.client` | `core`, `calendar`, `economy`, `player`, `town` (sem depender de `shops` ou `quests`) |
 | `harvestfestival.quests` | — | `core`, `calendar`, `economy`, `player`, `npcs` |
-| `harvestfestival.shops` | `.client` | `core`, `calendar`, `economy`, `player`, `npcs`, `quests` |
+| `harvestfestival.shops` | `.client` | `core`, `calendar`, `economy`, `player`, `town`, `npcs`, `quests`, `buildings`, `shipping` |
+| `harvestfestival.buildings` | `.client` | `core`, `calendar`, `economy`, `player`, `town`, `npcs` |
 | `harvestfestival.knowledge` | `.client` | Consumidor de topo (`core`, `calendar`, `economy`, `shipping`, `player`, `npcs`, etc.); nenhum sistema de gameplay depende de `knowledge` |
-| Futuros (Marco 3–5) | `buildings` (+ `.client`), `gathering`, `animals` (+ `.client`), `minerals` | Respeitam o mesmo DAG sem ciclos ao serem criados |
+| Futuros (Marco 5) | `gathering`, `animals` (+ `.client`), `minerals` | Respeitam o mesmo DAG sem ciclos ao serem criados |
 | `harvestfestival` (raiz) | — | Apenas composição/bootstrap (`HarvestFestival`, `CreativeTabs`); **nenhum** sistema importa a raiz |
 
 - **Sequência da Onda 1 (executada ANTES da Fatia 39):**
@@ -54,7 +55,7 @@ Por decisão explícita do responsável em 06/12/2026, após a conclusão do pla
   - `cooking` próprio descartado (substituído por integração futura com **Farmer's Delight + Hands-On Delight** e **MrCrayfish's Furniture Mod: Refurbished**);
   - Dimensão própria de `mining` (portal, andares, elevador e animais sombrios) descartada em favor de minérios no mundo em `harvestfestival.minerals` + uso de tags (`#c:ingots/copper`, `#c:ingots/gold`, `#c:ingots/silver`);
   - `MobHandler` (restrição de spawn hostil acima de Y=60) descartado: mantém spawn vanilla e adiciona fuga de mobs hostis na IA dos NPCs.
-- **Ordem de marcos aprovada:** Marco 1 (`34–35` NPCs Vivos) → Marco 2 (`36–40` Interface Completa + Cenário 8) → Marco 3 (`41–45` Mundo Construível + Início Survival com Guia) → Marco 4 (`46-A/B/C` Alimentação Conjunta, Calendário Configurável/Tags Survival e Estufa `#harvestfestival:greenhouse_glass` preparada para **Serene Seasons**) → Marco 5 (`47` Coleta + Machado/Martelo → `48` Animais → `49` Minérios no Mundo + Ferreiro/Padre → `50` Correio/Quadro/Avanços/Festivais).
+- **Ordem de marcos aprovada:** Marco 1 (`34–35` NPCs Vivos) → Marco 2 (`36–40` Interface Completa + Cenário 8) → Marco 3 (`41–45` Mundo Construível + Início Survival com Guia) → Marco 4 (`46-A/B/C` Alimentação Conjunta, Calendário Configurável/Tags Survival e Estufa `#harvestfestival:greenhouse_glass` preparada para **Serene Seasons**) → Marco 5 (`47` Coleta + Machado/Martelo → `48` Animais → `49` Minérios no Mundo + Ferreiro/Padre → `50` Correio/Quadro/Avanços/Festivais) → **`51` Reformulação Geral da UI (decisão de 22/12/2026, antes da Fase 4)**.
 
 Prioridade aprovada pelo responsável em 05/12/2026: 23 testada e aprovada pelo responsável → 24, primeiro exemplar persistente de NPC → 25, quebra de ervas daninhas HF pela foice → 26, continuação de NPCs a delimitar. [Contrato aprovado da 24](porting/npcs.md). A resposta explícita «Aprovado» autoriza `harvestfestival.npcs`/`harvestfestival.npcs.client` para produção e testes e o recorte administrativo sem cidade, IA de rotina, dano e interação. Implementação pendente; não aprova outros pacotes. O ciclo NPC–cidade–construção–missões continua real; a proposta não o substitui por sistemas fictícios. A 25 usa tools/crops existentes e não depende dos NPCs, nem habilita coleta diária geral ou ferramentas especiais de madeira/pedra; 19-B permanece adiada.
 

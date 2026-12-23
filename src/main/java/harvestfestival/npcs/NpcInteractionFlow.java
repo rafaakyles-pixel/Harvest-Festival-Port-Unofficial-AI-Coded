@@ -9,6 +9,7 @@ import java.util.Objects;
 public final class NpcInteractionFlow {
     public static final String SHOP_OPTIONS_PROMPT_KEY = "harvestfestival.shop.general.options";
     public static final String SHOP_OPTION_BUY_KEY = "harvestfestival.shop.general.options.shop";
+    public static final String SHOP_OPTION_SELL_KEY = "harvestfestival.shop.general.options.sell";
     public static final String SHOP_OPTION_CHAT_KEY = "harvestfestival.shop.general.options.chat";
     public static final String WELCOME_PROMPT_KEY = "harvestfestival.npc.menu.welcome";
 
@@ -21,6 +22,7 @@ public final class NpcInteractionFlow {
     public record Context(
             boolean hasRemainingDialogue,
             boolean shopOpen,
+            boolean shopCanSell,
             boolean hasShopFestivalClosed,
             boolean hasQuest,
             String questButtonLabelKey,
@@ -49,6 +51,7 @@ public final class NpcInteractionFlow {
             this(
                     hasRemainingDialogue,
                     shopOpen,
+                    false,
                     hasShopFestivalClosed,
                     hasQuest,
                     questButtonLabelKey,
@@ -60,6 +63,43 @@ public final class NpcInteractionFlow {
                     0,
                     "",
                     false,
+                    hasEligibleGift,
+                    hasInfo,
+                    infoButtonLabelKey);
+        }
+
+        public Context(
+                boolean hasRemainingDialogue,
+                boolean shopOpen,
+                boolean hasShopFestivalClosed,
+                boolean hasQuest,
+                String questButtonLabelKey,
+                String questTitleKey,
+                boolean questHasRequirement,
+                boolean questRequirementMet,
+                String questRequiredItemId,
+                int questOwnedCount,
+                int questRequiredCount,
+                String questRequirementLabelKey,
+                boolean hasQuestReminder,
+                boolean hasEligibleGift,
+                boolean hasInfo,
+                String infoButtonLabelKey) {
+            this(
+                    hasRemainingDialogue,
+                    shopOpen,
+                    false,
+                    hasShopFestivalClosed,
+                    hasQuest,
+                    questButtonLabelKey,
+                    questTitleKey,
+                    questHasRequirement,
+                    questRequirementMet,
+                    questRequiredItemId,
+                    questOwnedCount,
+                    questRequiredCount,
+                    questRequirementLabelKey,
+                    hasQuestReminder,
                     hasEligibleGift,
                     hasInfo,
                     infoButtonLabelKey);
@@ -118,6 +158,13 @@ public final class NpcInteractionFlow {
                     ActionKind.OPEN_SHOP,
                     SHOP_OPTION_BUY_KEY,
                     ""));
+            if (ctx.shopCanSell()) {
+                options.add(new NpcSelectionOption(
+                        NpcSelectionOption.ID_OPEN_SHOP_SELL,
+                        ActionKind.OPEN_SHOP_SELL,
+                        SHOP_OPTION_SELL_KEY,
+                        ""));
+            }
         } else if (ctx.hasShopFestivalClosed()) {
             options.add(new NpcSelectionOption(
                     NpcSelectionOption.ID_SHOP_CLOSED,

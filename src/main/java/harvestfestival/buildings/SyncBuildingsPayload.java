@@ -70,6 +70,9 @@ public record SyncBuildingsPayload(List<BuildingDefinition> definitions) impleme
         ByteBufCodecs.VAR_LONG.encode(buf, def.tickTime());
         encodeIdList(buf, def.inhabitants());
         encodeIdList(buf, def.requirements());
+        encodeIdList(buf, def.requirementsAny());
+        ByteBufCodecs.VAR_INT.encode(buf, def.minBuildings());
+        ByteBufCodecs.VAR_INT.encode(buf, def.minInhabitants());
         encodeOptionalString(buf, def.entranceAnchor());
         BLOCK_STATE_CODEC.encode(buf, def.foundationBlock());
         ByteBufCodecs.VAR_INT.encode(buf, def.maxFoundationDepth());
@@ -88,6 +91,9 @@ public record SyncBuildingsPayload(List<BuildingDefinition> definitions) impleme
         long tickTime = ByteBufCodecs.VAR_LONG.decode(buf);
         List<Identifier> inhabitants = decodeIdList(buf);
         List<Identifier> requirements = decodeIdList(buf);
+        List<Identifier> requirementsAny = decodeIdList(buf);
+        int minBuildings = ByteBufCodecs.VAR_INT.decode(buf);
+        int minInhabitants = ByteBufCodecs.VAR_INT.decode(buf);
         Optional<String> entranceAnchor = decodeOptionalString(buf);
         BlockState foundationBlock = BLOCK_STATE_CODEC.decode(buf);
         int maxFoundationDepth = ByteBufCodecs.VAR_INT.decode(buf);
@@ -104,6 +110,9 @@ public record SyncBuildingsPayload(List<BuildingDefinition> definitions) impleme
                 tickTime,
                 inhabitants,
                 requirements,
+                requirementsAny,
+                minBuildings,
+                minInhabitants,
                 entranceAnchor,
                 foundationBlock,
                 maxFoundationDepth,

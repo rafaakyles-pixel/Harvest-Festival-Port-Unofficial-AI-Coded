@@ -58,21 +58,26 @@ class NpcChatHooksTest {
             });
             NpcChatHooks.setQuestActionPayloadFactory(QuestActionPayload::new);
             NpcChatHooks.setOpenShopPayloadFactory(RequestOpenShopPayload::new);
+            NpcChatHooks.setOpenShopModePayloadFactory(RequestOpenShopPayload::new);
 
             assertTrue(NpcChatHooks.isQuestCompleted(null, QUEST_ID));
             assertEquals(Optional.of(prompt), NpcChatHooks.selectQuestOffer(null, NPC_ID));
             assertTrue(NpcChatHooks.hasShop(NPC_ID));
             assertTrue(NpcChatHooks.isShopOpen(NPC_ID, null, 9000L, QUEST_ID::equals, Optional.empty()));
+            assertFalse(NpcChatHooks.canSellToShop(NPC_ID));
 
             var questPayload = NpcChatHooks.createQuestActionPayload(42, QUEST_ID).orElseThrow();
             assertEquals(new QuestActionPayload(42, QUEST_ID), questPayload);
             var shopPayload = NpcChatHooks.createOpenShopPayload(42).orElseThrow();
-            assertEquals(new RequestOpenShopPayload(42), shopPayload);
+            assertEquals(new RequestOpenShopPayload(42, false), shopPayload);
+            var sellShopPayload = NpcChatHooks.createOpenShopPayload(42, true).orElseThrow();
+            assertEquals(new RequestOpenShopPayload(42, true), sellShopPayload);
 
             assertThrows(NullPointerException.class, () -> NpcChatHooks.registerQuestHook(null));
             assertThrows(NullPointerException.class, () -> NpcChatHooks.registerShopHook(null));
             assertThrows(NullPointerException.class, () -> NpcChatHooks.setQuestActionPayloadFactory(null));
             assertThrows(NullPointerException.class, () -> NpcChatHooks.setOpenShopPayloadFactory(null));
+            assertThrows(NullPointerException.class, () -> NpcChatHooks.setOpenShopModePayloadFactory(null));
             assertThrows(NullPointerException.class, () -> NpcChatHooks.registerBusyHook(null));
             assertThrows(NullPointerException.class, () -> NpcChatHooks.registerBusyDialogueHook(null));
 

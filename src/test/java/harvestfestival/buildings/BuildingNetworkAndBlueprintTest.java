@@ -39,6 +39,15 @@ class BuildingNetworkAndBlueprintTest {
         resources.put(
                 Identifier.parse("harvestfestival:buildings/supermarket.json"),
                 classpathResource("data/harvestfestival/buildings/supermarket.json"));
+        resources.put(
+                Identifier.parse("harvestfestival:buildings/festivals.json"),
+                classpathResource("data/harvestfestival/buildings/festivals.json"));
+        resources.put(
+                Identifier.parse("harvestfestival:buildings/church.json"),
+                classpathResource("data/harvestfestival/buildings/church.json"));
+        resources.put(
+                Identifier.parse("harvestfestival:buildings/townhall.json"),
+                classpathResource("data/harvestfestival/buildings/townhall.json"));
         Map<Identifier, BuildingDefinition> loaded = BuildingRegistry.read(resources, warnings::add);
         assertTrue(warnings.isEmpty(), "Unexpected warnings: " + warnings);
 

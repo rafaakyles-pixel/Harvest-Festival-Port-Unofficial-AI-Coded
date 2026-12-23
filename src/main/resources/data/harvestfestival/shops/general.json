@@ -2,6 +2,7 @@
   "id": "harvestfestival:general",
   "npc": "harvestfestival:jenni",
   "name_key": "harvestfestival.shop.general",
+  "accepts_shipping_items": true,
   "hours": [
     { "weekday": "monday", "open": 9000, "close": 17000 },
     { "weekday": "tuesday", "open": 9000, "close": 17000 },

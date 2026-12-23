@@ -7,7 +7,13 @@ import java.util.Objects;
 import net.minecraft.resources.Identifier;
 
 /** Data-driven festival definition bound to a calendar date and display translation key. */
-public record FestivalDefinition(Identifier id, Season season, int day, String nameKey, boolean shopsOpen) {
+public record FestivalDefinition(
+        Identifier id,
+        Season season,
+        int day,
+        String nameKey,
+        boolean shopsOpen,
+        boolean affectsFestivalGrounds) {
     private static final Codec<String> NON_BLANK_STRING = Codec.STRING.validate(
             value -> value == null || value.isBlank()
                     ? DataResult.error(() -> "name_key must not be blank")
@@ -18,11 +24,16 @@ public record FestivalDefinition(Identifier id, Season season, int day, String n
             Season.CODEC.fieldOf("season").forGetter(FestivalDefinition::season),
             Codec.intRange(1, CalendarDate.DAYS_PER_SEASON).fieldOf("day").forGetter(FestivalDefinition::day),
             NON_BLANK_STRING.fieldOf("name_key").forGetter(FestivalDefinition::nameKey),
-            Codec.BOOL.optionalFieldOf("shops_open", false).forGetter(FestivalDefinition::shopsOpen)
+            Codec.BOOL.optionalFieldOf("shops_open", false).forGetter(FestivalDefinition::shopsOpen),
+            Codec.BOOL.optionalFieldOf("affects_festival_grounds", true).forGetter(FestivalDefinition::affectsFestivalGrounds)
     ).apply(instance, FestivalDefinition::new));
 
     public FestivalDefinition(Identifier id, Season season, int day, String nameKey) {
-        this(id, season, day, nameKey, false);
+        this(id, season, day, nameKey, false, true);
+    }
+
+    public FestivalDefinition(Identifier id, Season season, int day, String nameKey, boolean shopsOpen) {
+        this(id, season, day, nameKey, shopsOpen, true);
     }
 
     public FestivalDefinition {

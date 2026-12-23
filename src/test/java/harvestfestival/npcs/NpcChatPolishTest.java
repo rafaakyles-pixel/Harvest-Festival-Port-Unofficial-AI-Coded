@@ -157,6 +157,15 @@ class NpcChatPolishTest {
         assertEquals(NpcInteractionFlow.SHOP_OPTIONS_PROMPT_KEY, shopExhausted.promptKey());
         assertEquals(List.of(ActionKind.OPEN_SHOP), shopExhausted.options().stream().map(NpcSelectionOption::kind).toList());
 
+        // Shopkeeper that accepts selling -> exposes both Buy and Sell options
+        Decision shopWithSell = NpcInteractionFlow.decide(new Context(
+                false, true, true, false, false, "", "",
+                false, true, "", 0, 0, "",
+                false, false, false, ""));
+        assertEquals(
+                List.of(ActionKind.OPEN_SHOP, ActionKind.OPEN_SHOP_SELL),
+                shopWithSell.options().stream().map(NpcSelectionOption::kind).toList());
+
         // Non-shopkeeper with exhausted dialogue and remaining actions -> welcome greeting + action options
         Decision welcomeWithQuestRequirement = NpcInteractionFlow.decide(new Context(
                 false,

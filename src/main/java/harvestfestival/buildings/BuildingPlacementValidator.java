@@ -205,7 +205,7 @@ public final class BuildingPlacementValidator {
             BlockPos origin,
             Rotation rotation,
             BuildingTerrainView terrain) {
-        int floorY = definition.template().minY();
+        int floorY = definition.groundFloorLocalY();
         for (BuildingTemplate.BlockEntry entry : definition.template().blocks()) {
             if (entry.pos().getY() <= floorY) {
                 continue;

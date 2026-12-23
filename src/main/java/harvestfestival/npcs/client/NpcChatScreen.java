@@ -703,7 +703,14 @@ public class NpcChatScreen extends Screen {
         }
         switch (option.kind()) {
             case OPEN_SHOP -> {
-                NpcChatHooks.createOpenShopPayload(payload.entityId()).ifPresent(packet -> {
+                NpcChatHooks.createOpenShopPayload(payload.entityId(), false).ifPresent(packet -> {
+                    this.optionSubmitted = true;
+                    this.suppressCloseNotify = true;
+                    ClientPacketDistributor.sendToServer(packet);
+                });
+            }
+            case OPEN_SHOP_SELL -> {
+                NpcChatHooks.createOpenShopPayload(payload.entityId(), true).ifPresent(packet -> {
                     this.optionSubmitted = true;
                     this.suppressCloseNotify = true;
                     ClientPacketDistributor.sendToServer(packet);

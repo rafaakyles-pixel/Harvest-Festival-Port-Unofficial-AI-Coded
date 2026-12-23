@@ -17,8 +17,19 @@ public record ShopDefinition(
         Identifier npcId,
         String nameKey,
         ShopHours hours,
-        List<ShopListing> listings
+        List<ShopListing> listings,
+        boolean acceptsShippingItems,
+        List<ShopSellRule> sellRules
 ) {
+    public ShopDefinition(
+            Identifier id,
+            Identifier npcId,
+            String nameKey,
+            ShopHours hours,
+            List<ShopListing> listings) {
+        this(id, npcId, nameKey, hours, listings, false, List.of());
+    }
+
     public static final Codec<ShopDefinition> CODEC = RecordCodecBuilder.<RawShop>create(i -> i.group(
             Identifier.CODEC.fieldOf("id").forGetter(RawShop::id),
             Identifier.CODEC.fieldOf("npc").forGetter(RawShop::npcId),
@@ -35,7 +46,17 @@ public record ShopDefinition(
                     }
                 }
                 return DataResult.success(list);
-            }).fieldOf("listings").forGetter(RawShop::listings)
+            }).fieldOf("listings").forGetter(RawShop::listings),
+            Codec.BOOL.optionalFieldOf("accepts_shipping_items", false).forGetter(RawShop::acceptsShippingItems),
+            ShopSellRule.CODEC.listOf().validate(list -> {
+                Set<String> ids = new HashSet<>();
+                for (ShopSellRule rule : list) {
+                    if (!ids.add(rule.id())) {
+                        return DataResult.error(() -> "Duplicate sell rule id in shop: " + rule.id());
+                    }
+                }
+                return DataResult.success(list);
+            }).optionalFieldOf("sell_rules", List.of()).forGetter(RawShop::sellRules)
     ).apply(i, RawShop::new)).flatXmap(
             raw -> {
                 String resolvedNameKey = raw.nameKey()
@@ -46,14 +67,18 @@ public record ShopDefinition(
                         raw.npcId(),
                         resolvedNameKey,
                         raw.hours(),
-                        raw.listings()));
+                        raw.listings(),
+                        raw.acceptsShippingItems(),
+                        raw.sellRules()));
             },
             def -> DataResult.success(new RawShop(
                     def.id(),
                     def.npcId(),
                     Optional.of(def.nameKey()),
                     def.hours(),
-                    def.listings()))
+                    def.listings(),
+                    def.acceptsShippingItems(),
+                    def.sellRules()))
     );
 
     public ShopDefinition {
@@ -73,10 +98,27 @@ public record ShopDefinition(
             }
         }
         listings = List.copyOf(listings);
+        if (sellRules == null) {
+            sellRules = List.of();
+        } else {
+            Set<String> seenRules = new HashSet<>();
+            for (ShopSellRule rule : sellRules) {
+                if (!seenRules.add(rule.id())) {
+                    throw new IllegalArgumentException("Duplicate sell rule id in shop " + id + ": " + rule.id());
+                }
+            }
+            sellRules = List.copyOf(sellRules);
+        }
     }
 
     public static String defaultNameKey(Identifier id) {
         return id.getNamespace() + ".shop." + id.getPath();
+    }
+
+    public boolean canSell() {
+        return acceptsShippingItems
+                || !sellRules.isEmpty()
+                || listings.stream().anyMatch(ShopListing::isDemolition);
     }
 
     public Optional<ShopListing> findListing(String listingId) {
@@ -88,20 +130,43 @@ public record ShopDefinition(
         return Optional.empty();
     }
 
+    public Optional<ShopSellRule> findSellRule(String ruleId) {
+        for (ShopSellRule rule : sellRules) {
+            if (rule.id().equals(ruleId)) {
+                return Optional.of(rule);
+            }
+        }
+        return Optional.empty();
+    }
+
     public List<ShopListing> listingsForSeason(Season season) {
         return listings.stream()
-                .filter(listing -> listing.isAvailableIn(season))
+                .filter(listing -> !listing.isDemolition() && listing.isAvailableIn(season))
                 .toList();
     }
 
     public List<ShopListing> listingsFor(Season season, Predicate<Identifier> completedQuests) {
-        return listingsFor(season, completedQuests, false);
+        return buyListingsFor(season, completedQuests, false);
     }
 
     public List<ShopListing> listingsFor(
             Season season, Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return buyListingsFor(season, completedQuests, marriageEligible);
+    }
+
+    public List<ShopListing> buyListingsFor(
+            Season season, Predicate<Identifier> completedQuests, boolean marriageEligible) {
         return listings.stream()
-                .filter(listing -> listing.isAvailableFor(season, completedQuests, marriageEligible))
+                .filter(listing -> !listing.isDemolition()
+                        && listing.isAvailableFor(season, completedQuests, marriageEligible))
+                .toList();
+    }
+
+    public List<ShopListing> demolishListingsFor(
+            Season season, Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return listings.stream()
+                .filter(listing -> listing.isDemolition()
+                        && listing.isAvailableFor(season, completedQuests, marriageEligible))
                 .toList();
     }
 
@@ -110,6 +175,8 @@ public record ShopDefinition(
             Identifier npcId,
             Optional<String> nameKey,
             ShopHours hours,
-            List<ShopListing> listings
+            List<ShopListing> listings,
+            boolean acceptsShippingItems,
+            List<ShopSellRule> sellRules
     ) {}
 }

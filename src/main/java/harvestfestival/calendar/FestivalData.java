@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.neoforged.neoforge.common.NeoForge;
 
 /** Overworld saved state storing an optional administrative festival override. */
 public final class FestivalData extends SavedData {
@@ -76,10 +77,45 @@ public final class FestivalData extends SavedData {
                 Component.translatable(def.nameKey())));
     }
 
+    public static void setOverride(MinecraftServer server, Identifier id) {
+        Optional<FestivalDefinition> previous = getActive(server);
+        get(server).setOverride(id);
+        Optional<FestivalDefinition> current = getActive(server);
+        notifyFestivalChanged(server, previous, current);
+    }
+
+    public static boolean clearOverride(MinecraftServer server) {
+        Optional<FestivalDefinition> previous = getActive(server);
+        boolean cleared = get(server).clearOverride();
+        if (cleared) {
+            Optional<FestivalDefinition> current = getActive(server);
+            notifyFestivalChanged(server, previous, current);
+        }
+        return cleared;
+    }
+
+    static void notifyFestivalChanged(
+            MinecraftServer server,
+            Optional<FestivalDefinition> previous,
+            Optional<FestivalDefinition> current) {
+        if (server == null) {
+            return;
+        }
+        Optional<Identifier> prevId = previous.map(FestivalDefinition::id);
+        Optional<Identifier> currId = current.map(FestivalDefinition::id);
+        if (!prevId.equals(currId)) {
+            NeoForge.EVENT_BUS.post(new FestivalChangedEvent(server, previous, current));
+        }
+    }
+
     public static void onNewDay(NewDayEvent event) {
         MinecraftServer server = event.getServer();
-        Optional<FestivalDefinition> active = get(server)
+        FestivalData data = get(server);
+        Optional<FestivalDefinition> previous = data
+                .resolveActive(event.getPreviousDate(), FestivalRegistry.INSTANCE);
+        Optional<FestivalDefinition> active = data
                 .resolveActive(event.getCurrentDate(), FestivalRegistry.INSTANCE);
+        notifyFestivalChanged(server, previous, active);
         Optional<Component> announcement = festivalAnnouncement(active);
         if (announcement.isEmpty()) {
             return;

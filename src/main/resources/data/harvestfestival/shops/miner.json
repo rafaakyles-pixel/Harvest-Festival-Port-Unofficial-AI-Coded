@@ -15,5 +15,13 @@
     { "id": "coal", "item": "minecraft:coal", "cost": 150 },
     { "id": "iron_ingot", "item": "minecraft:iron_ingot", "cost": 300 },
     { "id": "gold_ingot", "item": "minecraft:gold_ingot", "cost": 500 }
+  ],
+  "sell_rules": [
+    { "id": "sell_charcoal", "item": "minecraft:charcoal", "price": 10, "stock": 10 },
+    { "id": "sell_gold_nugget", "item": "minecraft:gold_nugget", "price": 6, "stock": 10 },
+    { "id": "sell_coal", "item": "minecraft:coal", "price": 10, "stock": 10 },
+    { "id": "sell_quartz", "item": "minecraft:quartz", "price": 20, "stock": 10 },
+    { "id": "sell_iron_ingot", "item": "minecraft:iron_ingot", "price": 40, "stock": 8 },
+    { "id": "sell_gold_ingot", "item": "minecraft:gold_ingot", "price": 60, "stock": 5 }
   ]
 }

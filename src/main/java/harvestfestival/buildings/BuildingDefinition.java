@@ -1,6 +1,7 @@
 package harvestfestival.buildings;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import harvestfestival.town.Town;
 import harvestfestival.town.TownAnchor;
@@ -28,12 +29,28 @@ public record BuildingDefinition(
         long tickTime,
         List<Identifier> inhabitants,
         List<Identifier> requirements,
+        List<Identifier> requirementsAny,
+        int minBuildings,
+        int minInhabitants,
         Optional<String> entranceAnchor,
         BlockState foundationBlock,
         int maxFoundationDepth,
         BuildingTemplate template) {
     public static final int DEFAULT_MAX_FOUNDATION_DEPTH = 64;
     public static final long DEFAULT_TICK_TIME = 15L;
+
+    private record UnlockRules(
+            List<Identifier> requirements,
+            List<Identifier> requirementsAny,
+            int minBuildings,
+            int minInhabitants) {
+        static final MapCodec<UnlockRules> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                Identifier.CODEC.listOf().optionalFieldOf("requirements", List.of()).forGetter(UnlockRules::requirements),
+                Identifier.CODEC.listOf().optionalFieldOf("requirements_any", List.of()).forGetter(UnlockRules::requirementsAny),
+                Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("min_buildings", 0).forGetter(UnlockRules::minBuildings),
+                Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("min_inhabitants", 0).forGetter(UnlockRules::minInhabitants)
+        ).apply(instance, UnlockRules::new));
+    }
 
     public static final Codec<BuildingDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Identifier.CODEC.fieldOf("id").forGetter(BuildingDefinition::id),
@@ -46,7 +63,7 @@ public record BuildingDefinition(
             Codec.BOOL.optionalFieldOf("can_have_multiple", false).forGetter(BuildingDefinition::canHaveMultiple),
             Codec.LONG.optionalFieldOf("tick_time", DEFAULT_TICK_TIME).forGetter(BuildingDefinition::tickTime),
             Identifier.CODEC.listOf().optionalFieldOf("inhabitants", List.of()).forGetter(BuildingDefinition::inhabitants),
-            Identifier.CODEC.listOf().optionalFieldOf("requirements", List.of()).forGetter(BuildingDefinition::requirements),
+            UnlockRules.MAP_CODEC.forGetter(BuildingDefinition::unlockRules),
             Codec.STRING.optionalFieldOf("entrance_anchor").forGetter(BuildingDefinition::entranceAnchor),
             BlockState.CODEC.optionalFieldOf("foundation_block", Blocks.COBBLESTONE.defaultBlockState())
                     .forGetter(BuildingDefinition::foundationBlock),
@@ -54,6 +71,10 @@ public record BuildingDefinition(
                     .forGetter(BuildingDefinition::maxFoundationDepth),
             BuildingTemplate.CODEC.fieldOf("template").forGetter(BuildingDefinition::template)
     ).apply(instance, BuildingDefinition::fromCodec));
+
+    private UnlockRules unlockRules() {
+        return new UnlockRules(requirements, requirementsAny, minBuildings, minInhabitants);
+    }
 
     private static BuildingDefinition fromCodec(
             Identifier id,
@@ -66,7 +87,7 @@ public record BuildingDefinition(
             boolean canHaveMultiple,
             long tickTime,
             List<Identifier> inhabitants,
-            List<Identifier> requirements,
+            UnlockRules unlockRules,
             Optional<String> entranceAnchor,
             BlockState foundationBlock,
             int maxFoundationDepth,
@@ -84,7 +105,47 @@ public record BuildingDefinition(
                 canHaveMultiple,
                 tickTime,
                 inhabitants,
+                unlockRules.requirements(),
+                unlockRules.requirementsAny(),
+                unlockRules.minBuildings(),
+                unlockRules.minInhabitants(),
+                entranceAnchor,
+                foundationBlock,
+                maxFoundationDepth,
+                template);
+    }
+
+    public BuildingDefinition(
+            Identifier id,
+            String nameKey,
+            String tooltipKey,
+            int offsetX,
+            int offsetY,
+            int offsetZ,
+            Direction defaultFacing,
+            boolean canHaveMultiple,
+            long tickTime,
+            List<Identifier> inhabitants,
+            List<Identifier> requirements,
+            Optional<String> entranceAnchor,
+            BlockState foundationBlock,
+            int maxFoundationDepth,
+            BuildingTemplate template) {
+        this(
+                id,
+                nameKey,
+                tooltipKey,
+                offsetX,
+                offsetY,
+                offsetZ,
+                defaultFacing,
+                canHaveMultiple,
+                tickTime,
+                inhabitants,
                 requirements,
+                List.of(),
+                0,
+                0,
                 entranceAnchor,
                 foundationBlock,
                 maxFoundationDepth,
@@ -102,6 +163,13 @@ public record BuildingDefinition(
         }
         inhabitants = inhabitants == null ? List.of() : List.copyOf(inhabitants);
         requirements = requirements == null ? List.of() : List.copyOf(requirements);
+        requirementsAny = requirementsAny == null ? List.of() : List.copyOf(requirementsAny);
+        if (minBuildings < 0) {
+            throw new IllegalArgumentException("Building minBuildings must be >= 0: " + minBuildings);
+        }
+        if (minInhabitants < 0) {
+            throw new IllegalArgumentException("Building minInhabitants must be >= 0: " + minInhabitants);
+        }
         if (entranceAnchor != null && entranceAnchor.isPresent()) {
             String normalized = Town.normalizeLocation(entranceAnchor.get());
             if (template.anchor(normalized).isEmpty()) {
@@ -130,11 +198,24 @@ public record BuildingDefinition(
         return template.worldBounds(origin, rotation);
     }
 
+    /** Highest local Y layer that sits at or below the aimed surface (allowed to carve natural terrain). */
+    public int groundFloorLocalY() {
+        return Math.max(template.minY(), -offsetY - 1);
+    }
+
+    public List<BlockPos> localFootprintBase() {
+        return template.localFootprintBase(groundFloorLocalY());
+    }
+
+    public List<BlockPos> localPillarBase() {
+        return template.localPillarBase(groundFloorLocalY());
+    }
+
     public List<BlockPos> worldFootprintBase(BlockPos origin, Rotation rotation) {
-        return template.worldFootprintBase(origin, rotation);
+        return template.worldFootprintBase(origin, rotation, groundFloorLocalY());
     }
 
     public List<BlockPos> worldPillarBase(BlockPos origin, Rotation rotation) {
-        return template.worldPillarBase(origin, rotation);
+        return template.worldPillarBase(origin, rotation, groundFloorLocalY());
     }
 }

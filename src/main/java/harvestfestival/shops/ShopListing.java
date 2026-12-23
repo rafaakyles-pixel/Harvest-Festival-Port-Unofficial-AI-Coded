@@ -4,12 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import harvestfestival.calendar.Season;
+import harvestfestival.core.HfCore;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.resources.Identifier;
 
-/** Single purchasable entry in a shop catalog with optional season, daily stock, quest, and marriage filters. */
+/** Single purchasable, blueprint, or demolition entry in a shop catalog. */
 public record ShopListing(
         String id,
         Identifier item,
@@ -19,8 +20,18 @@ public record ShopListing(
         Optional<Integer> stock,
         Optional<Identifier> requiresQuest,
         boolean requiresMarriageEligible,
-        List<Identifier> notes
+        List<Identifier> notes,
+        List<ShopMaterialRequirement> materials,
+        Optional<Identifier> buildingId,
+        List<Identifier> requiresBuildings,
+        Optional<Identifier> demolishBuilding,
+        long refund
 ) {
+    public static final Identifier BLUEPRINT_ITEM_ID =
+            Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "blueprint");
+    public static final int MAX_COUNT = 64;
+    public static final int MAX_STOCK = 10_000;
+
     public ShopListing(
             String id,
             Identifier item,
@@ -28,7 +39,8 @@ public record ShopListing(
             long cost,
             List<Season> seasons,
             Optional<Integer> stock) {
-        this(id, item, count, cost, seasons, stock, Optional.empty(), false, List.of());
+        this(id, item, count, cost, seasons, stock, Optional.empty(), false, List.of(),
+                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L);
     }
 
     public ShopListing(
@@ -39,7 +51,8 @@ public record ShopListing(
             List<Season> seasons,
             Optional<Integer> stock,
             Optional<Identifier> requiresQuest) {
-        this(id, item, count, cost, seasons, stock, requiresQuest, false, List.of());
+        this(id, item, count, cost, seasons, stock, requiresQuest, false, List.of(),
+                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L);
     }
 
     public ShopListing(
@@ -51,29 +64,98 @@ public record ShopListing(
             Optional<Integer> stock,
             Optional<Identifier> requiresQuest,
             boolean requiresMarriageEligible) {
-        this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, List.of());
+        this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, List.of(),
+                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L);
     }
 
-    public static final int MAX_COUNT = 64;
-    public static final int MAX_STOCK = 10_000;
+    public ShopListing(
+            String id,
+            Identifier item,
+            int count,
+            long cost,
+            List<Season> seasons,
+            Optional<Integer> stock,
+            Optional<Identifier> requiresQuest,
+            boolean requiresMarriageEligible,
+            List<Identifier> notes) {
+        this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, notes,
+                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L);
+    }
 
-    public static final Codec<ShopListing> CODEC = RecordCodecBuilder.create(i -> i.group(
+    public static final Codec<ShopListing> CODEC = RecordCodecBuilder.<RawListing>create(i -> i.group(
             Codec.STRING.validate(raw -> raw.isBlank()
                     ? DataResult.error(() -> "Shop listing id cannot be blank")
                     : DataResult.success(raw))
-                    .fieldOf("id").forGetter(ShopListing::id),
-            Identifier.CODEC.fieldOf("item").forGetter(ShopListing::item),
-            Codec.intRange(1, MAX_COUNT).optionalFieldOf("count", 1).forGetter(ShopListing::count),
+                    .fieldOf("id").forGetter(RawListing::id),
+            Identifier.CODEC.optionalFieldOf("item").forGetter(RawListing::item),
+            Codec.intRange(1, MAX_COUNT).optionalFieldOf("count", 1).forGetter(RawListing::count),
             Codec.LONG.validate(v -> v >= 0L
                     ? DataResult.success(v)
                     : DataResult.error(() -> "Shop listing cost cannot be negative: " + v))
-                    .fieldOf("cost").forGetter(ShopListing::cost),
-            Season.CODEC.listOf().optionalFieldOf("seasons", List.of()).forGetter(ShopListing::seasons),
-            Codec.intRange(1, MAX_STOCK).optionalFieldOf("stock").forGetter(ShopListing::stock),
-            Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(ShopListing::requiresQuest),
-            Codec.BOOL.optionalFieldOf("requires_marriage_eligible", false).forGetter(ShopListing::requiresMarriageEligible),
-            Identifier.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(ShopListing::notes)
-    ).apply(i, ShopListing::new));
+                    .optionalFieldOf("cost").forGetter(RawListing::cost),
+            Season.CODEC.listOf().optionalFieldOf("seasons", List.of()).forGetter(RawListing::seasons),
+            Codec.intRange(1, MAX_STOCK).optionalFieldOf("stock").forGetter(RawListing::stock),
+            Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(RawListing::requiresQuest),
+            Codec.BOOL.optionalFieldOf("requires_marriage_eligible", false).forGetter(RawListing::requiresMarriageEligible),
+            Identifier.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(RawListing::notes),
+            ShopMaterialRequirement.CODEC.listOf().optionalFieldOf("materials", List.of()).forGetter(RawListing::materials),
+            Identifier.CODEC.optionalFieldOf("building_id").forGetter(RawListing::buildingId),
+            Identifier.CODEC.listOf().optionalFieldOf("requires_buildings", List.of()).forGetter(RawListing::requiresBuildings),
+            Identifier.CODEC.optionalFieldOf("demolish_building").forGetter(RawListing::demolishBuilding),
+            Codec.LONG.validate(v -> v >= 0L
+                    ? DataResult.success(v)
+                    : DataResult.error(() -> "Shop listing refund cannot be negative: " + v))
+                    .optionalFieldOf("refund", 0L).forGetter(RawListing::refund)
+    ).apply(i, RawListing::new)).flatXmap(
+            raw -> {
+                boolean hasBuilding = raw.buildingId().isPresent();
+                boolean hasDemolish = raw.demolishBuilding().isPresent();
+                if (hasBuilding && hasDemolish) {
+                    return DataResult.error(() -> "Shop listing cannot specify both 'building_id' and 'demolish_building': " + raw.id());
+                }
+                if (raw.refund() > 0L && !hasDemolish) {
+                    return DataResult.error(() -> "Shop listing 'refund' requires 'demolish_building': " + raw.id());
+                }
+                Identifier resolvedItem = raw.item().orElse(hasBuilding || hasDemolish ? BLUEPRINT_ITEM_ID : null);
+                if (resolvedItem == null) {
+                    return DataResult.error(() -> "Shop listing must specify 'item', 'building_id', or 'demolish_building': " + raw.id());
+                }
+                long resolvedCost = raw.cost().orElse(hasDemolish ? 0L : -1L);
+                if (resolvedCost < 0L) {
+                    return DataResult.error(() -> "Shop listing must specify non-negative 'cost': " + raw.id());
+                }
+                return DataResult.success(new ShopListing(
+                        raw.id(),
+                        resolvedItem,
+                        raw.count(),
+                        resolvedCost,
+                        raw.seasons(),
+                        raw.stock(),
+                        raw.requiresQuest(),
+                        raw.requiresMarriageEligible(),
+                        raw.notes(),
+                        raw.materials(),
+                        raw.buildingId(),
+                        raw.requiresBuildings(),
+                        raw.demolishBuilding(),
+                        raw.refund()));
+            },
+            listing -> DataResult.success(new RawListing(
+                    listing.id(),
+                    Optional.of(listing.item()),
+                    listing.count(),
+                    Optional.of(listing.cost()),
+                    listing.seasons(),
+                    listing.stock(),
+                    listing.requiresQuest(),
+                    listing.requiresMarriageEligible(),
+                    listing.notes(),
+                    listing.materials(),
+                    listing.buildingId(),
+                    listing.requiresBuildings(),
+                    listing.demolishBuilding(),
+                    listing.refund()))
+    );
 
     public ShopListing {
         if (id == null || id.isBlank()) {
@@ -89,16 +171,37 @@ public record ShopListing(
             throw new IllegalArgumentException("Shop listing cost cannot be negative: " + cost);
         }
         seasons = seasons == null ? List.of() : List.copyOf(seasons);
-        if (stock == null) {
-            stock = Optional.empty();
-        }
+        stock = stock == null ? Optional.empty() : stock;
         if (stock.isPresent() && (stock.get() < 1 || stock.get() > MAX_STOCK)) {
             throw new IllegalArgumentException("Shop listing stock out of range [1.." + MAX_STOCK + "]: " + stock.get());
         }
-        if (requiresQuest == null) {
-            requiresQuest = Optional.empty();
-        }
+        requiresQuest = requiresQuest == null ? Optional.empty() : requiresQuest;
         notes = notes == null ? List.of() : List.copyOf(notes);
+        materials = materials == null ? List.of() : List.copyOf(materials);
+        buildingId = buildingId == null ? Optional.empty() : buildingId;
+        requiresBuildings = requiresBuildings == null ? List.of() : List.copyOf(requiresBuildings);
+        demolishBuilding = demolishBuilding == null ? Optional.empty() : demolishBuilding;
+        if (buildingId.isPresent() && demolishBuilding.isPresent()) {
+            throw new IllegalArgumentException("Shop listing cannot specify both buildingId and demolishBuilding: " + id);
+        }
+        if (refund < 0L) {
+            throw new IllegalArgumentException("Shop listing refund cannot be negative: " + refund);
+        }
+        if (refund > 0L && demolishBuilding.isEmpty()) {
+            throw new IllegalArgumentException("Shop listing refund requires demolishBuilding: " + id);
+        }
+    }
+
+    public boolean isBlueprint() {
+        return buildingId.isPresent();
+    }
+
+    public boolean isDemolition() {
+        return demolishBuilding.isPresent();
+    }
+
+    public boolean hasMaterials() {
+        return !materials.isEmpty();
     }
 
     public boolean isAvailableIn(Season season) {
@@ -130,4 +233,21 @@ public record ShopListing(
     public int remainingStock(int purchasedToday) {
         return stock.map(max -> Math.max(0, max - Math.max(0, purchasedToday))).orElse(-1);
     }
+
+    private record RawListing(
+            String id,
+            Optional<Identifier> item,
+            int count,
+            Optional<Long> cost,
+            List<Season> seasons,
+            Optional<Integer> stock,
+            Optional<Identifier> requiresQuest,
+            boolean requiresMarriageEligible,
+            List<Identifier> notes,
+            List<ShopMaterialRequirement> materials,
+            Optional<Identifier> buildingId,
+            List<Identifier> requiresBuildings,
+            Optional<Identifier> demolishBuilding,
+            long refund
+    ) {}
 }

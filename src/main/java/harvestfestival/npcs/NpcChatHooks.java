@@ -66,6 +66,10 @@ public final class NpcChatHooks {
                 long timeOfDay,
                 Predicate<Identifier> completedQuests,
                 Optional<FestivalDefinition> activeFestival);
+
+        default boolean canSell(Identifier npcId) {
+            return false;
+        }
     }
 
     public interface OptionHandler {
@@ -109,6 +113,8 @@ public final class NpcChatHooks {
             (entityId, questId) -> null;
     private static final IntFunction<CustomPacketPayload> DEFAULT_SHOP_PAYLOAD_FACTORY =
             entityId -> null;
+    private static final BiFunction<Integer, Boolean, CustomPacketPayload> DEFAULT_SHOP_MODE_PAYLOAD_FACTORY =
+            (entityId, sellMode) -> null;
 
     private static final AtomicReference<QuestHook> QUEST_HOOK =
             new AtomicReference<>(DEFAULT_QUEST_HOOK);
@@ -118,6 +124,8 @@ public final class NpcChatHooks {
             new AtomicReference<>(DEFAULT_QUEST_PAYLOAD_FACTORY);
     private static final AtomicReference<IntFunction<CustomPacketPayload>> SHOP_PAYLOAD_FACTORY =
             new AtomicReference<>(DEFAULT_SHOP_PAYLOAD_FACTORY);
+    private static final AtomicReference<BiFunction<Integer, Boolean, CustomPacketPayload>> SHOP_MODE_PAYLOAD_FACTORY =
+            new AtomicReference<>(DEFAULT_SHOP_MODE_PAYLOAD_FACTORY);
     private static final AtomicReference<OptionHandler> OPTION_HANDLER =
             new AtomicReference<>(DEFAULT_OPTION_HANDLER);
     private static final AtomicReference<Predicate<HfNpcEntity>> BUSY_HOOK =
@@ -156,6 +164,10 @@ public final class NpcChatHooks {
         return SHOP_HOOK.get().isOpen(npcId, date, timeOfDay, completedQuests, activeFestival);
     }
 
+    public static boolean canSellToShop(Identifier npcId) {
+        return SHOP_HOOK.get().canSell(npcId);
+    }
+
     public static void setQuestActionPayloadFactory(
             BiFunction<Integer, Identifier, CustomPacketPayload> factory) {
         QUEST_PAYLOAD_FACTORY.set(Objects.requireNonNull(factory, "factory"));
@@ -169,8 +181,23 @@ public final class NpcChatHooks {
         SHOP_PAYLOAD_FACTORY.set(Objects.requireNonNull(factory, "factory"));
     }
 
+    public static void setOpenShopModePayloadFactory(BiFunction<Integer, Boolean, CustomPacketPayload> factory) {
+        SHOP_MODE_PAYLOAD_FACTORY.set(Objects.requireNonNull(factory, "factory"));
+    }
+
     public static Optional<CustomPacketPayload> createOpenShopPayload(int entityId) {
-        return Optional.ofNullable(SHOP_PAYLOAD_FACTORY.get().apply(entityId));
+        return createOpenShopPayload(entityId, false);
+    }
+
+    public static Optional<CustomPacketPayload> createOpenShopPayload(int entityId, boolean sellMode) {
+        CustomPacketPayload payload = SHOP_MODE_PAYLOAD_FACTORY.get().apply(entityId, sellMode);
+        if (payload != null) {
+            return Optional.of(payload);
+        }
+        if (!sellMode) {
+            return Optional.ofNullable(SHOP_PAYLOAD_FACTORY.get().apply(entityId));
+        }
+        return Optional.empty();
     }
 
     public static void registerOptionHandler(OptionHandler handler) {
@@ -202,6 +229,7 @@ public final class NpcChatHooks {
         SHOP_HOOK.set(DEFAULT_SHOP_HOOK);
         QUEST_PAYLOAD_FACTORY.set(DEFAULT_QUEST_PAYLOAD_FACTORY);
         SHOP_PAYLOAD_FACTORY.set(DEFAULT_SHOP_PAYLOAD_FACTORY);
+        SHOP_MODE_PAYLOAD_FACTORY.set(DEFAULT_SHOP_MODE_PAYLOAD_FACTORY);
         OPTION_HANDLER.set(DEFAULT_OPTION_HANDLER);
         BUSY_HOOK.set(DEFAULT_BUSY_HOOK);
         BUSY_DIALOGUE_HOOK.set(DEFAULT_BUSY_DIALOGUE_HOOK);

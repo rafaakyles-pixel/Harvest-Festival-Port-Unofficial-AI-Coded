@@ -27,6 +27,24 @@ public interface TownBuildingService {
         }
     }
 
+    record DemolitionResult(
+            boolean success,
+            Optional<UUID> townId,
+            Optional<TownBuildingRecord> removedRecord,
+            int removedBlocks,
+            int removedEntities,
+            int removedInhabitants,
+            int removedAnchors) {
+        public DemolitionResult {
+            townId = townId == null ? Optional.empty() : townId;
+            removedRecord = removedRecord == null ? Optional.empty() : removedRecord;
+        }
+
+        public static DemolitionResult failed(Optional<UUID> townId) {
+            return new DemolitionResult(false, townId, Optional.empty(), 0, 0, 0, 0);
+        }
+    }
+
     Optional<BuildingDefinition> getDefinition(Identifier buildingId);
 
     Collection<BuildingDefinition> allDefinitions();
@@ -44,6 +62,14 @@ public interface TownBuildingService {
 
     default List<BuildingConstructionJob> getConstructionQueue(ServerLevel level, UUID townId) {
         return List.of();
+    }
+
+    default DemolitionResult demolishBuilding(ServerLevel level, BlockPos nearPos, Identifier buildingId) {
+        return DemolitionResult.failed(Optional.empty());
+    }
+
+    default DemolitionResult demolishBuilding(ServerLevel level, UUID townId, Identifier buildingId) {
+        return DemolitionResult.failed(Optional.ofNullable(townId));
     }
 
     List<TownBuildingRecord> getTownBuildings(ServerLevel level, BlockPos pos);

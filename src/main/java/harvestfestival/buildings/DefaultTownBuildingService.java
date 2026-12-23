@@ -86,9 +86,13 @@ final class DefaultTownBuildingService implements TownBuildingService {
         }
 
         Town town = townData.getOrCreateTown(origin);
-        TownBuildingRecord record = new TownBuildingRecord(definition.id(), origin, effectiveRotation, true);
+        TownBuildingRecord record = new TownBuildingRecord(
+                definition.id(), origin, effectiveRotation, true, foundation.positions());
         townData.addBuilding(town.id(), record);
         BuildingPlacer.bindAnchorsAndInhabitants(level, townData, town, definition, origin, effectiveRotation);
+        if (BuildingFestivalGrounds.FESTIVALS_BUILDING_ID.equals(definition.id())) {
+            BuildingFestivalGrounds.applyActiveOverlay(level, origin, effectiveRotation);
+        }
         BuildingSync.broadcastTowns(level);
 
         return new PlacementResult(
@@ -142,7 +146,8 @@ final class DefaultTownBuildingService implements TownBuildingService {
             town = townData.findById(town.id()).orElse(town);
         }
 
-        TownBuildingRecord record = new TownBuildingRecord(definition.id(), origin, effectiveRotation, false);
+        TownBuildingRecord record = new TownBuildingRecord(
+                definition.id(), origin, effectiveRotation, false, foundation.positions());
         townData.addBuilding(town.id(), record);
         BuildingConstructionJob job = BuildingConstructionJob.start(
                 town.id(), definition.id(), origin, effectiveRotation, foundation.positions());
@@ -175,5 +180,56 @@ final class DefaultTownBuildingService implements TownBuildingService {
         return TownSavedData.get(level).findClosest(pos)
                 .map(town -> town.hasBuilding(buildingId))
                 .orElse(false);
+    }
+
+    @Override
+    public DemolitionResult demolishBuilding(ServerLevel level, BlockPos nearPos, Identifier buildingId) {
+        Optional<Town> townOpt = TownSavedData.get(level).findClosest(nearPos);
+        if (townOpt.isEmpty()) {
+            return DemolitionResult.failed(Optional.empty());
+        }
+        return demolishBuilding(level, townOpt.get().id(), buildingId);
+    }
+
+    @Override
+    public DemolitionResult demolishBuilding(ServerLevel level, UUID townId, Identifier buildingId) {
+        if (level == null || townId == null || buildingId == null) {
+            return DemolitionResult.failed(Optional.ofNullable(townId));
+        }
+        Optional<BuildingDefinition> defOpt = BuildingRegistry.INSTANCE.resolve(buildingId);
+        if (defOpt.isEmpty()) {
+            return DemolitionResult.failed(Optional.of(townId));
+        }
+        BuildingDefinition def = defOpt.get();
+        TownSavedData townData = TownSavedData.get(level);
+        Optional<Town> townOpt = townData.findById(townId);
+        if (townOpt.isEmpty()) {
+            return DemolitionResult.failed(Optional.of(townId));
+        }
+        Town town = townOpt.get();
+        Optional<TownBuildingRecord> recordOpt = town.building(def.id());
+        if (recordOpt.isEmpty()) {
+            return DemolitionResult.failed(Optional.of(townId));
+        }
+        TownBuildingRecord record = recordOpt.get();
+        if (BuildingFestivalGrounds.FESTIVALS_BUILDING_ID.equals(def.id()) && record.built()) {
+            BuildingFestivalGrounds.removeActiveOverlayForDemolition(level, record);
+        }
+        BuildingPlacer.DemolitionCleanupPlan plan = BuildingPlacer.collectDemolitionCleanupPlan(
+                town, def, record, BuildingRegistry.INSTANCE::resolve);
+        BuildingPlacer.WorldDemolitionResult worldResult =
+                BuildingPlacer.clearWorldForDemolition(level, town, plan);
+        BuildingQueueSavedData queueData = BuildingQueueSavedData.get(level);
+        BuildingPlacer.MetadataDemolitionResult metaResult =
+                BuildingPlacer.applyTownMetadataDemolition(townData, queueData, townId, record, plan);
+        BuildingSync.broadcastTowns(level);
+        return new DemolitionResult(
+                true,
+                Optional.of(townId),
+                Optional.of(record),
+                worldResult.removedBlocks(),
+                worldResult.removedEntities(),
+                Math.max(worldResult.discardedInhabitants(), metaResult.removedInhabitants()),
+                metaResult.removedAnchors());
     }
 }

@@ -646,6 +646,7 @@ public class HfNpcEntity extends PathfinderMob {
         boolean shopOpen = server != null
                 && NpcChatHooks.isShopOpen(
                         id, WorldCalendar.get(server), WorldCalendar.timeOfDay(server), completedQuests, activeFestival);
+        boolean shopCanSell = shopOpen && NpcChatHooks.canSellToShop(id);
         boolean closedForFestival = server != null
                 && !shopOpen
                 && NpcChatHooks.hasShop(id)
@@ -679,6 +680,7 @@ public class HfNpcEntity extends PathfinderMob {
                 giftable,
                 hasEligibleGift,
                 shopOpen,
+                shopCanSell,
                 shopClosedDialogueKey,
                 questPrompt,
                 eligibleDialogues);
@@ -879,6 +881,7 @@ public class HfNpcEntity extends PathfinderMob {
             boolean giftable,
             boolean hasEligibleGift,
             boolean shopOpen,
+            boolean shopCanSell,
             String shopClosedDialogueKey,
             NpcChatHooks.QuestPrompt questPrompt,
             List<String> eligibleDialogues) {
@@ -886,6 +889,7 @@ public class HfNpcEntity extends PathfinderMob {
             return new NpcInteractionFlow.Context(
                     hasRemainingDialogue,
                     shopOpen,
+                    shopCanSell,
                     !shopClosedDialogueKey.isEmpty(),
                     !questPrompt.questId().isEmpty() && !questPrompt.buttonLabelKey().isEmpty(),
                     questPrompt.buttonLabelKey(),

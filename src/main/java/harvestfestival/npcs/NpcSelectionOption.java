@@ -17,6 +17,7 @@ public record NpcSelectionOption(
         String requirementLabelKey
 ) {
     public static final String ID_OPEN_SHOP = "open_shop";
+    public static final String ID_OPEN_SHOP_SELL = "open_shop_sell";
     public static final String ID_SHOP_CLOSED = "shop_closed";
     public static final String ID_CHAT = "chat";
     public static final String ID_QUEST = "quest";
@@ -26,6 +27,7 @@ public record NpcSelectionOption(
 
     public enum ActionKind {
         OPEN_SHOP,
+        OPEN_SHOP_SELL,
         SHOP_CLOSED,
         CHAT,
         QUEST,

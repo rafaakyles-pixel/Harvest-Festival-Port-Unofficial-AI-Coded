@@ -1,9 +1,16 @@
 package harvestfestival.shops;
 
 import com.google.gson.Gson;
+import harvestfestival.buildings.BuildingDefinition;
+import harvestfestival.buildings.BuildingStage;
+import harvestfestival.buildings.BuildingTemplate;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.Season;
+import harvestfestival.shops.ShopOfferSnapshot.MaterialCost;
+import harvestfestival.shops.ShopOfferSnapshot.OfferKind;
+import harvestfestival.town.Town;
+import harvestfestival.town.TownBuildingRecord;
 import io.netty.buffer.Unpooled;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -12,10 +19,20 @@ import java.time.DayOfWeek;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -147,8 +164,14 @@ class ShopTransactionsTest {
         assertTrue(ShopTransactions.validatePurchase(
                 general, turnipSeeds, wednesdaySpring, 12000L, 0, 1000L, 1, openWednesdays::equals).isAllowed());
 
-        assertEquals(4, carpenter.listingsFor(Season.SPRING, q -> false).size());
-        assertEquals(5, carpenter.listingsFor(Season.SPRING, sellSprinkler::equals).size());
+        assertEquals(17, carpenter.listingsFor(Season.SPRING, q -> false).size());
+        assertEquals(18, carpenter.listingsFor(Season.SPRING, sellSprinkler::equals).size());
+        // Demolition listings are excluded from buy catalog and exposed separately.
+        assertEquals(13, carpenter.buyListingsFor(Season.SPRING, q -> false, false).stream()
+                .filter(ShopListing::isBlueprint).count());
+        assertEquals(14, carpenter.demolishListingsFor(Season.SPRING, q -> false, false).size());
+        assertEquals(17, carpenter.buyListingsFor(Season.SPRING, q -> false, false).size());
+        assertEquals(18, carpenter.buyListingsFor(Season.SPRING, sellSprinkler::equals, false).size());
         ShopListing ironSprinkler = carpenter.findListing("iron_sprinkler").orElseThrow();
         CalendarDate mondaySpring = CalendarDate.of(1, Season.SPRING, 1);
         assertEquals(ShopTransactions.RejectionReason.QUEST_REQUIRED,
@@ -160,21 +183,62 @@ class ShopTransactionsTest {
 
     @Test
     void shopNetworkPayloadsRoundTripStreamCodecs() {
-        var openRequest = new RequestOpenShopPayload(77);
+        var openRequestBuy = new RequestOpenShopPayload(77, false);
+        var openRequestSell = new RequestOpenShopPayload(77, true);
         var purchaseRequest = new PurchaseShopItemPayload(
                 77,
                 Identifier.parse("harvestfestival:general"),
                 "turnip_seeds",
                 5);
+        var sellRequest = new SellShopItemPayload(
+                77,
+                Identifier.parse("harvestfestival:miner"),
+                "rule:sell_coal",
+                4);
         var openShop = new OpenShopPayload(
                 77,
-                Identifier.parse("harvestfestival:general"),
-                "harvestfestival.shop.general",
+                Identifier.parse("harvestfestival:carpenter"),
+                "harvestfestival.shop.carpenter",
                 12_345L,
+                true,
+                true,
                 List.of(
                         new ShopOfferSnapshot("turnip_seeds", Identifier.parse("harvestfestival:turnip_seeds"), 1, 300L, -1),
-                        new ShopOfferSnapshot("hoe", Identifier.parse("harvestfestival:hoe"), 1, 500L, 1),
-                        new ShopOfferSnapshot("sickle", Identifier.parse("harvestfestival:sickle"), 1, 500L, 0)
+                        new ShopOfferSnapshot(
+                                "blueprint_supermarket",
+                                ShopListing.BLUEPRINT_ITEM_ID,
+                                1,
+                                5000L,
+                                -1,
+                                OfferKind.BLUEPRINT,
+                                Optional.of(Identifier.parse("harvestfestival:supermarket")),
+                                "harvestfestival.structures.supermarket",
+                                "harvestfestival.structures.supermarket.tooltip",
+                                List.of(new MaterialCost(Identifier.parse("minecraft:oak_log"), "tag.item.minecraft.logs", 96, 128)),
+                                0L)
+                ),
+                List.of(
+                        new ShopOfferSnapshot(
+                                "demolish_supermarket",
+                                ShopListing.BLUEPRINT_ITEM_ID,
+                                1,
+                                0L,
+                                -1,
+                                OfferKind.DEMOLISH,
+                                Optional.of(Identifier.parse("harvestfestival:supermarket")),
+                                "harvestfestival.structures.supermarket",
+                                "harvestfestival.structures.supermarket.tooltip",
+                                List.of(),
+                                3000L)
+                ),
+                List.of(
+                        new ShopSellEntrySnapshot(
+                                "rule:sell_logs",
+                                Identifier.parse("minecraft:oak_log"),
+                                "tag.item.minecraft.logs",
+                                1L,
+                                32,
+                                -1)
                 ));
         var emptyShop = new OpenShopPayload(
                 88,
@@ -185,12 +249,20 @@ class ShopTransactionsTest {
 
         var buf = Unpooled.buffer();
         try {
-            RequestOpenShopPayload.STREAM_CODEC.encode(buf, openRequest);
-            assertEquals(openRequest, RequestOpenShopPayload.STREAM_CODEC.decode(buf));
+            RequestOpenShopPayload.STREAM_CODEC.encode(buf, openRequestBuy);
+            assertEquals(openRequestBuy, RequestOpenShopPayload.STREAM_CODEC.decode(buf));
+            assertFalse(buf.isReadable());
+
+            RequestOpenShopPayload.STREAM_CODEC.encode(buf, openRequestSell);
+            assertEquals(openRequestSell, RequestOpenShopPayload.STREAM_CODEC.decode(buf));
             assertFalse(buf.isReadable());
 
             PurchaseShopItemPayload.STREAM_CODEC.encode(buf, purchaseRequest);
             assertEquals(purchaseRequest, PurchaseShopItemPayload.STREAM_CODEC.decode(buf));
+            assertFalse(buf.isReadable());
+
+            SellShopItemPayload.STREAM_CODEC.encode(buf, sellRequest);
+            assertEquals(sellRequest, SellShopItemPayload.STREAM_CODEC.decode(buf));
             assertFalse(buf.isReadable());
 
             OpenShopPayload.STREAM_CODEC.encode(buf, openShop);
@@ -203,6 +275,120 @@ class ShopTransactionsTest {
         } finally {
             buf.release();
         }
+    }
+
+    @Test
+    void atomicMaterialConsumptionBlueprintEligibilityDemolitionAndSellValidation() {
+        for (Item item : List.of(Items.OAK_LOG, Items.BIRCH_LOG, Items.IRON_INGOT)) {
+            item.builtInRegistryHolder().bindComponents(
+                    DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        }
+        ShopMaterialRequirement logsReq = ShopMaterialRequirement.ofTag("minecraft:logs", 8);
+        ShopMaterialRequirement ironReq = ShopMaterialRequirement.ofItem(Identifier.parse("minecraft:iron_ingot"), 2);
+        java.util.function.BiPredicate<ItemStack, ShopMaterialRequirement> matcher = (stack, req) -> {
+            if (req.tag().isPresent() && req.tag().get().location().equals(Identifier.parse("minecraft:logs"))) {
+                return stack.is(Items.OAK_LOG) || stack.is(Items.BIRCH_LOG);
+            }
+            if (req.item().isPresent() && req.item().get().equals(Identifier.parse("minecraft:iron_ingot"))) {
+                return stack.is(Items.IRON_INGOT);
+            }
+            return false;
+        };
+
+        // Failure leaves stacks completely untouched
+        List<ItemStack> partial = List.of(new ItemStack(Items.OAK_LOG, 10), new ItemStack(Items.IRON_INGOT, 1));
+        assertFalse(ShopTransactions.canAffordMaterials(partial, List.of(logsReq, ironReq), 1, matcher));
+        assertFalse(ShopTransactions.consumeMaterialsAtomically(partial, List.of(logsReq, ironReq), 1, matcher));
+        assertEquals(10, partial.get(0).getCount());
+        assertEquals(1, partial.get(1).getCount());
+
+        // Overlapping tag requirements cannot double-count the same stack
+        List<ItemStack> singleLogStack = List.of(new ItemStack(Items.OAK_LOG, 10));
+        assertFalse(ShopTransactions.canAffordMaterials(singleLogStack, List.of(logsReq, logsReq), 1, matcher));
+
+        // Success consumes exact quantities across split stacks
+        List<ItemStack> enough = List.of(
+                new ItemStack(Items.OAK_LOG, 5),
+                new ItemStack(Items.BIRCH_LOG, 5),
+                new ItemStack(Items.IRON_INGOT, 3));
+        assertTrue(ShopTransactions.consumeMaterialsAtomically(enough, List.of(logsReq, ironReq), 1, matcher));
+        assertEquals(0, enough.get(0).getCount());
+        assertEquals(2, enough.get(1).getCount());
+        assertEquals(1, enough.get(2).getCount());
+
+        // Blueprint eligibility and demolition eligibility
+        BuildingTemplate minimalTemplate = new BuildingTemplate(
+                List.of(new BuildingTemplate.BlockEntry(
+                        BlockPos.ZERO, Blocks.STONE.defaultBlockState(), BuildingStage.BUILD, List.of(), Optional.empty(), false)),
+                List.of(),
+                List.of());
+        Identifier carpId = Identifier.parse("harvestfestival:carpenter");
+        Identifier marketId = Identifier.parse("harvestfestival:supermarket");
+        BuildingDefinition marketDef = new BuildingDefinition(
+                marketId, "k", "k.t", 0, -1, 0, Direction.EAST, false, 15L,
+                List.of(), List.of(carpId), Optional.empty(), Blocks.COBBLESTONE.defaultBlockState(), 64, minimalTemplate);
+
+        assertEquals(ShopTransactions.RejectionReason.UNKNOWN_BUILDING,
+                ShopTransactions.checkBlueprintEligibility(Optional.empty(), List.of(), Optional.empty(), false));
+        assertEquals(ShopTransactions.RejectionReason.BUILDING_REQUIREMENT_MISSING,
+                ShopTransactions.checkBlueprintEligibility(Optional.of(marketDef), List.of(), Optional.empty(), false));
+
+        Town builtCarpOnly = new Town(UUID.randomUUID(), BlockPos.ZERO, Map.of(), Map.of(),
+                List.of(new TownBuildingRecord(carpId, BlockPos.ZERO, Rotation.NONE, true)));
+        assertEquals(ShopTransactions.RejectionReason.OK,
+                ShopTransactions.checkBlueprintEligibility(Optional.of(marketDef), List.of(), Optional.of(builtCarpOnly), false));
+        assertEquals(ShopTransactions.RejectionReason.BUILDING_IN_PROGRESS,
+                ShopTransactions.checkBlueprintEligibility(Optional.of(marketDef), List.of(), Optional.of(builtCarpOnly), true));
+        assertEquals(ShopTransactions.RejectionReason.BUILDING_NOT_BUILT,
+                ShopTransactions.checkDemolitionEligibility(Optional.of(marketDef), Optional.of(builtCarpOnly)));
+
+        Town builtBoth = new Town(UUID.randomUUID(), BlockPos.ZERO, Map.of(), Map.of(),
+                List.of(
+                        new TownBuildingRecord(carpId, BlockPos.ZERO, Rotation.NONE, true),
+                        new TownBuildingRecord(marketId, new BlockPos(20, 0, 0), Rotation.NONE, true)));
+        assertEquals(ShopTransactions.RejectionReason.BUILDING_ALREADY_BUILT,
+                ShopTransactions.checkBlueprintEligibility(Optional.of(marketDef), List.of(), Optional.of(builtBoth), false));
+        assertEquals(ShopTransactions.RejectionReason.OK,
+                ShopTransactions.checkDemolitionEligibility(Optional.of(marketDef), Optional.of(builtBoth)));
+
+        // Sell validation & stock persistence
+        ShopDefinition buyOnly = new ShopDefinition(
+                Identifier.parse("harvestfestival:no_sell"),
+                Identifier.parse("harvestfestival:ashlee"),
+                "harvestfestival.shop.no_sell",
+                new ShopHours(List.of(new ShopHours.OpeningWindow(DayOfWeek.MONDAY, 9000, 17000))),
+                List.of(new ShopListing("item", Identifier.parse("minecraft:stick"), 1, 10L, List.of(), Optional.empty())));
+        ShopDefinition buyer = new ShopDefinition(
+                Identifier.parse("harvestfestival:buyer"),
+                Identifier.parse("harvestfestival:jenni"),
+                "harvestfestival.shop.buyer",
+                new ShopHours(List.of(new ShopHours.OpeningWindow(DayOfWeek.MONDAY, 9000, 17000))),
+                List.of(new ShopListing("item", Identifier.parse("minecraft:stick"), 1, 10L, List.of(), Optional.empty())),
+                true,
+                List.of(new ShopSellRule("coal", Optional.empty(), Optional.of(Identifier.parse("minecraft:coal")), 10L, Optional.of(5))));
+        CalendarDate springMonday = CalendarDate.of(1, Season.SPRING, 1);
+
+        assertEquals(ShopTransactions.RejectionReason.SHOP_DOES_NOT_BUY,
+                ShopTransactions.validateSell(buyOnly, springMonday, 12000L, q -> false, Optional.empty(), 10L, 5, -1, 1).reason());
+        assertEquals(ShopTransactions.RejectionReason.ITEM_NOT_SELLABLE,
+                ShopTransactions.validateSell(buyer, springMonday, 12000L, q -> false, Optional.empty(), 0L, 5, -1, 1).reason());
+        assertEquals(ShopTransactions.RejectionReason.OUT_OF_STOCK,
+                ShopTransactions.validateSell(buyer, springMonday, 12000L, q -> false, Optional.empty(), 10L, 5, 2, 3).reason());
+        assertEquals(ShopTransactions.RejectionReason.INSUFFICIENT_ITEMS,
+                ShopTransactions.validateSell(buyer, springMonday, 12000L, q -> false, Optional.empty(), 10L, 2, 5, 3).reason());
+        assertEquals(ShopTransactions.RejectionReason.OVERFLOW,
+                ShopTransactions.validateSell(buyer, springMonday, 12000L, q -> false, Optional.empty(), Long.MAX_VALUE, 5, -1, 2).reason());
+        var sellOk = ShopTransactions.validateSell(buyer, springMonday, 12000L, q -> false, Optional.empty(), 15L, 10, 5, 4);
+        assertTrue(sellOk.isAllowed());
+        assertEquals(60L, sellOk.totalGain());
+
+        ShopStockData stockData = new ShopStockData();
+        ShopSellRule coalRule = buyer.findSellRule("coal").orElseThrow();
+        assertEquals(5, stockData.remainingSellStock(buyer.id(), coalRule));
+        stockData.recordSale(buyer.id(), coalRule.id(), 3);
+        assertEquals(2, stockData.remainingSellStock(buyer.id(), coalRule));
+        assertTrue(stockData.resetDaily(2L));
+        assertEquals(5, stockData.remainingSellStock(buyer.id(), coalRule));
     }
 
     @Test

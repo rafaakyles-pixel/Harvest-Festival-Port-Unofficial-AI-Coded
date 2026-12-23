@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -123,5 +124,19 @@ public final class BuildingQueueSavedData extends SavedData {
             }
         }
         return false;
+    }
+
+    public boolean removeJobsForBuilding(UUID townId, Identifier buildingId, BlockPos origin) {
+        if (townId == null || buildingId == null) {
+            return false;
+        }
+        boolean removed = jobs.removeIf(job ->
+                townId.equals(job.townId())
+                        && buildingId.equals(job.buildingId())
+                        && (origin == null || origin.equals(job.origin())));
+        if (removed) {
+            setDirty();
+        }
+        return removed;
     }
 }

@@ -11,10 +11,171 @@
     { "weekday": "friday", "open": 9000, "close": 17500 }
   ],
   "listings": [
+    {
+      "id": "blueprint_supermarket",
+      "building_id": "harvestfestival:supermarket",
+      "cost": 5000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 96 },
+        { "tag": "c:stones", "count": 32 }
+      ]
+    },
+    {
+      "id": "blueprint_barn",
+      "building_id": "harvestfestival:barn",
+      "cost": 4000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 96 }
+      ]
+    },
+    {
+      "id": "blueprint_poultry_farm",
+      "building_id": "harvestfestival:poultry_farm",
+      "cost": 3000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 96 }
+      ]
+    },
+    {
+      "id": "blueprint_mining_hill",
+      "building_id": "harvestfestival:mining_hill",
+      "cost": 3000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 16 }
+      ]
+    },
+    {
+      "id": "blueprint_blacksmith",
+      "building_id": "harvestfestival:blacksmith",
+      "cost": 9000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 32 },
+        { "tag": "c:stones", "count": 248 }
+      ]
+    },
+    {
+      "id": "blueprint_fishing_hut",
+      "building_id": "harvestfestival:fishing_hut",
+      "cost": 12000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 96 },
+        { "tag": "c:glass_blocks", "count": 16 }
+      ]
+    },
+    {
+      "id": "blueprint_fishing_hole",
+      "building_id": "harvestfestival:fishing_hole",
+      "cost": 3000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 16 }
+      ]
+    },
+    {
+      "id": "blueprint_festivals",
+      "building_id": "harvestfestival:festivals",
+      "cost": 1000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 16 },
+        { "tag": "minecraft:saplings", "count": 4 }
+      ]
+    },
+    {
+      "id": "blueprint_cafe",
+      "building_id": "harvestfestival:cafe",
+      "cost": 10000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 200 },
+        { "tag": "c:stones", "count": 48 },
+        { "tag": "c:glass_blocks", "count": 32 },
+        { "tag": "c:bricks/normal", "count": 32 }
+      ]
+    },
+    {
+      "id": "blueprint_clockmaker",
+      "building_id": "harvestfestival:clockmaker",
+      "cost": 15000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 128 },
+        { "tag": "c:stones", "count": 64 }
+      ]
+    },
+    {
+      "id": "blueprint_goddess_pond",
+      "building_id": "harvestfestival:goddess_pond",
+      "cost": 7000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 32 },
+        { "tag": "c:stones", "count": 64 }
+      ]
+    },
+    {
+      "id": "blueprint_church",
+      "building_id": "harvestfestival:church",
+      "cost": 25000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 160 },
+        { "tag": "c:stones", "count": 128 },
+        { "tag": "c:glass_blocks", "count": 8 }
+      ]
+    },
+    {
+      "id": "blueprint_townhall",
+      "building_id": "harvestfestival:townhall",
+      "cost": 50000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 640 },
+        { "tag": "c:stones", "count": 256 },
+        { "tag": "c:glass_blocks", "count": 48 },
+        { "tag": "c:bricks/normal", "count": 32 }
+      ]
+    },
     { "id": "oak_log", "item": "minecraft:oak_log", "cost": 10 },
     { "id": "stone", "item": "minecraft:stone", "cost": 20 },
-    { "id": "shipping_box", "item": "harvestfestival:shipping_box", "cost": 80, "notes": ["harvestfestival:shipping"] },
-    { "id": "old_sprinkler", "item": "harvestfestival:old_sprinkler", "cost": 800 },
-    { "id": "iron_sprinkler", "item": "harvestfestival:iron_sprinkler", "cost": 1500, "requires_quest": "harvestfestival:sell_sprinkler" }
+    {
+      "id": "shipping_box",
+      "item": "harvestfestival:shipping_box",
+      "cost": 0,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 8 }
+      ],
+      "notes": ["harvestfestival:shipping"]
+    },
+    {
+      "id": "old_sprinkler",
+      "item": "harvestfestival:old_sprinkler",
+      "cost": 0,
+      "materials": [
+        { "tag": "c:ingots/iron", "count": 1 },
+        { "tag": "c:ingots/copper", "count": 5 }
+      ]
+    },
+    {
+      "id": "iron_sprinkler",
+      "item": "harvestfestival:iron_sprinkler",
+      "cost": 0,
+      "materials": [
+        { "tag": "c:ingots/gold", "count": 1 },
+        { "tag": "c:ingots/iron", "count": 5 }
+      ],
+      "requires_quest": "harvestfestival:sell_sprinkler"
+    },
+    { "id": "demolish_carpenter", "demolish_building": "harvestfestival:carpenter", "refund": 10 },
+    { "id": "demolish_supermarket", "demolish_building": "harvestfestival:supermarket", "refund": 3000 },
+    { "id": "demolish_barn", "demolish_building": "harvestfestival:barn", "refund": 2000 },
+    { "id": "demolish_poultry_farm", "demolish_building": "harvestfestival:poultry_farm", "refund": 2000 },
+    { "id": "demolish_mining_hill", "demolish_building": "harvestfestival:mining_hill", "refund": 2000 },
+    { "id": "demolish_blacksmith", "demolish_building": "harvestfestival:blacksmith", "refund": 5000 },
+    { "id": "demolish_fishing_hut", "demolish_building": "harvestfestival:fishing_hut", "refund": 6000 },
+    { "id": "demolish_fishing_hole", "demolish_building": "harvestfestival:fishing_hole", "refund": 2000 },
+    { "id": "demolish_festivals", "demolish_building": "harvestfestival:festivals", "refund": 500 },
+    { "id": "demolish_cafe", "demolish_building": "harvestfestival:cafe", "refund": 5000 },
+    { "id": "demolish_clockmaker", "demolish_building": "harvestfestival:clockmaker", "refund": 10000 },
+    { "id": "demolish_goddess_pond", "demolish_building": "harvestfestival:goddess_pond", "refund": 5000 },
+    { "id": "demolish_church", "demolish_building": "harvestfestival:church", "refund": 15000 },
+    { "id": "demolish_townhall", "demolish_building": "harvestfestival:townhall", "refund": 30000 }
+  ],
+  "sell_rules": [
+    { "id": "sell_logs", "tag": "minecraft:logs", "price": 1 },
+    { "id": "sell_stone", "tag": "c:stones", "price": 1 }
   ]
 }

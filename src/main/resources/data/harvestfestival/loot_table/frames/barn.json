@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:empty",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:wheat", "weight": 10 },
+        { "type": "minecraft:item", "name": "minecraft:carrot", "weight": 10 },
+        { "type": "minecraft:item", "name": "minecraft:lead", "weight": 8 },
+        { "type": "minecraft:item", "name": "minecraft:carrot_on_a_stick", "weight": 1 },
+        { "type": "minecraft:item", "name": "minecraft:brush", "weight": 3 },
+        { "type": "minecraft:item", "name": "minecraft:milk_bucket", "weight": 1 },
+        { "type": "minecraft:item", "name": "harvestfestival:grass", "weight": 6 }
+      ]
+    }
+  ]
+}

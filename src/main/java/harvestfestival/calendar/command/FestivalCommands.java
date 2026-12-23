@@ -70,7 +70,7 @@ public final class FestivalCommands {
     private static int setFestival(CommandSourceStack source, Identifier id) throws CommandSyntaxException {
         FestivalDefinition def = FestivalRegistry.INSTANCE.get(id)
                 .orElseThrow(() -> UNKNOWN_FESTIVAL.create(id));
-        FestivalData.get(source.getServer()).setOverride(def.id());
+        FestivalData.setOverride(source.getServer(), def.id());
         source.sendSuccess(
                 () -> Component.translatable(
                         "commands.harvestfestival.festival.set",
@@ -81,7 +81,7 @@ public final class FestivalCommands {
     }
 
     private static int clearFestival(CommandSourceStack source) {
-        boolean cleared = FestivalData.get(source.getServer()).clearOverride();
+        boolean cleared = FestivalData.clearOverride(source.getServer());
         String key = cleared
                 ? "commands.harvestfestival.festival.cleared"
                 : "commands.harvestfestival.festival.clear_none";

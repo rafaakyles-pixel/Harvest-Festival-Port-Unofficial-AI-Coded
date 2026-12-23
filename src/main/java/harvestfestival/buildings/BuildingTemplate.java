@@ -125,40 +125,70 @@ public record BuildingTemplate(
 
     /** Returns unique world-space base positions at the template's lowest layer requiring solid support. */
     public List<BlockPos> worldFootprintBase(BlockPos origin, Rotation rotation) {
-        int worldBaseY = origin.getY() + minY();
+        return worldFootprintBase(origin, rotation, minY());
+    }
+
+    /** Returns unique world-space base positions per column up to maxBaseY, preserving each column's local Y. */
+    public List<BlockPos> worldFootprintBase(BlockPos origin, Rotation rotation, int maxBaseY) {
         List<BlockPos> result = new ArrayList<>();
-        for (BlockPos local : localFootprintBase()) {
-            BlockPos worldPos = transformPos(origin, local, rotation);
-            result.add(new BlockPos(worldPos.getX(), worldBaseY, worldPos.getZ()));
+        for (BlockPos local : localFootprintBase(maxBaseY)) {
+            result.add(transformPos(origin, local, rotation));
         }
         return List.copyOf(result);
     }
 
     /** Returns unique local-space base positions at the template's lowest layer requiring solid support. */
     public List<BlockPos> localFootprintBase() {
-        int lowestY = minY();
-        Set<Long> seenColumns = new LinkedHashSet<>();
-        List<BlockPos> result = new ArrayList<>();
+        return localFootprintBase(minY());
+    }
 
+    /**
+     * Returns unique local-space base positions per column up to maxBaseY requiring solid support.
+     * Columns that already have any template block (including air, e.g. tunnel interiors) below their
+     * lowest solid BUILD block are skipped so foundation blocks never invade open interior cavities.
+     */
+    public List<BlockPos> localFootprintBase(int maxBaseY) {
+        int lowestY = minY();
+        int effectiveMaxY = Math.max(lowestY, maxBaseY);
+
+        Map<Long, Integer> minAnyYByColumn = new LinkedHashMap<>();
         for (BlockEntry entry : blocks) {
-            if (entry.pos().getY() == lowestY && entry.stage() == BuildingStage.BUILD && !entry.state().isAir()) {
+            long columnKey = columnKey(entry.pos().getX(), entry.pos().getZ());
+            minAnyYByColumn.merge(columnKey, entry.pos().getY(), Math::min);
+        }
+
+        Map<Long, BlockPos> selected = new LinkedHashMap<>();
+        for (BlockEntry entry : blocks) {
+            int y = entry.pos().getY();
+            if (y <= effectiveMaxY && entry.stage() == BuildingStage.BUILD && !entry.state().isAir()) {
                 long columnKey = columnKey(entry.pos().getX(), entry.pos().getZ());
-                if (seenColumns.add(columnKey)) {
-                    result.add(new BlockPos(entry.pos().getX(), lowestY, entry.pos().getZ()));
+                int colMinAny = minAnyYByColumn.getOrDefault(columnKey, y);
+                if (y != colMinAny) {
+                    continue;
+                }
+                BlockPos existing = selected.get(columnKey);
+                if (existing == null || y < existing.getY()) {
+                    selected.put(columnKey, new BlockPos(entry.pos().getX(), y, entry.pos().getZ()));
                 }
             }
         }
-        if (result.isEmpty()) {
+        if (selected.isEmpty()) {
             for (BlockEntry entry : blocks) {
-                if (entry.pos().getY() == lowestY && !entry.state().isAir()) {
+                int y = entry.pos().getY();
+                if (y <= effectiveMaxY && !entry.state().isAir()) {
                     long columnKey = columnKey(entry.pos().getX(), entry.pos().getZ());
-                    if (seenColumns.add(columnKey)) {
-                        result.add(new BlockPos(entry.pos().getX(), lowestY, entry.pos().getZ()));
+                    int colMinAny = minAnyYByColumn.getOrDefault(columnKey, y);
+                    if (y != colMinAny) {
+                        continue;
+                    }
+                    BlockPos existing = selected.get(columnKey);
+                    if (existing == null || y < existing.getY()) {
+                        selected.put(columnKey, new BlockPos(entry.pos().getX(), y, entry.pos().getZ()));
                     }
                 }
             }
         }
-        return List.copyOf(result);
+        return List.copyOf(selected.values());
     }
 
     /**
@@ -166,8 +196,15 @@ public record BuildingTemplate(
      * all perimeter corners/buttresses plus evenly spaced mid-edge supports on straight edges of length >= 5.
      */
     public List<BlockPos> localPillarBase() {
-        int lowestY = minY();
-        List<BlockPos> base = localFootprintBase();
+        return localPillarBase(minY());
+    }
+
+    /**
+     * Returns deterministic, rotation-invariant local pillar columns beneath the footprint up to maxBaseY,
+     * preserving each column's actual local Y.
+     */
+    public List<BlockPos> localPillarBase(int maxBaseY) {
+        List<BlockPos> base = localFootprintBase(maxBaseY);
         Set<Long> occupied = new HashSet<>();
         for (BlockPos pos : base) {
             occupied.add(columnKey(pos.getX(), pos.getZ()));
@@ -225,11 +262,14 @@ public record BuildingTemplate(
 
     /** Returns world-space pillar base positions transformed by origin and rotation. */
     public List<BlockPos> worldPillarBase(BlockPos origin, Rotation rotation) {
-        int worldBaseY = origin.getY() + minY();
+        return worldPillarBase(origin, rotation, minY());
+    }
+
+    /** Returns world-space pillar base positions up to maxBaseY, preserving each column's local Y. */
+    public List<BlockPos> worldPillarBase(BlockPos origin, Rotation rotation, int maxBaseY) {
         List<BlockPos> result = new ArrayList<>();
-        for (BlockPos local : localPillarBase()) {
-            BlockPos worldPos = transformPos(origin, local, rotation);
-            result.add(new BlockPos(worldPos.getX(), worldBaseY, worldPos.getZ()));
+        for (BlockPos local : localPillarBase(maxBaseY)) {
+            result.add(transformPos(origin, local, rotation));
         }
         return List.copyOf(result);
     }

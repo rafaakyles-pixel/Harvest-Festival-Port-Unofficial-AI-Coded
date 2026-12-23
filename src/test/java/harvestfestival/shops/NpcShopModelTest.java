@@ -3,10 +3,15 @@ package harvestfestival.shops;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import harvestfestival.shops.NpcShopModel.Availability;
+import harvestfestival.shops.NpcShopModel.FeedbackKind;
+import harvestfestival.shops.NpcShopModel.Mode;
 import harvestfestival.shops.NpcShopModel.ScrollbarMetrics;
+import harvestfestival.shops.ShopOfferSnapshot.MaterialCost;
+import harvestfestival.shops.ShopOfferSnapshot.OfferKind;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -103,6 +108,100 @@ class NpcShopModelTest {
     }
 
     @Test
+    void materialsDemolitionConfirmationAndSellModeWorkInPureModel() {
+        var model = new NpcShopModel();
+        ShopOfferSnapshot matOffer = new ShopOfferSnapshot(
+                "shipping_box",
+                Identifier.parse("harvestfestival:shipping_box"),
+                1, 0L, -1, OfferKind.ITEM, Optional.empty(), "", "",
+                List.of(new MaterialCost(Identifier.parse("minecraft:oak_log"), "tag.item.minecraft.logs", 8, 20)),
+                0L);
+        ShopOfferSnapshot matMissing = new ShopOfferSnapshot(
+                "old_sprinkler",
+                Identifier.parse("harvestfestival:old_sprinkler"),
+                1, 0L, -1, OfferKind.ITEM, Optional.empty(), "", "",
+                List.of(
+                        new MaterialCost(Identifier.parse("minecraft:iron_ingot"), "tag.item.c.ingots.iron", 1, 1),
+                        new MaterialCost(Identifier.parse("minecraft:copper_ingot"), "tag.item.c.ingots.copper", 5, 3)),
+                0L);
+        ShopOfferSnapshot blueprintOffer = new ShopOfferSnapshot(
+                "blueprint_supermarket",
+                ShopListing.BLUEPRINT_ITEM_ID,
+                1, 5000L, -1, OfferKind.BLUEPRINT,
+                Optional.of(Identifier.parse("harvestfestival:supermarket")),
+                "harvestfestival.structures.supermarket",
+                "harvestfestival.structures.supermarket.tooltip",
+                List.of(new MaterialCost(Identifier.parse("minecraft:oak_log"), "tag.item.minecraft.logs", 96, 100)),
+                0L);
+        ShopOfferSnapshot demoOffer = new ShopOfferSnapshot(
+                "demolish_supermarket",
+                ShopListing.BLUEPRINT_ITEM_ID,
+                1, 0L, -1, OfferKind.DEMOLISH,
+                Optional.of(Identifier.parse("harvestfestival:supermarket")),
+                "harvestfestival.structures.supermarket",
+                "harvestfestival.structures.supermarket.tooltip",
+                List.of(),
+                3000L);
+        ShopSellEntrySnapshot coalSell = new ShopSellEntrySnapshot(
+                "rule:sell_coal", Identifier.parse("minecraft:coal"), "item.minecraft.coal", 10L, 7, 4);
+        ShopSellEntrySnapshot emptySell = new ShopSellEntrySnapshot(
+                "rule:sell_gold", Identifier.parse("minecraft:gold_ingot"), "item.minecraft.gold_ingot", 60L, 0, 5);
+
+        assertEquals(Availability.AVAILABLE, NpcShopModel.availability(matOffer, 0L));
+        assertFalse(NpcShopModel.shouldDisplayFreeLabel(matOffer));
+        assertFalse(NpcShopModel.shouldDisplayFreeLabel(blueprintOffer));
+        assertFalse(NpcShopModel.shouldDisplayFreeLabel(demoOffer));
+        assertTrue(NpcShopModel.shouldDisplayFreeLabel(new ShopOfferSnapshot(
+                "free_sample", Identifier.parse("minecraft:wheat_seeds"), 1, 0L, 1)));
+        assertEquals(2, NpcShopModel.computePurchaseQuantity(matOffer, 0L, true)); // 20 / 8 = 2
+        assertEquals(Availability.INSUFFICIENT_MATERIALS, NpcShopModel.availability(matMissing, 10_000L));
+        assertEquals(0, NpcShopModel.computePurchaseQuantity(matMissing, 10_000L, true));
+        assertEquals(1, NpcShopModel.computePurchaseQuantity(blueprintOffer, 20_000L, true)); // always 1
+
+        assertEquals(Availability.AVAILABLE, NpcShopModel.sellAvailability(coalSell));
+        assertEquals(Availability.INSUFFICIENT_ITEMS, NpcShopModel.sellAvailability(emptySell));
+        assertEquals(1, NpcShopModel.computeSellQuantity(coalSell, false));
+        assertEquals(4, NpcShopModel.computeSellQuantity(coalSell, true)); // limited by stock 4 < owned 7
+        assertEquals(40L, NpcShopModel.totalSellGain(coalSell, 4));
+
+        // Mode switching and demolition modal confirmation
+        Identifier shopId = Identifier.parse("harvestfestival:carpenter");
+        OpenShopPayload beforeDemo = new OpenShopPayload(
+                1, shopId, "harvestfestival.shop.carpenter", 500L, true, true,
+                List.of(matOffer), List.of(demoOffer), List.of(coalSell));
+        assertTrue(model.setMode(Mode.SELL, NpcShopModel.sellRowCount(beforeDemo)));
+        model.requestDemolitionConfirmation(demoOffer);
+        assertTrue(model.hasPendingDemolition());
+        assertEquals(Optional.of(demoOffer), model.consumeDemolitionConfirmation());
+        assertFalse(model.hasPendingDemolition());
+
+        // Switching back to BUY cancels modal
+        model.requestDemolitionConfirmation(demoOffer);
+        assertTrue(model.setMode(Mode.BUY, 1));
+        assertFalse(model.hasPendingDemolition());
+
+        // Sell feedback
+        assertTrue(model.setMode(Mode.SELL, NpcShopModel.sellRowCount(beforeDemo)));
+        OpenShopPayload afterSell = new OpenShopPayload(
+                1, shopId, "harvestfestival.shop.carpenter", 540L, true, true,
+                List.of(matOffer), List.of(demoOffer),
+                List.of(new ShopSellEntrySnapshot("rule:sell_coal", Identifier.parse("minecraft:coal"), "item.minecraft.coal", 10L, 3, 0)));
+        model.recordSaleAttempt("rule:sell_coal", 4, 40L);
+        assertTrue(model.onSnapshotRefreshed(beforeDemo, afterSell));
+        assertEquals(FeedbackKind.SELL, model.activeFeedback().kind());
+        assertEquals(40L, model.activeFeedback().goldDelta());
+
+        // Demolition feedback
+        OpenShopPayload afterDemo = new OpenShopPayload(
+                1, shopId, "harvestfestival.shop.carpenter", 3540L, true, true,
+                List.of(matOffer), List.of(), afterSell.sellEntries());
+        model.recordDemolitionAttempt("demolish_supermarket", 3000L);
+        assertTrue(model.onSnapshotRefreshed(afterSell, afterDemo));
+        assertEquals(FeedbackKind.DEMOLISH, model.activeFeedback().kind());
+        assertEquals(3000L, model.activeFeedback().goldDelta());
+    }
+
+    @Test
     void polishedShopTranslationKeysExistInEnUsAndPtBr() throws Exception {
         ClassLoader cl = NpcShopModelTest.class.getClassLoader();
         List<String> keys = List.of(
@@ -115,8 +214,44 @@ class NpcShopModelTest {
                 "harvestfestival.shop.purchased",
                 "harvestfestival.shop.tooltip.buy",
                 "harvestfestival.shop.tooltip.buy_free",
+                "harvestfestival.shop.tooltip.buy_materials",
                 "harvestfestival.shop.tooltip.insufficient_gold",
-                "harvestfestival.shop.tooltip.out_of_stock"
+                "harvestfestival.shop.tooltip.out_of_stock",
+                "harvestfestival.shop.general.options.sell",
+                "harvestfestival.shop.tab.buy",
+                "harvestfestival.shop.tab.sell",
+                "harvestfestival.shop.button.sell",
+                "harvestfestival.shop.button.sell_bulk",
+                "harvestfestival.shop.button.demolish",
+                "harvestfestival.shop.owned",
+                "harvestfestival.shop.owned_stock",
+                "harvestfestival.shop.sell_empty",
+                "harvestfestival.shop.sold",
+                "harvestfestival.shop.demolished",
+                "harvestfestival.shop.hint.shift_sell",
+                "harvestfestival.shop.hint.controls_sell",
+                "harvestfestival.shop.tooltip.materials",
+                "harvestfestival.shop.tooltip.material_line",
+                "harvestfestival.shop.tooltip.insufficient_materials",
+                "harvestfestival.shop.tooltip.sell",
+                "harvestfestival.shop.tooltip.insufficient_items",
+                "harvestfestival.shop.demolish.confirm_title",
+                "harvestfestival.shop.demolish.refund",
+                "harvestfestival.shop.demolish.confirm",
+                "harvestfestival.shop.demolish.cancel",
+                "harvestfestival.structures.demolish",
+                "harvestfestival.structures.warning1",
+                "harvestfestival.structures.warning2",
+                "harvestfestival.structures.warning3",
+                "tag.item.minecraft.logs",
+                "tag.item.c.stones",
+                "tag.item.c.ingots.iron",
+                "tag.item.c.ingots.copper",
+                "tag.item.c.ingots.gold",
+                "tag.item.c.glass_blocks",
+                "tag.item.minecraft.planks",
+                "tag.item.c.bricks.normal",
+                "tag.item.minecraft.saplings"
         );
         for (String langFile : List.of("assets/harvestfestival/lang/en_us.json", "assets/harvestfestival/lang/pt_br.json")) {
             try (var stream = cl.getResourceAsStream(langFile)) {

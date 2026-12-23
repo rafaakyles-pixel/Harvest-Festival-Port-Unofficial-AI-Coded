@@ -146,6 +146,16 @@ public record Town(
         return buildings.stream().anyMatch(record -> record.built() && record.buildingId().equals(buildingId));
     }
 
+    public int builtBuildingsCount() {
+        int count = 0;
+        for (TownBuildingRecord record : buildings) {
+            if (record.built()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     public boolean isBuildingInProgress(Identifier buildingId) {
         if (buildingId == null) {
             return false;

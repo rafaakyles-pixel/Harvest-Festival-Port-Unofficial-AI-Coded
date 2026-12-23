@@ -6,7 +6,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import harvestfestival.crops.CropTestSupport;
+import harvestfestival.town.Town;
 import harvestfestival.town.TownAnchor;
+import harvestfestival.town.TownBuildingRecord;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,17 +21,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
@@ -40,6 +46,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.loot.LootTable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
@@ -207,6 +214,278 @@ class BuildingRegistryAndTemplateTest {
     }
 
     @Test
+    void loadsAllEightRealBuildingsAndValidatesMetadataRotationsSpawnDemolitionAndLootTables() throws IOException {
+        List<String> buildingIds = List.of(
+                "carpenter", "supermarket", "barn", "poultry_farm",
+                "fishing_hut", "fishing_hole", "mining_hill", "blacksmith");
+        List<String> warnings = new ArrayList<>();
+        Map<Identifier, Resource> resources = new LinkedHashMap<>();
+        for (String id : buildingIds) {
+            resources.put(
+                    Identifier.parse("harvestfestival:buildings/" + id + ".json"),
+                    classpathResource("data/harvestfestival/buildings/" + id + ".json"));
+        }
+
+        Map<Identifier, BuildingDefinition> loaded = BuildingRegistry.read(resources, warnings::add);
+        assertTrue(warnings.isEmpty(), "Unexpected warnings loading 8 buildings: " + warnings);
+        assertEquals(8, loaded.size());
+
+        record ExpectedBuilding(
+                String name, int ox, int oy, int oz,
+                List<String> inhabitants, List<String> requirements,
+                String entrance, int blocks, int anchors, int entities,
+                int signs, int chests, int doors, int doublePlants,
+                int flowerPots, int cobwebs, int groundFloorLocalY,
+                String sampleNpc, String expectedSpawnAnchor) {}
+
+        List<ExpectedBuilding> specs = List.of(
+                new ExpectedBuilding("barn", 6, -1, 8,
+                        List.of("harvestfestival:jim"), List.of(), "barn.door",
+                        654, 5, 6, 1, 0, 0, 0, 1, 4, 0, "harvestfestival:jim", "jim"),
+                new ExpectedBuilding("poultry_farm", 4, -1, 12,
+                        List.of("harvestfestival:ashlee"), List.of(), "poultry.door",
+                        671, 4, 9, 1, 1, 2, 0, 0, 3, 1, "harvestfestival:ashlee", "ashlee"),
+                new ExpectedBuilding("fishing_hut", 6, -1, 8,
+                        List.of("harvestfestival:jacob"),
+                        List.of("harvestfestival:barn", "harvestfestival:poultry_farm"), "fisher.left",
+                        373, 5, 5, 1, 1, 2, 0, 3, 0, 0, "harvestfestival:jacob", "jacob"),
+                new ExpectedBuilding("fishing_hole", 5, -5, 12,
+                        List.of(), List.of("harvestfestival:fishing_hut"), "pond.pier",
+                        343, 5, 0, 7, 0, 0, 14, 0, 0, 4, null, null),
+                new ExpectedBuilding("mining_hill", 10, -3, 11,
+                        List.of("harvestfestival:brandon"), List.of("harvestfestival:supermarket"), "mine.front",
+                        1046, 4, 0, 0, 0, 0, 16, 0, 0, 2, "harvestfestival:brandon", "mine.front"),
+                new ExpectedBuilding("blacksmith", 3, -2, 6,
+                        List.of("harvestfestival:daniel"), List.of("harvestfestival:mining_hill"), "blacksmith.door",
+                        408, 4, 7, 1, 1, 2, 0, 1, 3, 1, "harvestfestival:daniel", "daniel")
+        );
+
+        BlockPos origin = new BlockPos(100, 64, 200);
+        for (ExpectedBuilding spec : specs) {
+            Identifier bid = Identifier.parse("harvestfestival:" + spec.name());
+            BuildingDefinition def = loaded.get(bid);
+            assertNotNull(def, "Missing building: " + bid);
+            assertEquals(spec.ox(), def.offsetX(), spec.name() + " offsetX");
+            assertEquals(spec.oy(), def.offsetY(), spec.name() + " offsetY");
+            assertEquals(spec.oz(), def.offsetZ(), spec.name() + " offsetZ");
+            assertEquals(Direction.EAST, def.defaultFacing());
+            assertFalse(def.canHaveMultiple());
+            assertEquals(15L, def.tickTime());
+            assertEquals(spec.inhabitants().stream().map(Identifier::parse).toList(), def.inhabitants());
+            assertEquals(spec.requirements().stream().map(Identifier::parse).toList(), def.requirements());
+            assertEquals(Optional.of(spec.entrance()), def.entranceAnchor());
+            assertEquals(spec.groundFloorLocalY(), def.groundFloorLocalY(), spec.name() + " groundFloorLocalY");
+
+            BuildingTemplate template = def.template();
+            assertEquals(spec.blocks(), template.blocks().size(), spec.name() + " blocks");
+            assertEquals(spec.anchors(), template.anchors().size(), spec.name() + " anchors");
+            assertEquals(spec.entities(), template.entities().size(), spec.name() + " entities");
+
+            assertEquals(spec.signs(), template.blocks().stream().filter(e -> !e.signLines().isEmpty()).count(), spec.name() + " signs");
+            assertEquals(spec.chests(), template.blocks().stream().filter(e -> e.lootTable().isPresent()).count(), spec.name() + " chests");
+            assertEquals(spec.flowerPots(), template.blocks().stream().filter(BuildingTemplate.BlockEntry::randomFlowerPot).count(), spec.name() + " flowerPots");
+            assertEquals(spec.cobwebs(), template.blocks().stream().filter(BuildingTemplate.BlockEntry::randomCobweb).count(), spec.name() + " cobwebs");
+
+            List<BuildingTemplate.BlockEntry> doorBlocks = template.blocks().stream()
+                    .filter(e -> e.state().getBlock() instanceof DoorBlock).toList();
+            assertEquals(spec.doors(), doorBlocks.size(), spec.name() + " doors");
+            assertEquals(
+                    doorBlocks.stream().filter(e -> e.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER).count(),
+                    doorBlocks.stream().filter(e -> e.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER).count(),
+                    spec.name() + " door halves must pair");
+
+            List<BuildingTemplate.BlockEntry> doublePlants = template.blocks().stream()
+                    .filter(e -> e.state().getBlock() instanceof DoublePlantBlock).toList();
+            assertEquals(spec.doublePlants(), doublePlants.size(), spec.name() + " doublePlants");
+            assertEquals(
+                    doublePlants.stream().filter(e -> e.state().getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER).count(),
+                    doublePlants.stream().filter(e -> e.state().getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER).count(),
+                    spec.name() + " double plant halves must pair");
+
+            // Invariant worldPillarBase, spawn resolution, and demolition plan across all 4 rotations
+            int localPillars = def.localPillarBase().size();
+            assertTrue(localPillars >= 4, spec.name() + " unexpected pillar count: " + localPillars);
+            for (Rotation rot : Rotation.values()) {
+                assertEquals(localPillars, def.worldPillarBase(origin, rot).size(), spec.name() + " pillars rot " + rot);
+
+                Map<String, TownAnchor> resolvedAnchors = template.resolveAnchors(origin, rot);
+                assertTrue(resolvedAnchors.containsKey(spec.entrance()), spec.name() + " missing entrance anchor");
+                if (spec.sampleNpc() != null) {
+                    Identifier npcId = Identifier.parse(spec.sampleNpc());
+                    BuildingPlacer.SpawnTarget spawn = BuildingPlacer.resolveInhabitantSpawnAnchor(
+                            def, resolvedAnchors, npcId, Optional.empty(), origin, rot);
+                    assertEquals(resolvedAnchors.get(spec.expectedSpawnAnchor()).pos(), spawn.pos(),
+                            spec.name() + " spawn mismatch for " + rot);
+                }
+
+                TownBuildingRecord record = new TownBuildingRecord(bid, origin, rot, true);
+                Town town = new Town(UUID.randomUUID(), origin, resolvedAnchors, Map.of(), List.of(record));
+                BuildingPlacer.DemolitionCleanupPlan demoPlan = BuildingPlacer.collectDemolitionCleanupPlan(
+                        town, def, record, id -> Optional.ofNullable(loaded.get(id)));
+                assertEquals(template.blocks().size(), demoPlan.blockPositions().size(), spec.name() + " demolition block count");
+                List<BuildingTemplate.BlockEntry> decorate = template.blocksForStage(BuildingStage.DECORATE);
+                if (!decorate.isEmpty()) {
+                    assertEquals(
+                            BuildingTemplate.transformPos(origin, decorate.getLast().pos(), rot),
+                            demoPlan.blockPositions().getFirst(),
+                            spec.name() + " demolition must start with last DECORATE block");
+                }
+                assertEquals(resolvedAnchors.keySet(), demoPlan.anchorsToRemove(), spec.name() + " demolition anchors");
+                assertEquals(Set.copyOf(def.inhabitants()), demoPlan.inhabitantsToRemove(), spec.name() + " demolition inhabitants");
+            }
+
+            // Recessed buildings must NOT trigger false LATERAL_OBSTRUCTION on flat terrain at surface Y
+            int surfaceY = origin.getY() - spec.oy() - 1;
+            BuildingTerrainView flatGround = new BuildingTerrainView() {
+                @Override public int minY() { return -64; }
+                @Override public int maxY() { return 319; }
+                @Override public boolean isInWorldBounds(BlockPos pos) { return pos.getY() >= -64 && pos.getY() <= 319; }
+                @Override public boolean isChunkLoaded(int chunkX, int chunkZ) { return true; }
+                @Override public BlockState getBlockState(BlockPos pos) {
+                    return pos.getY() <= surfaceY ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                }
+                @Override public boolean isProtected(BlockPos pos, BlockState state) { return false; }
+                @Override public boolean isSolidSupport(BlockPos pos, BlockState state) { return !state.isAir(); }
+            };
+            BuildingPlacementValidator.ValidationResult flatResult = BuildingPlacementValidator.validate(
+                    Optional.of(def), Level.OVERWORLD, origin, Rotation.NONE, flatGround, List.of(),
+                    id -> Optional.ofNullable(loaded.get(id)));
+            assertFalse(flatResult.errors().contains(BuildingPlacementError.LATERAL_OBSTRUCTION),
+                    spec.name() + " false LATERAL_OBSTRUCTION on flat terrain at surfaceY=" + surfaceY + ": " + flatResult.errors());
+
+            // Solid block strictly above surfaceY MUST still trigger LATERAL_OBSTRUCTION
+            BlockPos aboveSurface = origin.offset(0, spec.groundFloorLocalY() + 1, 0);
+            Optional<BuildingTemplate.BlockEntry> aboveEntry = template.blocks().stream()
+                    .filter(e -> e.pos().getY() > spec.groundFloorLocalY()).findFirst();
+            if (aboveEntry.isPresent()) {
+                BlockPos blockedWorld = BuildingTemplate.transformPos(origin, aboveEntry.get().pos(), Rotation.NONE);
+                BuildingTerrainView obstructed = new BuildingTerrainView() {
+                    @Override public int minY() { return -64; }
+                    @Override public int maxY() { return 319; }
+                    @Override public boolean isInWorldBounds(BlockPos pos) { return pos.getY() >= -64 && pos.getY() <= 319; }
+                    @Override public boolean isChunkLoaded(int chunkX, int chunkZ) { return true; }
+                    @Override public BlockState getBlockState(BlockPos pos) {
+                        if (pos.equals(blockedWorld)) {
+                            return Blocks.STONE.defaultBlockState();
+                        }
+                        return pos.getY() <= surfaceY ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                    }
+                    @Override public boolean isProtected(BlockPos pos, BlockState state) { return false; }
+                    @Override public boolean isSolidSupport(BlockPos pos, BlockState state) { return !state.isAir(); }
+                };
+                BuildingPlacementValidator.ValidationResult obsResult = BuildingPlacementValidator.validate(
+                        Optional.of(def), Level.OVERWORLD, origin, Rotation.NONE, obstructed, List.of(),
+                        id -> Optional.ofNullable(loaded.get(id)));
+                assertTrue(obsResult.errors().contains(BuildingPlacementError.LATERAL_OBSTRUCTION),
+                        spec.name() + " must reject solid block above ground floor (" + blockedWorld + ", sample=" + aboveSurface + ")");
+            }
+        }
+
+        // Verify foundation generation for recessed buildings (blacksmith, mining_hill, fishing_hole)
+        for (String recessedName : List.of("blacksmith", "mining_hill", "fishing_hole")) {
+            BuildingDefinition recessed = loaded.get(Identifier.parse("harvestfestival:" + recessedName));
+            int surfaceY = origin.getY() - recessed.offsetY() - 1;
+            int dropGroundY = surfaceY - 6;
+
+            BuildingTerrainView flatView = new BuildingTerrainView() {
+                @Override public int minY() { return -64; }
+                @Override public int maxY() { return 319; }
+                @Override public boolean isInWorldBounds(BlockPos pos) { return pos.getY() >= -64 && pos.getY() <= 319; }
+                @Override public boolean isChunkLoaded(int chunkX, int chunkZ) { return true; }
+                @Override public BlockState getBlockState(BlockPos pos) {
+                    return pos.getY() <= surfaceY ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                }
+                @Override public boolean isProtected(BlockPos pos, BlockState state) { return false; }
+                @Override public boolean isSolidSupport(BlockPos pos, BlockState state) { return !state.isAir(); }
+            };
+            BuildingFoundation.FoundationPlan flatPlan = BuildingFoundation.compute(recessed, origin, Rotation.NONE, flatView);
+            assertTrue(flatPlan.fullySupported(), recessedName + " flat should be supported");
+            assertEquals(0, flatPlan.positions().size(), recessedName + " flat should need 0 foundation blocks");
+
+            BuildingTerrainView dropView = new BuildingTerrainView() {
+                @Override public int minY() { return -64; }
+                @Override public int maxY() { return 319; }
+                @Override public boolean isInWorldBounds(BlockPos pos) { return pos.getY() >= -64 && pos.getY() <= 319; }
+                @Override public boolean isChunkLoaded(int chunkX, int chunkZ) { return true; }
+                @Override public BlockState getBlockState(BlockPos pos) {
+                    return pos.getY() <= dropGroundY ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                }
+                @Override public boolean isProtected(BlockPos pos, BlockState state) { return false; }
+                @Override public boolean isSolidSupport(BlockPos pos, BlockState state) { return !state.isAir(); }
+            };
+            BuildingFoundation.FoundationPlan dropPlan = BuildingFoundation.compute(recessed, origin, Rotation.NONE, dropView);
+            assertTrue(dropPlan.fullySupported(), recessedName + " drop should be supported");
+            Set<BlockPos> foundSet = Set.copyOf(dropPlan.positions());
+            Set<BlockPos> templatePositions = new java.util.HashSet<>();
+            for (BuildingTemplate.BlockEntry entry : recessed.template().blocks()) {
+                templatePositions.add(BuildingTemplate.transformPos(origin, entry.pos(), Rotation.NONE));
+            }
+            for (BlockPos fp : foundSet) {
+                assertFalse(templatePositions.contains(fp),
+                        recessedName + " foundation must not overlap template block at " + fp);
+            }
+
+            if ("blacksmith".equals(recessedName)) {
+                assertTrue(recessed.localPillarBase().size() >= 12,
+                        "Expected blacksmith to have >= 12 pillars covering front and back");
+                // Front floor platform at local (1,1,1) -> foundation directly beneath at (origin.x+1, origin.y, origin.z+1)
+                assertTrue(foundSet.contains(origin.offset(1, 0, 1)),
+                        "Expected blacksmith front platform block below (1,1,1)");
+                // Front corner pillars at local (1,1,1) and (6,1,1) descend down to dropGroundY + 1
+                for (int cx : new int[]{1, 6}) {
+                    for (int y = origin.getY(); y > dropGroundY; y--) {
+                        assertTrue(foundSet.contains(new BlockPos(origin.getX() + cx, y, origin.getZ() + 1)),
+                                "Expected blacksmith front pillar at x=" + cx + " y=" + y);
+                    }
+                }
+            } else if ("mining_hill".equals(recessedName)) {
+                for (int y : new int[]{0, 1}) {
+                    for (int z : new int[]{9, 10, 11}) {
+                        for (int x : new int[]{1, 2}) {
+                            assertFalse(foundSet.contains(origin.offset(x, y, z)),
+                                    "mining_hill foundation must not invade tunnel at (" + x + "," + y + "," + z + ")");
+                        }
+                    }
+                }
+            } else if ("fishing_hole".equals(recessedName)) {
+                assertTrue(recessed.localFootprintBase().stream().anyMatch(p -> p.getY() == 4),
+                        "Expected fishing_hole rim columns at Y=4 in footprint base");
+                assertTrue(foundSet.stream().anyMatch(p -> p.getY() == origin.getY() + 3),
+                        "Expected fishing_hole foundation beneath suspended rim at Y=4");
+            }
+        }
+
+        // Verify mining_hill replaced the 6 harvestfestival:portal blocks with air
+        BuildingDefinition miningHill = loaded.get(Identifier.parse("harvestfestival:mining_hill"));
+        for (int y : new int[]{0, 1}) {
+            for (int z : new int[]{9, 10, 11}) {
+                BlockPos portalPos = new BlockPos(1, y, z);
+                BlockState state = miningHill.template().blocks().stream()
+                        .filter(e -> e.pos().equals(portalPos))
+                        .findFirst().orElseThrow().state();
+                assertTrue(state.isAir(), "Expected mining_hill portal at " + portalPos + " to be air");
+            }
+        }
+
+        // Validate all 7 new loot tables exist, parse structurally, and reference registered items
+        List<String> newLootTables = List.of(
+                "frames/barn", "frames/poultry", "frames/fishing", "frames/blacksmith",
+                "chests/poultry", "chests/fishing", "chests/blacksmith");
+        for (String tablePath : newLootTables) {
+            JsonObject tableJson = readJson("data/harvestfestival/loot_table/" + tablePath + ".json");
+            LootTable parsed = LootTable.DIRECT_CODEC.parse(JsonOps.INSTANCE, tableJson).getOrThrow();
+            assertNotNull(parsed, "Failed to decode loot table: " + tablePath);
+            for (JsonElement poolElem : tableJson.getAsJsonArray("pools")) {
+                for (JsonElement entryElem : poolElem.getAsJsonObject().getAsJsonArray("entries")) {
+                    String itemName = entryElem.getAsJsonObject().get("name").getAsString();
+                    assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(itemName)),
+                            "Loot table " + tablePath + " references unknown item: " + itemName);
+                }
+            }
+        }
+    }
+
+    @Test
     void discardsInvalidDuplicateAndBadAnchorDefinitionsSafely() {
         List<String> warnings = new ArrayList<>();
         String validJson = """
@@ -369,6 +648,69 @@ class BuildingRegistryAndTemplateTest {
                 "harvestfestival.structures.carpenter.tooltip",
                 "harvestfestival.structures.supermarket",
                 "harvestfestival.structures.supermarket.tooltip",
+                "harvestfestival.structures.barn",
+                "harvestfestival.structures.barn.tooltip",
+                "harvestfestival.structures.poultry_farm",
+                "harvestfestival.structures.poultry_farm.tooltip",
+                "harvestfestival.structures.fishing_hut",
+                "harvestfestival.structures.fishing_hut.tooltip",
+                "harvestfestival.structures.fishing_hole",
+                "harvestfestival.structures.fishing_hole.tooltip",
+                "harvestfestival.structures.fishing_hole.sign",
+                "harvestfestival.structures.mining_hill",
+                "harvestfestival.structures.mining_hill.tooltip",
+                "harvestfestival.structures.blacksmith",
+                "harvestfestival.structures.blacksmith.tooltip",
+                "harvestfestival.structures.cafe",
+                "harvestfestival.structures.cafe.tooltip",
+                "harvestfestival.structures.festivals",
+                "harvestfestival.structures.festivals.tooltip",
+                "harvestfestival.structures.clockmaker",
+                "harvestfestival.structures.clockmaker.tooltip",
+                "harvestfestival.structures.goddess_pond",
+                "harvestfestival.structures.goddess_pond.tooltip",
+                "harvestfestival.structures.church",
+                "harvestfestival.structures.church.tooltip",
+                "harvestfestival.structures.townhall",
+                "harvestfestival.structures.townhall.tooltip",
+                "harvestfestival.shop.cafe",
+                "harvestfestival.shop.cafe.sign1",
+                "harvestfestival.shop.cafe.sign2",
+                "harvestfestival.shop.cafe.sign3",
+                "harvestfestival.shop.clockmaker",
+                "harvestfestival.shop.clockmaker.sign1",
+                "harvestfestival.shop.clockmaker.sign2",
+                "harvestfestival.shop.clockmaker.sign3",
+                "harvestfestival.festival.cooking.sign.recipes1",
+                "harvestfestival.festival.cooking.sign.recipes2",
+                "harvestfestival.festival.cooking.sign.granny",
+                "harvestfestival.festival.cow.sign.dairy",
+                "harvestfestival.festival.cow.sign.by_jim",
+                "harvestfestival.festival.cow.sign.cheap_cow",
+                "harvestfestival.festival.sheep.sign.miaow",
+                "harvestfestival.festival.sheep.sign.granny1",
+                "harvestfestival.festival.sheep.sign.granny2",
+                "harvestfestival.festival.sheep.sign.maa",
+                "harvestfestival.festival.sheep.sign.baa",
+                "harvestfestival.festival.sheep.sign.entries",
+                "harvestfestival.festival.sheep.sign.with_candice",
+                "harvestfestival.festival.sheep.sign.sale",
+                "harvestfestival.shop.barn",
+                "harvestfestival.shop.barn.sign1",
+                "harvestfestival.shop.barn.sign2",
+                "harvestfestival.shop.barn.sign3",
+                "harvestfestival.shop.poultry",
+                "harvestfestival.shop.poultry.sign1",
+                "harvestfestival.shop.poultry.sign2",
+                "harvestfestival.shop.poultry.sign3",
+                "harvestfestival.shop.baitshop",
+                "harvestfestival.shop.baitshop.sign1",
+                "harvestfestival.shop.baitshop.sign2",
+                "harvestfestival.shop.baitshop.sign3",
+                "harvestfestival.shop.blacksmith",
+                "harvestfestival.shop.blacksmith.sign1",
+                "harvestfestival.shop.blacksmith.sign2",
+                "harvestfestival.shop.blacksmith.sign3",
                 "harvestfestival.shop.carpenter",
                 "harvestfestival.shop.carpenter.sign1",
                 "harvestfestival.shop.carpenter.sign2",
@@ -408,6 +750,193 @@ class BuildingRegistryAndTemplateTest {
         for (String key : requiredKeys) {
             assertTrue(en.has(key), "Missing en_us key: " + key);
             assertTrue(pt.has(key), "Missing pt_br key: " + key);
+        }
+    }
+
+    @Test
+    void loadsAllFourteenRealBuildingsAndValidatesBatch2UnlockRulesRotationsSpawnDemolitionAndLootTables() throws IOException {
+        List<String> buildingIds = List.of(
+                "carpenter", "supermarket", "barn", "poultry_farm",
+                "fishing_hut", "fishing_hole", "mining_hill", "blacksmith",
+                "cafe", "festivals", "clockmaker", "goddess_pond", "church", "townhall");
+        List<String> warnings = new ArrayList<>();
+        Map<Identifier, Resource> resources = new LinkedHashMap<>();
+        for (String id : buildingIds) {
+            resources.put(
+                    Identifier.parse("harvestfestival:buildings/" + id + ".json"),
+                    classpathResource("data/harvestfestival/buildings/" + id + ".json"));
+        }
+
+        Map<Identifier, BuildingDefinition> loaded = BuildingRegistry.read(resources, warnings::add);
+        assertTrue(warnings.isEmpty(), "Unexpected warnings loading 14 buildings: " + warnings);
+        assertEquals(14, loaded.size());
+
+        record Batch2Spec(
+                String name, int ox, int oy, int oz,
+                List<String> inhabitants,
+                List<String> requirements,
+                List<String> requirementsAny,
+                int minBuildings, int minInhabitants,
+                String entrance, int blocks, int anchors, int entities,
+                int signs, int chests, int doors, int doublePlants,
+                int flowerPots, int cobwebs,
+                String sampleNpc, String scheduleDefault, String expectedSpawnAnchor) {}
+
+        List<Batch2Spec> specs = List.of(
+                new Batch2Spec("cafe", 7, -1, 10,
+                        List.of("harvestfestival:liara", "harvestfestival:katlin"),
+                        List.of("harvestfestival:supermarket"), List.of(), 0, 0,
+                        "cafe.door", 1301, 7, 24, 1, 0, 6, 0, 18, 0,
+                        "harvestfestival:liara", null, "liara"),
+                new Batch2Spec("festivals", 14, -1, 32,
+                        List.of("harvestfestival:girafi"),
+                        List.of(), List.of("harvestfestival:supermarket", "harvestfestival:barn", "harvestfestival:poultry_farm"), 0, 0,
+                        "park.entrance", 1467, 48, 0, 0, 0, 0, 0, 0, 0,
+                        "harvestfestival:girafi", null, "girafi"),
+                new Batch2Spec("clockmaker", 3, -1, 10,
+                        List.of("harvestfestival:tiberius", "harvestfestival:fenn"),
+                        List.of("harvestfestival:festivals"), List.of(), 0, 0,
+                        "clockworker.door", 827, 4, 15, 9, 1, 8, 0, 1, 5,
+                        "harvestfestival:tiberius", null, "tiberius"),
+                new Batch2Spec("goddess_pond", 11, -1, 20,
+                        List.of("harvestfestival:goddess"),
+                        List.of(), List.of(), 5, 0,
+                        "goddess.front", 1083, 9, 0, 0, 0, 0, 12, 0, 0,
+                        null, null, null),
+                new Batch2Spec("church", 6, -1, 13,
+                        List.of(),
+                        List.of(), List.of(), 0, 9,
+                        "church.door", 786, 10, 2, 0, 0, 0, 0, 0, 4,
+                        null, null, null),
+                new Batch2Spec("townhall", 10, -1, 17,
+                        List.of("harvestfestival:jamie", "harvestfestival:thomas", "harvestfestival:cloe", "harvestfestival:abi"),
+                        List.of(), List.of(), 9, 0,
+                        "townhall.door", 3362, 13, 27, 1, 2, 14, 88, 11, 6,
+                        "harvestfestival:thomas", "townhall.bedroom.adult", "townhall.bedroom.adult")
+        );
+
+        BlockPos origin = new BlockPos(100, 64, 200);
+        for (Batch2Spec spec : specs) {
+            Identifier bid = Identifier.parse("harvestfestival:" + spec.name());
+            BuildingDefinition def = loaded.get(bid);
+            assertNotNull(def, "Missing building: " + bid);
+            assertEquals(spec.ox(), def.offsetX(), spec.name() + " offsetX");
+            assertEquals(spec.oy(), def.offsetY(), spec.name() + " offsetY");
+            assertEquals(spec.oz(), def.offsetZ(), spec.name() + " offsetZ");
+            assertEquals(spec.inhabitants().stream().map(Identifier::parse).toList(), def.inhabitants(), spec.name() + " inhabitants");
+            assertEquals(spec.requirements().stream().map(Identifier::parse).toList(), def.requirements(), spec.name() + " requirements");
+            assertEquals(spec.requirementsAny().stream().map(Identifier::parse).toList(), def.requirementsAny(), spec.name() + " requirementsAny");
+            assertEquals(spec.minBuildings(), def.minBuildings(), spec.name() + " minBuildings");
+            assertEquals(spec.minInhabitants(), def.minInhabitants(), spec.name() + " minInhabitants");
+            assertEquals(Optional.of(spec.entrance()), def.entranceAnchor(), spec.name() + " entranceAnchor");
+
+            BuildingTemplate template = def.template();
+            assertEquals(spec.blocks(), template.blocks().size(), spec.name() + " blocks");
+            assertEquals(spec.anchors(), template.anchors().size(), spec.name() + " anchors");
+            assertEquals(spec.entities(), template.entities().size(), spec.name() + " entities");
+            assertEquals(spec.signs(), template.blocks().stream().filter(e -> !e.signLines().isEmpty()).count(), spec.name() + " signs");
+            assertEquals(spec.chests(), template.blocks().stream().filter(e -> e.lootTable().isPresent()).count(), spec.name() + " chests");
+            assertEquals(spec.flowerPots(), template.blocks().stream().filter(BuildingTemplate.BlockEntry::randomFlowerPot).count(), spec.name() + " flowerPots");
+            assertEquals(spec.cobwebs(), template.blocks().stream().filter(BuildingTemplate.BlockEntry::randomCobweb).count(), spec.name() + " cobwebs");
+
+            List<BuildingTemplate.BlockEntry> doorBlocks = template.blocks().stream()
+                    .filter(e -> e.state().getBlock() instanceof DoorBlock).toList();
+            assertEquals(spec.doors(), doorBlocks.size(), spec.name() + " doors");
+            assertEquals(
+                    doorBlocks.stream().filter(e -> e.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER).count(),
+                    doorBlocks.stream().filter(e -> e.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER).count(),
+                    spec.name() + " door halves must pair");
+
+            List<BuildingTemplate.BlockEntry> doublePlants = template.blocks().stream()
+                    .filter(e -> e.state().getBlock() instanceof DoublePlantBlock).toList();
+            assertEquals(spec.doublePlants(), doublePlants.size(), spec.name() + " doublePlants");
+            assertEquals(
+                    doublePlants.stream().filter(e -> e.state().getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER).count(),
+                    doublePlants.stream().filter(e -> e.state().getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER).count(),
+                    spec.name() + " double plant halves must pair");
+
+            // Ensure church's 'thomas' anchor does not claim ownership of thomas as an inhabitant
+            if ("church".equals(spec.name())) {
+                assertTrue(template.anchor("thomas").orElseThrow().npcId().isEmpty(),
+                        "church 'thomas' anchor must not set npcId");
+            }
+
+            // Invariant worldPillarBase, spawn resolution, and demolition plan across all 4 rotations
+            int localPillars = def.localPillarBase().size();
+            assertTrue(localPillars >= 4, spec.name() + " unexpected pillar count: " + localPillars);
+            for (Rotation rot : Rotation.values()) {
+                assertEquals(localPillars, def.worldPillarBase(origin, rot).size(), spec.name() + " pillars rot " + rot);
+
+                Map<String, TownAnchor> resolvedAnchors = template.resolveAnchors(origin, rot);
+                assertTrue(resolvedAnchors.containsKey(spec.entrance()), spec.name() + " missing entrance anchor");
+                if (spec.sampleNpc() != null) {
+                    Identifier npcId = Identifier.parse(spec.sampleNpc());
+                    BuildingPlacer.SpawnTarget spawn = BuildingPlacer.resolveInhabitantSpawnAnchor(
+                            def, resolvedAnchors, npcId, Optional.ofNullable(spec.scheduleDefault()), origin, rot);
+                    assertEquals(resolvedAnchors.get(spec.expectedSpawnAnchor()).pos(), spawn.pos(),
+                            spec.name() + " spawn mismatch for " + rot);
+                }
+
+                TownBuildingRecord record = new TownBuildingRecord(bid, origin, rot, true);
+                Town town = new Town(UUID.randomUUID(), origin, resolvedAnchors, Map.of(), List.of(record));
+                BuildingPlacer.DemolitionCleanupPlan demoPlan = BuildingPlacer.collectDemolitionCleanupPlan(
+                        town, def, record, id -> Optional.ofNullable(loaded.get(id)));
+                assertEquals(template.blocks().size(), demoPlan.blockPositions().size(), spec.name() + " demolition block count");
+                assertEquals(resolvedAnchors.keySet(), demoPlan.anchorsToRemove(), spec.name() + " demolition anchors");
+                assertEquals(Set.copyOf(def.inhabitants()), demoPlan.inhabitantsToRemove(), spec.name() + " demolition inhabitants");
+            }
+
+            // Flat terrain and slope check
+            int surfaceY = origin.getY() - spec.oy() - 1;
+            BuildingTerrainView flatGround = new BuildingTerrainView() {
+                @Override public int minY() { return -64; }
+                @Override public int maxY() { return 319; }
+                @Override public boolean isInWorldBounds(BlockPos pos) { return pos.getY() >= -64 && pos.getY() <= 319; }
+                @Override public boolean isChunkLoaded(int chunkX, int chunkZ) { return true; }
+                @Override public BlockState getBlockState(BlockPos pos) {
+                    return pos.getY() <= surfaceY ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                }
+                @Override public boolean isProtected(BlockPos pos, BlockState state) { return false; }
+                @Override public boolean isSolidSupport(BlockPos pos, BlockState state) { return !state.isAir(); }
+            };
+            BuildingPlacementValidator.ValidationResult flatResult = BuildingPlacementValidator.validate(
+                    Optional.of(def), Level.OVERWORLD, origin, Rotation.NONE, flatGround, List.of(),
+                    id -> Optional.ofNullable(loaded.get(id)));
+            assertFalse(flatResult.errors().contains(BuildingPlacementError.LATERAL_OBSTRUCTION),
+                    spec.name() + " false LATERAL_OBSTRUCTION on flat terrain: " + flatResult.errors());
+        }
+
+        // Verify goddess_pond vanilla substitutions (36 water, 7 blue_orchid)
+        BuildingDefinition goddessPond = loaded.get(Identifier.parse("harvestfestival:goddess_pond"));
+        assertEquals(36L, goddessPond.template().blocks().stream().filter(e -> e.state().is(Blocks.WATER)).count());
+        assertEquals(7L, goddessPond.template().blocks().stream().filter(e -> e.state().is(Blocks.BLUE_ORCHID)).count());
+        assertTrue(harvestfestival.npcs.HfNpcEntity.isInvulnerableNpc(Identifier.parse("harvestfestival:goddess")));
+
+        // Verify townhall quest_block substitution at [2, 3, 10]
+        BuildingDefinition townhall = loaded.get(Identifier.parse("harvestfestival:townhall"));
+        BlockState questPlaceholder = townhall.template().blocks().stream()
+                .filter(e -> e.pos().equals(new BlockPos(2, 3, 10)))
+                .findFirst().orElseThrow().state();
+        assertTrue(questPlaceholder.is(Blocks.SPRUCE_WALL_SIGN));
+
+        // Verify all 13 new loot tables decode cleanly via LootTable.DIRECT_CODEC and reference registered items
+        List<String> newLootTables = List.of(
+                "frames/cafe", "frames/clockworker", "frames/church",
+                "frames/townhall_child", "frames/townhall_entry", "frames/townhall_mayor",
+                "frames/townhall_priest", "frames/townhall_teenager",
+                "chests/clockworker_bedroom", "chests/townhall_passage", "chests/townhall_teenager",
+                "chests/festival_cow", "chests/festival_sheep");
+        for (String tablePath : newLootTables) {
+            JsonObject tableJson = readJson("data/harvestfestival/loot_table/" + tablePath + ".json");
+            LootTable parsed = LootTable.DIRECT_CODEC.parse(JsonOps.INSTANCE, tableJson).getOrThrow();
+            assertNotNull(parsed, "Failed to decode loot table: " + tablePath);
+            for (JsonElement poolElem : tableJson.getAsJsonArray("pools")) {
+                for (JsonElement entryElem : poolElem.getAsJsonObject().getAsJsonArray("entries")) {
+                    String itemName = entryElem.getAsJsonObject().get("name").getAsString();
+                    assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(itemName)),
+                            "Loot table " + tablePath + " references unknown item: " + itemName);
+                }
+            }
         }
     }
 

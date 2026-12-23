@@ -230,7 +230,8 @@ public final class TownSavedData extends SavedData {
                 if (current.built() == built) {
                     return false;
                 }
-                updated.set(i, new TownBuildingRecord(current.buildingId(), current.origin(), current.rotation(), built));
+                updated.set(i, new TownBuildingRecord(
+                        current.buildingId(), current.origin(), current.rotation(), built, current.foundationPositions()));
                 towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), existing.inhabitants(), updated));
                 setDirty();
                 return true;
@@ -249,6 +250,25 @@ public final class TownSavedData extends SavedData {
         }
         List<TownBuildingRecord> updated = new ArrayList<>(existing.buildings());
         boolean removed = updated.removeIf(record -> record.buildingId().equals(buildingId));
+        if (!removed) {
+            return false;
+        }
+        towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), existing.inhabitants(), updated));
+        setDirty();
+        return true;
+    }
+
+    public boolean removeBuilding(UUID townId, Identifier buildingId, BlockPos origin) {
+        if (townId == null || buildingId == null || origin == null) {
+            return false;
+        }
+        Town existing = towns.get(townId);
+        if (existing == null) {
+            return false;
+        }
+        List<TownBuildingRecord> updated = new ArrayList<>(existing.buildings());
+        boolean removed = updated.removeIf(record ->
+                record.buildingId().equals(buildingId) && record.origin().equals(origin));
         if (!removed) {
             return false;
         }

@@ -12,6 +12,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 /** Overworld SavedData tracking daily shop purchase counts and resetting on NewDayEvent. */
 public final class ShopStockData extends SavedData {
+    public static final String SELL_KEY_PREFIX = "sell:";
+
     private static final Codec<Map<Identifier, Map<String, Integer>>> PURCHASED_CODEC =
             Codec.unboundedMap(Identifier.CODEC, Codec.unboundedMap(Codec.STRING, Codec.INT));
 
@@ -68,6 +70,18 @@ public final class ShopStockData extends SavedData {
         int updated = Math.addExact(current, quantity);
         perShop.put(listingId, updated);
         setDirty();
+    }
+
+    public int getSold(Identifier shopId, String ruleId) {
+        return getPurchased(shopId, SELL_KEY_PREFIX + ruleId);
+    }
+
+    public int remainingSellStock(Identifier shopId, ShopSellRule rule) {
+        return rule.remainingStock(getSold(shopId, rule.id()));
+    }
+
+    public void recordSale(Identifier shopId, String ruleId, int quantity) {
+        recordPurchase(shopId, SELL_KEY_PREFIX + ruleId, quantity);
     }
 
     public long lastResetCycle() {

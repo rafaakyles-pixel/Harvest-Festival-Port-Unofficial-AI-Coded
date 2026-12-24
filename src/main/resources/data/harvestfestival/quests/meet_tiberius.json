@@ -9,10 +9,13 @@
     "complete": "harvestfestival.quest.meet_tiberius.complete"
   },
   "reward": {
-    "relationship": 250,
     "items": [
       {
         "item": "minecraft:clock",
+        "count": 1
+      },
+      {
+        "item": "harvestfestival:calendar",
         "count": 1
       }
     ]

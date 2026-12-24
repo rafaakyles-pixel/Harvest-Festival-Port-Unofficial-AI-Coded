@@ -1,0 +1,31 @@
+{
+  "id": "harvestfestival:tutorial_carpenter",
+  "npc": "harvestfestival:goddess",
+  "real_quest": true,
+  "requires_quests": [
+    "harvestfestival:tutorial_intro"
+  ],
+  "objective": {
+    "type": "deliver",
+    "item": "#minecraft:logs",
+    "count": 24
+  },
+  "dialogues": {
+    "start": "harvestfestival.quest.tutorial_carpenter.start",
+    "reminder": "harvestfestival.quest.tutorial_carpenter.reminder",
+    "complete": "harvestfestival.quest.tutorial_carpenter.complete"
+  },
+  "reward": {
+    "gold": 1000,
+    "items": [
+      {
+        "item": "harvestfestival:blueprint",
+        "count": 1,
+        "building_id": "harvestfestival:carpenter"
+      }
+    ],
+    "notes": [
+      "harvestfestival:blueprints"
+    ]
+  }
+}

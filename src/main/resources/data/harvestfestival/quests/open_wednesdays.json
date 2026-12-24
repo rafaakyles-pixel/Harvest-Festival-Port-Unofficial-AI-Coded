@@ -12,11 +12,31 @@
     "complete": "harvestfestival.quest.open_wednesdays.complete"
   },
   "reward": {
-    "items": [
-      {
-        "item": "harvestfestival:cabbage_seeds",
-        "count": 2
-      }
-    ]
+    "seasonal_items": {
+      "spring": [
+        {
+          "item": "harvestfestival:cabbage_seeds",
+          "count": 2
+        }
+      ],
+      "summer": [
+        {
+          "item": "harvestfestival:pineapple_seeds",
+          "count": 2
+        }
+      ],
+      "autumn": [
+        {
+          "item": "harvestfestival:green_pepper_seeds",
+          "count": 2
+        }
+      ],
+      "winter": [
+        {
+          "item": "harvestfestival:cabbage_seeds",
+          "count": 2
+        }
+      ]
+    }
   }
 }

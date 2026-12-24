@@ -2,6 +2,7 @@
   "id": "harvestfestival:carpenter",
   "npc": "harvestfestival:yulif",
   "name_key": "harvestfestival.shop.carpenter",
+  "requires_quest": "harvestfestival:tutorial_carpenter",
   "hours": [
     { "weekday": "sunday", "open": 9000, "close": 17500 },
     { "weekday": "monday", "open": 9000, "close": 17500 },
@@ -144,6 +145,7 @@
       "id": "old_sprinkler",
       "item": "harvestfestival:old_sprinkler",
       "cost": 0,
+      "min_elapsed_days": 30,
       "materials": [
         { "tag": "c:ingots/iron", "count": 1 },
         { "tag": "c:ingots/copper", "count": 5 }

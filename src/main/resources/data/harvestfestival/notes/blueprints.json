@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:blueprints",
+  "category": "township",
+  "icon": "harvestfestival:blueprint",
+  "secret": false,
+  "order": 15
+}

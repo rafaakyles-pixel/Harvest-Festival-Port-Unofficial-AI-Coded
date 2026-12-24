@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -18,17 +19,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class QuestRegistryTest {
     private static final List<String> QUEST_FILES = List.of(
             "meet_jenni",
-            "meet_yulif",
-            "meet_jade",
             "meet_brandon",
             "meet_tiberius",
             "meet_jim",
             "meet_ashlee",
             "open_wednesdays",
             "sell_sprinkler",
-            "deliver_turnips",
-            "deliver_logs",
-            "deliver_stone"
+            "tutorial_intro",
+            "tutorial_carpenter",
+            "trade_carpenter",
+            "tutorial_crops",
+            "trade_seeds"
     );
 
     private static byte[] readClasspathResource(String path) throws Exception {
@@ -86,6 +87,8 @@ class QuestRegistryTest {
             if (quest.id().getPath().startsWith("meet_")) {
                 assertEquals(0L, quest.reward().gold(),
                         "Meeting quest should not grant silent gold: " + quest.id());
+                assertEquals(0, quest.reward().relationship(),
+                        "Meeting quest should not grant invented RP: " + quest.id());
                 assertFalse(quest.realQuest(),
                         "Meeting quest should have real_quest = false: " + quest.id());
             } else {
@@ -118,60 +121,107 @@ class QuestRegistryTest {
         QuestDefinition meetJenni = table.byId().get(Identifier.parse("harvestfestival:meet_jenni"));
         assertNotNull(meetJenni);
         assertEquals(0L, meetJenni.reward().gold());
-        assertEquals(1, meetJenni.reward().items().size());
-        assertEquals(Identifier.parse("harvestfestival:cucumber_seeds"), meetJenni.reward().items().getFirst().item());
-        assertEquals(4, meetJenni.reward().items().getFirst().count());
+        assertEquals(0, meetJenni.reward().relationship());
+        assertTrue(meetJenni.reward().items().isEmpty());
+        assertEquals(4, meetJenni.reward().seasonalItems().size());
+        assertEquals(Identifier.parse("harvestfestival:cucumber_seeds"),
+                meetJenni.reward().seasonalItems().get(harvestfestival.calendar.Season.SPRING).getFirst().item());
+        assertEquals(Identifier.parse("harvestfestival:tomato_seeds"),
+                meetJenni.reward().seasonalItems().get(harvestfestival.calendar.Season.SUMMER).getFirst().item());
+        assertEquals(Identifier.parse("harvestfestival:eggplant_seeds"),
+                meetJenni.reward().seasonalItems().get(harvestfestival.calendar.Season.AUTUMN).getFirst().item());
+        assertEquals(Identifier.parse("harvestfestival:cucumber_seeds"),
+                meetJenni.reward().seasonalItems().get(harvestfestival.calendar.Season.WINTER).getFirst().item());
         assertEquals(List.of(Identifier.parse("harvestfestival:supermarket")), meetJenni.reward().notes());
 
-        QuestDefinition meetJade = table.byId().get(Identifier.parse("harvestfestival:meet_jade"));
-        assertNotNull(meetJade);
-        assertEquals(Identifier.parse("harvestfestival:jade"), meetJade.npcId());
-        assertEquals(List.of(Identifier.parse("harvestfestival:meet_yulif")), meetJade.requiresQuests());
-        assertEquals(0L, meetJade.reward().gold());
-        assertEquals(4, meetJade.reward().items().size());
-        assertEquals(
-                List.of(
-                        Identifier.parse("harvestfestival:farming"),
-                        Identifier.parse("harvestfestival:sickle")),
-                meetJade.reward().notes());
+        QuestDefinition tutorialIntro = table.byId().get(Identifier.parse("harvestfestival:tutorial_intro"));
+        assertNotNull(tutorialIntro);
+        assertEquals(Identifier.parse("harvestfestival:goddess"), tutorialIntro.npcId());
+        assertTrue(tutorialIntro.realQuest());
+        assertTrue(tutorialIntro.autoTrigger());
+        assertEquals(List.of(Identifier.parse("harvestfestival:goddess")), tutorialIntro.reward().notes());
+        assertEquals(2, tutorialIntro.reward().items().size());
+        assertEquals(Identifier.parse("harvestfestival:stats_book"), tutorialIntro.reward().items().get(0).item());
+        assertEquals(Identifier.parse("harvestfestival:goddess_flower"), tutorialIntro.reward().items().get(1).item());
+        assertEquals(4, tutorialIntro.reward().items().get(1).count());
+
+        QuestDefinition tutorialCarpenter = table.byId().get(Identifier.parse("harvestfestival:tutorial_carpenter"));
+        assertNotNull(tutorialCarpenter);
+        assertEquals(Identifier.parse("harvestfestival:goddess"), tutorialCarpenter.npcId());
+        assertEquals(List.of(Identifier.parse("harvestfestival:tutorial_intro")), tutorialCarpenter.requiresQuests());
+        assertEquals(1000L, tutorialCarpenter.reward().gold());
+        assertEquals(24, tutorialCarpenter.objective().count());
+        assertTrue(tutorialCarpenter.objective().consume());
+        assertEquals(List.of(Identifier.parse("harvestfestival:blueprints")), tutorialCarpenter.reward().notes());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:carpenter")),
+                tutorialCarpenter.reward().items().getFirst().buildingId());
+
+        QuestDefinition tradeCarpenter = table.byId().get(Identifier.parse("harvestfestival:trade_carpenter"));
+        assertNotNull(tradeCarpenter);
+        assertTrue(tradeCarpenter.repeatable());
+        assertEquals(List.of(Identifier.parse("harvestfestival:tutorial_carpenter")), tradeCarpenter.requiresQuests());
+        assertEquals(24, tradeCarpenter.objective().count());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:carpenter")),
+                tradeCarpenter.reward().items().getFirst().buildingId());
+
+        QuestDefinition tutorialCrops = table.byId().get(Identifier.parse("harvestfestival:tutorial_crops"));
+        assertNotNull(tutorialCrops);
+        assertEquals(Identifier.parse("harvestfestival:jade"), tutorialCrops.npcId());
+        assertEquals(List.of(Identifier.parse("harvestfestival:tutorial_carpenter")), tutorialCrops.requiresQuests());
+        assertEquals(0, tutorialCrops.reward().relationship());
+        assertEquals(9, tutorialCrops.objective().count());
+        assertFalse(tutorialCrops.objective().consume());
+        assertEquals(3, tutorialCrops.startReward().items().size());
+        assertEquals(List.of(Identifier.parse("harvestfestival:farming")), tutorialCrops.startReward().notes());
+        assertEquals(List.of(Identifier.parse("harvestfestival:sickle")), tutorialCrops.reward().notes());
+        assertEquals(4, tutorialCrops.reward().seasonalItems().size());
+
+        QuestDefinition tradeSeeds = table.byId().get(Identifier.parse("harvestfestival:trade_seeds"));
+        assertNotNull(tradeSeeds);
+        assertEquals(Identifier.parse("harvestfestival:jade"), tradeSeeds.npcId());
+        assertTrue(tradeSeeds.repeatable());
+        assertEquals(List.of(Identifier.parse("harvestfestival:tutorial_crops")), tradeSeeds.requiresQuests());
+        assertEquals(List.of(Identifier.parse("harvestfestival:meet_jenni")), tradeSeeds.requiresNotQuests());
+        assertEquals(List.of(
+                harvestfestival.calendar.Season.SPRING,
+                harvestfestival.calendar.Season.SUMMER,
+                harvestfestival.calendar.Season.AUTUMN), tradeSeeds.seasons());
+        assertEquals(new QuestDefinition.TradeLimit(10, 5, 3), tradeSeeds.tradeLimit().orElseThrow());
+        assertEquals(5, tradeSeeds.objective().count());
+        assertTrue(tradeSeeds.objective().consume());
+        assertEquals(3, tradeSeeds.reward().seasonalItems().size());
+        assertEquals(Identifier.parse("harvestfestival:tutorial_turnip_seeds"),
+                tradeSeeds.reward().rareItem().orElseThrow().item());
+        assertEquals(30, tradeSeeds.reward().rareItem().orElseThrow().chanceDenominator());
 
         QuestDefinition meetTiberius = table.byId().get(Identifier.parse("harvestfestival:meet_tiberius"));
         assertNotNull(meetTiberius);
         assertEquals(0L, meetTiberius.reward().gold());
-        assertEquals(1, meetTiberius.reward().items().size());
-        assertEquals(Identifier.parse("minecraft:clock"), meetTiberius.reward().items().getFirst().item());
-        assertEquals(1, meetTiberius.reward().items().getFirst().count());
+        assertEquals(0, meetTiberius.reward().relationship());
+        assertEquals(2, meetTiberius.reward().items().size());
+        assertEquals(Identifier.parse("minecraft:clock"), meetTiberius.reward().items().get(0).item());
+        assertEquals(Identifier.parse("harvestfestival:calendar"), meetTiberius.reward().items().get(1).item());
 
         QuestDefinition wednesday = table.byId().get(Identifier.parse("harvestfestival:open_wednesdays"));
         assertNotNull(wednesday);
         assertEquals(Identifier.parse("harvestfestival:jenni"), wednesday.npcId());
         assertEquals(15_000, wednesday.minRelationship());
         assertEquals(List.of(Identifier.parse("harvestfestival:meet_jenni")), wednesday.requiresQuests());
-        assertEquals(1, wednesday.reward().items().size());
-        assertEquals(Identifier.parse("harvestfestival:cabbage_seeds"), wednesday.reward().items().getFirst().item());
-        assertEquals(2, wednesday.reward().items().getFirst().count());
+        assertTrue(wednesday.reward().items().isEmpty());
+        assertEquals(4, wednesday.reward().seasonalItems().size());
+        assertEquals(Identifier.parse("harvestfestival:cabbage_seeds"),
+                wednesday.reward().seasonalItems().get(harvestfestival.calendar.Season.SPRING).getFirst().item());
+        assertEquals(Identifier.parse("harvestfestival:pineapple_seeds"),
+                wednesday.reward().seasonalItems().get(harvestfestival.calendar.Season.SUMMER).getFirst().item());
+        assertEquals(Identifier.parse("harvestfestival:green_pepper_seeds"),
+                wednesday.reward().seasonalItems().get(harvestfestival.calendar.Season.AUTUMN).getFirst().item());
 
         QuestDefinition sprinkler = table.byId().get(Identifier.parse("harvestfestival:sell_sprinkler"));
         assertNotNull(sprinkler);
         assertEquals(Identifier.parse("harvestfestival:yulif"), sprinkler.npcId());
         assertEquals(15_000, sprinkler.minRelationship());
-        assertEquals(List.of(Identifier.parse("harvestfestival:meet_yulif")), sprinkler.requiresQuests());
+        assertEquals(List.of(Identifier.parse("harvestfestival:tutorial_carpenter")), sprinkler.requiresQuests());
         assertEquals(Identifier.parse("harvestfestival:iron_sprinkler"), sprinkler.reward().items().getFirst().item());
-
-        QuestDefinition turnips = table.byId().get(Identifier.parse("harvestfestival:deliver_turnips"));
-        assertNotNull(turnips);
-        assertEquals(QuestDefinition.ObjectiveType.DELIVER, turnips.objective().type());
-        assertEquals(5, turnips.objective().count());
-        assertEquals(600L, turnips.reward().gold());
-        assertTrue(turnips.objective().item().orElseThrow().tag().isPresent());
-
-        QuestDefinition logs = table.byId().get(Identifier.parse("harvestfestival:deliver_logs"));
-        assertNotNull(logs);
-        assertEquals(320L, logs.reward().gold());
-
-        QuestDefinition stone = table.byId().get(Identifier.parse("harvestfestival:deliver_stone"));
-        assertNotNull(stone);
-        assertEquals(400L, stone.reward().gold());
 
         for (String suffix : List.of("talk", "accept", "deliver", "reminder")) {
             String key = "harvestfestival.npc.tooltip.quest." + suffix;

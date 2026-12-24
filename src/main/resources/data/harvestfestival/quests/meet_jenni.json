@@ -9,13 +9,32 @@
     "complete": "harvestfestival.quest.meet_jenni.complete"
   },
   "reward": {
-    "relationship": 250,
-    "items": [
-      {
-        "item": "harvestfestival:cucumber_seeds",
-        "count": 4
-      }
-    ],
+    "seasonal_items": {
+      "spring": [
+        {
+          "item": "harvestfestival:cucumber_seeds",
+          "count": 4
+        }
+      ],
+      "summer": [
+        {
+          "item": "harvestfestival:tomato_seeds",
+          "count": 4
+        }
+      ],
+      "autumn": [
+        {
+          "item": "harvestfestival:eggplant_seeds",
+          "count": 4
+        }
+      ],
+      "winter": [
+        {
+          "item": "harvestfestival:cucumber_seeds",
+          "count": 4
+        }
+      ]
+    },
     "notes": [
       "harvestfestival:supermarket"
     ]

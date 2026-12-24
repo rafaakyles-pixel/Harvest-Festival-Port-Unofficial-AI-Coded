@@ -1,10 +1,11 @@
 {
-    "values":  [
-                   "#minecraft:small_flowers",
-                   "minecraft:sunflower",
-                   "minecraft:lilac",
-                   "minecraft:rose_bush",
-                   "minecraft:peony",
-                   "minecraft:flower_pot"
-               ]
+  "values": [
+    "#minecraft:small_flowers",
+    "#harvestfestival:flowers",
+    "minecraft:sunflower",
+    "minecraft:lilac",
+    "minecraft:rose_bush",
+    "minecraft:peony",
+    "minecraft:flower_pot"
+  ]
 }

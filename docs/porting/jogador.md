@@ -1,6 +1,6 @@
 # Ouro e aniversários — contratos vigentes
 
-Consultar para dados do jogador, sincronização e aniversários. Cenário 8 encerrado na 21-E após falha no isolamento inicial reproduzida e corrigida; evidência por depurador nas duas JVMs clientes, sem HUD. Histórico em [arquivo](../archive/README.md).
+Consultar para dados do jogador, sincronização e aniversários. Na 21-E, o isolamento inicial de ouro/aniversário foi reproduzido e corrigido por depurador nas duas JVMs clientes (sem HUD); em 23/12/2026, o responsável **validou manualmente o HUD de ouro e aniversário sem vazamento** (mantendo a checagem para menus/telas futuros ainda não exercitados em 2 clientes). Histórico em [arquivo](../archive/README.md).
 
 Na 21-D, `harvestfestival:bed_memory` acrescenta memória individual de camas exclusivamente no servidor, serializada em `points` (dimensão → três coordenadas), imutável e preservada por `copyOnDeath()`. Na **Fatia B3**, `BedMemoryMixin` passou ao subpacote dono `harvestfestival.player.mixin` (`harvestfestival.player.mixins.json`). O ciclo normal de salvamento conserva reconexão/reinício; não altera ouro/aniversário/remessas nem o respawn vanilla. Por decisão do responsável, saves existentes começam sem entradas e não importam RespawnConfig. Origem por cama, momento da captura, substituição, ausência de remoção automática, matriz dimensional, APIs e limites no [contrato de esforço/sono](ferramentas.md#memória-individual-de-camas--fatia-21-d).
 
@@ -10,7 +10,7 @@ Na 21-D, `harvestfestival:bed_memory` acrescenta memória individual de camas ex
 
 - Referências consultadas: `player/stats/Stats`, `StatsServer`, `PlayerLoader` e `player/command/HFCommandGold`. Saldo inicial zero, armazenamento `long`, valores negativos permitidos e soma com overflow de 64 bits preservados, sem teto ou clamp adicional.
 - O original mantém dados por UUID fora da entidade. No port, o attachment `harvestfestival:gold` é salvo pelo ciclo vanilla/NeoForge de dados do jogador. `copyOnDeath()` preserva o ouro na substituição da entidade ao renascer. Não há migração dos arquivos `HF/<UUID>.dat` de 1.12.2 nesta fatia.
-- Atualizado na quarta fatia: `PlayerGold.get(Player)` permite leitura no cliente; `set/add` continuam recebendo `ServerPlayer`. Comandos executam no servidor. O attachment agora sincroniza o saldo somente ao dono; HUD/GUI permanecem adiados.
+- Atualizado na quarta fatia e na Fatia 36: `PlayerGold.get(Player)` permite leitura no cliente; `set/add` continuam recebendo `ServerPlayer`. Comandos executam no servidor. O attachment sincroniza o saldo somente ao dono; o HUD de ouro foi entregue na Fatia 36 (`CalendarHudOverlay`).
 - Traduções dos comandos em JSON `en_us` e `pt_br`. Ouro não depende de lojas ou remessas.
 
 ### APIs verificadas na versão exata
@@ -53,7 +53,7 @@ Os comandos seguem o estilo do ouro: `/hf birthday [player] get`, `set <season> 
 
 ### Regras de NPC por datapack
 
-Uma regra por `data/harvestfestival/birthdays/<namespace>/<caminho>.json`, com `{"season":"spring","day":15}`. Estação JSON usa os nomes minúsculos e dia deve ser inteiro de 1 a 30. O caminho identifica o titular, sem exigir registro de NPC. O único exemplo incluído é **de teste**: `harvestfestival:npc/test_example`, primavera 15, no arquivo `data/harvestfestival/birthdays/harvestfestival/npc/test_example.json`.
+Uma regra por `data/harvestfestival/birthdays/<namespace>/<caminho>.json`, com `{"season":"spring","day":15}`. Estação JSON usa os nomes minúsculos e dia deve ser inteiro de 1 a 30. O caminho identifica o titular, sem exigir registro de NPC. O arquivo de teste `test_example.json` foi removido na Fatia 45.1; restam os **19 arquivos** de aniversário dos NPCs em `data/harvestfestival/birthdays/harvestfestival/`.
 
 `NpcBirthdays.get(Identifier)` devolve data opcional; `isBirthday(Identifier, CalendarDate)` é consulta pura e devolve falso para ID ausente. A tabela é somente do servidor, sem sincronização de catálogo. A recarga prepara uma tabela nova e publica um mapa imutável inteiro. Vale o arquivo de maior precedência por caminho. Arquivo efetivo inválido é descartado com aviso `Ignoring NPC birthday <caminho>`; **não** recupera a regra inferior. Demais arquivos continuam; remoções e alterações aparecem na recarga seguinte.
 
@@ -94,7 +94,7 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/`:
 - Attachment `harvestfestival:relationships` em `PlayerRelationships`: `AttachmentType.builder(() -> RelationshipData.EMPTY).serialize(RelationshipData.MAP_CODEC).copyOnDeath().sync(new OwnerAttachmentSync<>(RelationshipData.STREAM_CODEC))`; também reenviado ao titular em `OwnerAttachmentSync.refresh` (login, respawn e troca de dimensão).
 - API pública: `PlayerRelationships.get/getPoints/getHearts/hasStatus/getSpouseId/isMarried/isMarriedTo` (leitura no servidor e espelho cliente do titular); `setPoints/addPoints/clearPoints/clearAllPoints/talkTo/giveGift/propose` restritas a `ServerPlayer`; `PlayerRelationships.newDay(NewDayEvent)` executa `resetDaily` nos jogadores conectados (limpando `TALKED`/`GIFTED` na virada de dia e `BIRTHDAY_GIFT` na troca de estação).
 - **Limitação herdada / decisão de arquitetura:** assim como `PlayerShipping`, `PlayerRelationships.newDay` percorre `event.getServer().getPlayerList().getPlayers()` (jogadores conectados na virada). Jogadores offline na virada mantêm `TALKED` caso tenham saído no mesmo dia antes de uma virada offline.
-- Comandos administrativos em `RelationshipCommands` (`/hf relationship [player] get <npc|all> | set <npc|all> <value> | add <npc|all> <delta> | clear [<npc>]`), com `LEVEL_GAMEMASTERS`, validação contra `NpcRegistry.INSTANCE`, sugestões de IDs e mensagens traduzíveis em `en_us.json` e `pt_br.json`.
+- Comandos administrativos em `RelationshipCommands` (`/hf relationship [player] get <npc|all> | set <npc|all> <value> | add <npc|all> <delta> | clear [<npc>]`), com `LEVEL_GAMEMASTERS`, recebendo o fornecedor de IDs de NPCs (`Supplier<? extends Collection<Identifier>>`, desacoplado de `NpcRegistry` na Fatia B2 via composição em `HarvestFestival`) e mensagens traduzíveis em `en_us.json` e `pt_br.json`.
 
 ### APIs conferidas e validação (Fatias 27 e 28)
 

@@ -22,6 +22,10 @@ public final class ShippingCommands {
     private ShippingCommands() {}
 
     public static void register(RegisterCommandsEvent event) {
+        event.getDispatcher().register(buildCommand());
+    }
+
+    static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildCommand() {
         var shipping = Commands.literal("shipping")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
         shipping.then(Commands.literal("set")
@@ -35,7 +39,7 @@ public final class ShippingCommands {
                         .executes(ShippingCommands::removePrice)));
         shipping.then(Commands.literal("list")
                 .executes(ShippingCommands::listPrices));
-        event.getDispatcher().register(Commands.literal("hf").then(shipping));
+        return Commands.literal("hf").then(shipping);
     }
 
     private static CompletableFuture<Suggestions> suggestAllItems(

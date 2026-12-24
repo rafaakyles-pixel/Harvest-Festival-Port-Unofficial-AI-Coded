@@ -3,6 +3,7 @@ package harvestfestival.shops;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.Season;
 import java.util.HashSet;
 import java.util.List;
@@ -19,7 +20,8 @@ public record ShopDefinition(
         ShopHours hours,
         List<ShopListing> listings,
         boolean acceptsShippingItems,
-        List<ShopSellRule> sellRules
+        List<ShopSellRule> sellRules,
+        Optional<Identifier> requiresQuest
 ) {
     public ShopDefinition(
             Identifier id,
@@ -27,7 +29,18 @@ public record ShopDefinition(
             String nameKey,
             ShopHours hours,
             List<ShopListing> listings) {
-        this(id, npcId, nameKey, hours, listings, false, List.of());
+        this(id, npcId, nameKey, hours, listings, false, List.of(), Optional.empty());
+    }
+
+    public ShopDefinition(
+            Identifier id,
+            Identifier npcId,
+            String nameKey,
+            ShopHours hours,
+            List<ShopListing> listings,
+            boolean acceptsShippingItems,
+            List<ShopSellRule> sellRules) {
+        this(id, npcId, nameKey, hours, listings, acceptsShippingItems, sellRules, Optional.empty());
     }
 
     public static final Codec<ShopDefinition> CODEC = RecordCodecBuilder.<RawShop>create(i -> i.group(
@@ -56,7 +69,8 @@ public record ShopDefinition(
                     }
                 }
                 return DataResult.success(list);
-            }).optionalFieldOf("sell_rules", List.of()).forGetter(RawShop::sellRules)
+            }).optionalFieldOf("sell_rules", List.of()).forGetter(RawShop::sellRules),
+            Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(RawShop::requiresQuest)
     ).apply(i, RawShop::new)).flatXmap(
             raw -> {
                 String resolvedNameKey = raw.nameKey()
@@ -69,7 +83,8 @@ public record ShopDefinition(
                         raw.hours(),
                         raw.listings(),
                         raw.acceptsShippingItems(),
-                        raw.sellRules()));
+                        raw.sellRules(),
+                        raw.requiresQuest()));
             },
             def -> DataResult.success(new RawShop(
                     def.id(),
@@ -78,7 +93,8 @@ public record ShopDefinition(
                     def.hours(),
                     def.listings(),
                     def.acceptsShippingItems(),
-                    def.sellRules()))
+                    def.sellRules(),
+                    def.requiresQuest()))
     );
 
     public ShopDefinition {
@@ -109,6 +125,11 @@ public record ShopDefinition(
             }
             sellRules = List.copyOf(sellRules);
         }
+        requiresQuest = requiresQuest == null ? Optional.empty() : requiresQuest;
+    }
+
+    public boolean isUnlocked(Predicate<Identifier> completedQuests) {
+        return requiresQuest.isEmpty() || completedQuests.test(requiresQuest.get());
     }
 
     public static String defaultNameKey(Identifier id) {
@@ -162,6 +183,14 @@ public record ShopDefinition(
                 .toList();
     }
 
+    public List<ShopListing> buyListingsFor(
+            CalendarDate date, Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return listings.stream()
+                .filter(listing -> !listing.isDemolition()
+                        && listing.isAvailableFor(date, completedQuests, marriageEligible))
+                .toList();
+    }
+
     public List<ShopListing> demolishListingsFor(
             Season season, Predicate<Identifier> completedQuests, boolean marriageEligible) {
         return listings.stream()
@@ -177,6 +206,7 @@ public record ShopDefinition(
             ShopHours hours,
             List<ShopListing> listings,
             boolean acceptsShippingItems,
-            List<ShopSellRule> sellRules
+            List<ShopSellRule> sellRules,
+            Optional<Identifier> requiresQuest
     ) {}
 }

@@ -7,6 +7,7 @@ import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.Season;
 import harvestfestival.calendar.Weather;
 import harvestfestival.calendar.WorldCalendar;
+import harvestfestival.core.GoddessContract;
 import harvestfestival.economy.EconomyService;
 import harvestfestival.player.PlayerBirthday;
 import harvestfestival.player.PlayerRelationships;
@@ -19,6 +20,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -41,6 +43,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -67,6 +70,9 @@ public class HfNpcEntity extends PathfinderMob {
     public static final int HURT_REGENERATION_DURATION = 200;
     public static final int HURT_REGENERATION_AMPLIFIER = 0;
     public static final int PLAYER_ATTACK_RP_PENALTY = -10;
+    public static final int GODDESS_INITIAL_STAY_TICKS = 1200;
+    public static final int GODDESS_POST_TALK_STAY_TICKS = 600;
+    public static final int GODDESS_RETURNED_FLOWER_LIFESPAN = 24000;
     static final double MAX_TALK_DISTANCE_SQR = 64.0D;
     private static final float BASE_EYE_HEIGHT = 1.62F;
     static final Identifier GODDESS_ID = Identifier.parse("harvestfestival:goddess");
@@ -84,8 +90,24 @@ public class HfNpcEntity extends PathfinderMob {
     private boolean townBindingVerified;
     private int headShakeTicksRemaining;
     private int headShakeDurationTicks = NpcHeadShake.DEFAULT_DURATION_TICKS;
+    private boolean fromFlower;
+    private int temporaryDespawnTicks = -1;
     private NpcAvoidHostilesGoal avoidHostilesGoal;
     private NpcScheduleGoal scheduleGoal;
+
+    public record DespawnStep(int nextTicks, boolean shouldDespawn, boolean shouldDropFlower) {}
+
+    public static DespawnStep stepTemporaryGoddessTimer(
+            boolean isGoddess, int currentTicks, boolean talking, boolean fromFlower) {
+        if (!isGoddess || currentTicks < 0 || talking) {
+            return new DespawnStep(currentTicks, false, false);
+        }
+        int next = currentTicks - 1;
+        if (next <= 0) {
+            return new DespawnStep(0, true, fromFlower);
+        }
+        return new DespawnStep(next, false, false);
+    }
 
     private static final EntityDataAccessor<String> DATA_NPC_ID =
             SynchedEntityData.defineId(HfNpcEntity.class, EntityDataSerializers.STRING);
@@ -247,13 +269,46 @@ public class HfNpcEntity extends PathfinderMob {
         return scheduleGoal != null ? scheduleGoal.currentDistanceRequired() : NpcSchedule.Target.DEFAULT_DISTANCE;
     }
 
+    public void markTemporarySummon(boolean fromFlower) {
+        this.temporaryDespawnTicks = GODDESS_INITIAL_STAY_TICKS;
+        if (fromFlower) {
+            this.fromFlower = true;
+        }
+    }
+
+    public boolean isFromFlower() {
+        return fromFlower;
+    }
+
+    public void setFromFlower(boolean fromFlower) {
+        this.fromFlower = fromFlower;
+    }
+
+    public boolean isTemporarySummon() {
+        return temporaryDespawnTicks >= 0;
+    }
+
+    public int getTemporaryDespawnTicks() {
+        return temporaryDespawnTicks;
+    }
+
+    void setTemporaryDespawnTicks(int ticks) {
+        this.temporaryDespawnTicks = ticks;
+    }
+
     public void startTalking(ServerPlayer player) {
         this.talkingPlayerId = player != null ? player.getUUID() : null;
+        if (player != null && temporaryDespawnTicks >= 0) {
+            this.temporaryDespawnTicks = GODDESS_POST_TALK_STAY_TICKS;
+        }
     }
 
     public void stopTalking(ServerPlayer player) {
         if (player != null && player.getUUID().equals(this.talkingPlayerId)) {
             this.talkingPlayerId = null;
+            if (temporaryDespawnTicks >= 0) {
+                this.temporaryDespawnTicks = GODDESS_POST_TALK_STAY_TICKS;
+            }
         }
     }
 
@@ -269,6 +324,9 @@ public class HfNpcEntity extends PathfinderMob {
                 || player.level() != serverLevel
                 || distanceToSqr(player) > MAX_TALK_DISTANCE_SQR) {
             talkingPlayerId = null;
+            if (temporaryDespawnTicks >= 0) {
+                this.temporaryDespawnTicks = GODDESS_POST_TALK_STAY_TICKS;
+            }
             return Optional.empty();
         }
         return Optional.of(player);
@@ -419,13 +477,44 @@ public class HfNpcEntity extends PathfinderMob {
         if (headShakeTicksRemaining > 0) {
             headShakeTicksRemaining--;
         }
+        if (level().isClientSide() && GODDESS_ID.equals(getNpcId()) && tickCount % 3 == 0) {
+            RandomSource rand = getRandom();
+            level().addParticle(
+                    ParticleTypes.POOF,
+                    getX() + (rand.nextDouble() - 0.5D) * 0.4D,
+                    getY() + 0.2D + rand.nextDouble() * 0.4D,
+                    getZ() + (rand.nextDouble() - 0.5D) * 0.4D,
+                    0.0D,
+                    -0.02D,
+                    0.0D);
+        }
         if (!level().isClientSide()
                 && level() instanceof ServerLevel serverLevel
                 && isAlive()
-                && !isRemoved()
-                && !isInvulnerableNpc(getNpcId())
-                && (!townBindingVerified || (townId == null && tickCount % 20 == 0))) {
-            tryBindToTown(serverLevel);
+                && !isRemoved()) {
+            if (temporaryDespawnTicks >= 0) {
+                DespawnStep step = stepTemporaryGoddessTimer(
+                        GODDESS_ID.equals(getNpcId()), temporaryDespawnTicks, isTalking(), fromFlower);
+                temporaryDespawnTicks = step.nextTicks();
+                if (step.shouldDespawn()) {
+                    if (step.shouldDropFlower()) {
+                        ItemStack flower = GoddessContract.createGoddessFlowerStack();
+                        if (!flower.isEmpty()) {
+                            ItemEntity drop = new ItemEntity(serverLevel, getX(), getY(), getZ(), flower);
+                            drop.lifespan = GODDESS_RETURNED_FLOWER_LIFESPAN;
+                            drop.setNoPickUpDelay();
+                            serverLevel.addFreshEntity(drop);
+                        }
+                    }
+                    serverLevel.sendParticles(ParticleTypes.POOF, getX(), getY() + 1.0D, getZ(), 16, 0.3D, 0.5D, 0.3D, 0.02D);
+                    this.discard();
+                    return;
+                }
+            }
+            if (!isInvulnerableNpc(getNpcId())
+                    && (!townBindingVerified || (townId == null && tickCount % 20 == 0))) {
+                tryBindToTown(serverLevel);
+            }
         }
     }
 
@@ -533,6 +622,25 @@ public class HfNpcEntity extends PathfinderMob {
         return super.getName();
     }
 
+    public record TemporaryGoddessState(boolean fromFlower, int remainingTicks) {}
+
+    static void writeTemporaryGoddessState(ValueOutput output, boolean fromFlower, int remainingTicks) {
+        if (fromFlower) {
+            output.putBoolean("FromFlower", true);
+        }
+        if (remainingTicks >= 0) {
+            output.putInt("TemporaryDespawnTicks", remainingTicks);
+        }
+    }
+
+    static TemporaryGoddessState readTemporaryGoddessState(ValueInput input) {
+        boolean fromFlower = input.getBooleanOr("FromFlower", false);
+        int remainingTicks = input.getIntOr(
+                "TemporaryDespawnTicks",
+                fromFlower ? GODDESS_INITIAL_STAY_TICKS : -1);
+        return new TemporaryGoddessState(fromFlower, remainingTicks);
+    }
+
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
@@ -540,6 +648,7 @@ public class HfNpcEntity extends PathfinderMob {
         if (townId != null) {
             output.putString("TownId", townId.toString());
         }
+        writeTemporaryGoddessState(output, fromFlower, temporaryDespawnTicks);
     }
 
     @Override
@@ -547,6 +656,9 @@ public class HfNpcEntity extends PathfinderMob {
         super.readAdditionalSaveData(input);
         input.getString("NpcId").ifPresent(this::setNpcId);
         this.townId = input.getString("TownId").flatMap(HfNpcEntity::parseUuid).orElse(null);
+        TemporaryGoddessState goddessState = readTemporaryGoddessState(input);
+        this.fromFlower = goddessState.fromFlower();
+        this.temporaryDespawnTicks = goddessState.remainingTicks();
         this.townBindingVerified = false;
         normalizeBaseAttributes();
     }
@@ -588,6 +700,11 @@ public class HfNpcEntity extends PathfinderMob {
                 return InteractionResult.SUCCESS;
             }
             PlayerRelationships.talkTo(serverPlayer, id);
+            Optional<String> autoQuestDialogue = NpcChatHooks.tryAutoTriggerTalkQuest(serverPlayer, id);
+            if (autoQuestDialogue.isPresent()) {
+                sendChatWithContext(serverPlayer, def, id, autoQuestDialogue.get());
+                return InteractionResult.SUCCESS;
+            }
             ChatContext ctx = buildChatContext(serverPlayer, def, id);
             boolean hasRemainingDialogue = NpcDailyDialogueTracker.SERVER.hasUnused(
                     serverPlayer.getUUID(), id, ctx.eligibleDialogues());

@@ -19,6 +19,11 @@ public final class QuestNetwork {
             }
 
             @Override
+            public Optional<String> tryAutoTriggerTalkQuest(ServerPlayer player, Identifier npcId) {
+                return QuestActions.tryAutoTriggerTalkQuest(player, npcId);
+            }
+
+            @Override
             public Optional<NpcChatHooks.QuestPrompt> selectOffer(ServerPlayer player, Identifier npcId) {
                 return QuestActions.selectOfferForPlayer(player, npcId)
                         .map(offer -> {
@@ -28,9 +33,10 @@ public final class QuestNetwork {
                                 int owned = QuestActions.countRequiredItems(player, quest);
                                 int required = quest.objective().count();
                                 boolean met = offer.kind() == QuestEngine.ActionKind.DELIVER || owned >= required;
-                                String iconId = QuestActions.resolveRequirementIconItem(quest)
+                                String iconId = QuestActions.resolveRequirementIconItem(player, quest)
                                         .map(Identifier::toString)
                                         .orElse("");
+                                String requirementLabelKey = QuestActions.resolveRequirementLabelKey(quest, owned);
                                 String reminderKey = offer.kind() == QuestEngine.ActionKind.REMINDER
                                         ? quest.dialogues().reminderOrFallback()
                                         : "";
@@ -44,7 +50,7 @@ public final class QuestNetwork {
                                         iconId,
                                         owned,
                                         required,
-                                        "",
+                                        requirementLabelKey,
                                         reminderKey);
                             }
                             return new NpcChatHooks.QuestPrompt(

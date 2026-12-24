@@ -14,9 +14,9 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 
 ## Núcleo, API e infraestrutura (`core`, `api` e raiz)
 
-- [ ] Inicialização, registros, configuração, carregamento ordenado e API pública dos sistemas — `HarvestFestival`, `HFCommonProxy`, `HFClientProxy`, `HFApiLoader`, `HFApi`, `HFRegistry`, `RegistryHelper`, `HFLoader`, `LoadOrder`, `ConfigHelper`.
-- [ ] Rede cliente/servidor, sincronização de entrada/saída e atualização de estado — `PacketHandler`, `Packet`, `PacketNBT`, `PenguinNetwork`, `SyncHandler`, `HFTrackers` e pacotes `packet` de cada sistema.
-- [ ] Atualizações diárias nas fases PRE/MAIN/POST para blocos carregados, passagem de dia, atualizações a cada duas horas e pausa sem jogadores — `HFDailyTickable`, `DailyTickHandler`, `NewDayHandler`, `OfflineTickHandler`, `ServerHandler`, `DailyTickableBlock`. `DailyTickHandler` só processa posições carregadas; não presumir atualização global de blocos descarregados.
+- [x] Inicialização, registros, configuração (`HfClientConfig` com 5 seções), carregamento ordenado e API pública dos sistemas (`core` + `EconomyService` + `SeasonService` + `ShippingValueService` + `TownBuildingService`) — `HarvestFestival`, `HFCommonProxy`, `HFClientProxy`, `HFApiLoader`, `HFApi`, `HFRegistry`, `RegistryHelper`, `HFLoader`, `LoadOrder`, `ConfigHelper`.
+- [x] Rede cliente/servidor, sincronização de entrada/saída (`OwnerAttachmentSync`) e atualização de estado — `PacketHandler`, `Packet`, `PacketNBT`, `PenguinNetwork`, `SyncHandler`, `HFTrackers` e pacotes `packet` de cada sistema. *(Cenário 8 permanece pendente para qualquer menu/HUD.)*
+- [x] Atualizações diárias (`NewDayEvent` + `DailyCycleData` + pausa sem jogadores na Fatia 22-A) — `HFDailyTickable`, `DailyTickHandler`, `NewDayHandler`, `OfflineTickHandler`, `ServerHandler`, `DailyTickableBlock`. *(Fases gerais PRE/MAIN/POST por bloco substituídas por ordenação explícita entre consumidores.)*
 - [ ] Classes base de itens, alimentos, blocos, entidades de bloco, inventários ampliados, renderizadores e seleção por tamanho — `ItemHFEnum`, `ItemHFFood`, `ItemHFSizeable`, `BlockHFEnum`, `TileHarvest`, `TileFillable`, `ContainerExpanded`, `SizeableRegistry`, `SizeableHelper`.
 - [ ] Abas criativas, ordenação, sons, traduções, modelos e texturas — `HFTab`, `CreativeSort`, `HFSounds`, `TextHelper`, `ResourceLoader`; recursos `lang`, `models`, `blockstates`, `textures`, `sounds` e `sounds.json`.
 - [ ] Avanços e gatilhos de progressão — `HFAdvancements`, `EventTrigger`; todos os JSON de `advancements/`.
@@ -27,10 +27,10 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 
 - [x] Fatia 13: duas abas criativas implementadas, sementes e ferramentas/blocos; produtos na busca global. Novos itens devem receber destino nas abas. Validação visual pendente; cenário 8 aberto.
 
-- [ ] Flores, ervas daninhas e flor da deusa — `HFCore`, `BlockFlower`.
-- [ ] Água da deusa e ritual da flor com água/plantas — `BlockGoddessWater`, `GoddessHandler`, `BlockFlower`, `EntityNPCGoddess`.
+- [x] Flores silvestres sazonais, ervas daninhas e flor da deusa (Fatia 45) — `HFCore`, `BlockFlower`.
+- [x] Água da deusa e ritual da flor com água/plantas (Fatia 45; `BlockGoddessWater` alinhado ao original na Fatia 45.1) — `BlockGoddessWater`, `GoddessHandler`, `BlockFlower`, `EntityNPCGoddess`.
 - [ ] Cesta como bloco/entidade transportável e inventário — `BlockStorage`, `TileBasket`, `EntityBasket`, `BasketHandler`, `GuiBasket`, `ContainerBasket`.
-- [ ] Caixa de remessas — `BlockStorage`, `TileShipping`, `ShippingRegistry` (economia abaixo).
+- [x] Caixa de remessas com dono, drop e funil (Fatias 5, 6, 37-A/B) — `BlockStorage`, `TileShipping`, `ShippingRegistry` (economia abaixo).
 - [ ] Caixa de correio — `BlockStorage`, `TileMailbox`, `LetterHelper`.
 - [ ] Pratos, suporte/pote de festival e decoração de cozinha — `BlockStand`, `TileStand`, `TilePlate`, `TileFestivalPot`, `BlockDecorative`.
 - [ ] Loot com variantes, tamanhos e regras de venda — `SetEnum`, `SetSizeable`, `ISellable`, `ISizeable`, `ShippingRegistry`.
@@ -42,11 +42,11 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 - [x] Fatia de calendário básico: dia, estação, ano e dia da semana derivados do relógio persistente, avanço diário e comandos administrativos; validação manual confirmada pelo usuário em 02/11/2026 — originais: `CalendarDate`, `CalendarHelper`, `CalendarServer`, `HFCommandDay`, `HFCommandSeason`, `HFCommandYear`, `HFCommandNewDay`; port: `CalendarDate`, `Season`, `WorldCalendar`, `CalendarCommands`. Base de aniversários implementada na sétima fatia; seus efeitos, duração configurável, HUD, clima e festivais permanecem pendentes.
 
 - [ ] Datas, dias da semana, quatro estações, anos, aniversários e duração do dia — `CalendarDate`, `Season`, `Weekday`, `CalendarAPI`, `CalendarHelper`, `CalendarServer`, `HFCalendar`.
-- [ ] Previsão e intensidade de sol, chuva, tufão, neve e nevasca — `Weather`, `SeasonData`, `CalendarServer`, `PacketSyncForecast`, `PacketSyncStrength`.
-- [ ] Renderização sazonal, precipitação/neblina e remoção de neve — `WeatherRenderer`, `CalendarRender`, `SnowLoader`, `EntityRendererMixin`.
-- [ ] Provedores sazonais por dimensão e calendário oculto no Nether/End — `SeasonProvider`, `SeasonProviderHidden`, `CalendarAPI`, `HFCalendar`. A substituição do Overworld por `HFWorldProvider` está comentada; não tratá-la como registro ativo.
-- [ ] HUD de data, relógio e ouro, posição e formato configuráveis — `CalendarHUD`, `HFCalendar`, `HFCommandEdit`, `PacketEdit`.
-- [ ] Sono durante o dia, restrições configuráveis e avanço do mundo — `SleepHandler`, `NewDayHandler`, `HFCore`; recuperação/desmaio em ferramentas.
+- [x] Previsão e intensidade de sol, chuva, tufão, neve e nevasca (Fatia 21-A) — `Weather`, `SeasonData`, `CalendarServer`, `PacketSyncForecast`, `PacketSyncStrength`.
+- [x] Renderização sazonal, precipitação/neblina e remoção de neve (Fatia 21-C) — `WeatherRenderer`, `CalendarRender`, `SnowLoader`, `EntityRendererMixin`.
+- [x] Provedores sazonais por dimensão e calendário oculto no Nether/End (Fatias 19-A, 21-A, 36) — `SeasonProvider`, `SeasonProviderHidden`, `CalendarAPI`, `HFCalendar`. A substituição do Overworld por `HFWorldProvider` está comentada; não tratá-la como registro ativo.
+- [x] HUD de data, relógio e ouro, posição e formato configuráveis (Fatia 36) — `CalendarHUD`, `HFCalendar`, `HFCommandEdit`, `PacketEdit`. *(Cenário 8 pendente para qualquer menu/HUD.)*
+- [x] Sono durante o dia, restrições configuráveis e avanço do mundo (Fatia 14 + 21-D) — `SleepHandler`, `NewDayHandler`, `HFCore`; recuperação/desmaio em ferramentas.
 
 ## Cultivos e árvores frutíferas (`crops`, `api.crops`, `api.trees`)
 
@@ -100,11 +100,11 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 
 > **Decisão do responsável (06/12/2026):** sistema próprio descartado em favor da integração futura por tags/datapack com **Starcatcher (+ Hands-On Fishing)** na Fase 4. As entradas originais abaixo permanecem apenas como inventário histórico de referência.
 
-- [ ] Varas por nível, anzol próprio, lançamento/recolhimento, iscas e apresentação da linha — `HFFishing`, `ItemFishingRod`, `EntityFishHookHF`, `FishingHelper`, `RenderBait`, `RenderFishHookMixin`.
-- [ ] Espécies, tamanho/peso, estações, horários, níveis, lixo e tesouros — `ItemFish`, `ItemJunk`, `FishingAPI`, `ConditionTier`, `ConditionTime`, `SetWeight`; `loot_tables/gameplay/fishing/`.
-- [ ] Armadilhas aquáticas e captura — `BlockFishTrap`, `ItemBlockAquatic`, `TileTrap`.
-- [ ] Criatório flutuante, reprodução por dias, capacidade e desgaste — `BlockHatchery`, `ItemBlockFishing`, `TileHatchery`, `FishingAPI`.
-- [ ] Coleção de peixes e associação de espécies reproduzíveis/iscas — `FishingAPI`, `PageFishing`, `TrackingServer`.
+- ~~Varas por nível, anzol próprio, lançamento/recolhimento, iscas e apresentação da linha~~ *(descartada)* — `HFFishing`, `ItemFishingRod`, `EntityFishHookHF`, `FishingHelper`, `RenderBait`, `RenderFishHookMixin`.
+- ~~Espécies, tamanho/peso, estações, horários, níveis, lixo e tesouros~~ *(descartada)* — `ItemFish`, `ItemJunk`, `FishingAPI`, `ConditionTier`, `ConditionTime`, `SetWeight`; `loot_tables/gameplay/fishing/`.
+- ~~Armadilhas aquáticas e captura~~ *(descartada)* — `BlockFishTrap`, `ItemBlockAquatic`, `TileTrap`.
+- ~~Criatório flutuante, reprodução por dias, capacidade e desgaste~~ *(descartada)* — `BlockHatchery`, `ItemBlockFishing`, `TileHatchery`, `FishingAPI`.
+- ~~Coleção de peixes e associação de espécies reproduzíveis/iscas~~ *(descartada)* — `FishingAPI`, `PageFishing`, `TrackingServer`.
 
 ## Mineração (`mining` → reduzida a `harvestfestival.minerals` em 06/12/2026)
 
@@ -120,12 +120,12 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 
 > **Decisão do responsável (06/12/2026):** sistema próprio descartado em favor da integração futura com **Farmer's Delight + Hands-On Delight** e **MrCrayfish's Furniture Mod: Refurbished** na Fase 4 (lojas `cafe`/`kitchen` e concurso de culinária serão orientados por tags).
 
-- [ ] Ingredientes, refeições, equivalências e receitas próprias/vanilla — `HFIngredients`, `HFRecipes`, `Ingredient`, `IngredientStack`, `ItemIngredients`, `ItemMeal`, `RecipeBuilder`, `RecipeHF`, `RecipeVanilla`, `RecipeMaker`, `RecipeHelper`, `CookingAPI`.
-- [ ] Bancada, panela, frigideira, forno e mixer; utensílios, aquecimento e preparo — `BlockCookware`, `ItemUtensil`, `TileCooking`, `TileCounter`, `TilePot`, `TileFryingPan`, `TileOven`, `TileMixer`, `TileHeatable`, `CookingHelper`.
-- [ ] Resultados queimados por utensílio e multiplicador de preço das refeições — `ItemMeal`, `CookingAPI`, `HFCooking`.
-- [ ] Geladeira de ingredientes com inventário ampliado — `TileFridge`, `FridgeData`, `ContainerFridge`, `GuiFridge`, `PacketExpandedSlot`.
-- [ ] Aprendizado/seleção de receitas e livro por utensílio — `ItemRecipe`, `ItemCookbook`, `GuiCookbook`, `PageRecipe`, `PageRecipeList`, `PageUtensilList`, `PacketSelectRecipe`, `TrackingServer`.
-- [ ] Exibição de ingredientes/refeições nos utensílios e pratos — `IngredientMappingEvent`, `MealDefinition`, `SpecialRendererCookware`, `TilePlate`.
+- ~~Ingredientes, refeições, equivalências e receitas próprias/vanilla~~ *(descartada)* — `HFIngredients`, `HFRecipes`, `Ingredient`, `IngredientStack`, `ItemIngredients`, `ItemMeal`, `RecipeBuilder`, `RecipeHF`, `RecipeVanilla`, `RecipeMaker`, `RecipeHelper`, `CookingAPI`.
+- ~~Bancada, panela, frigideira, forno e mixer; utensílios, aquecimento e preparo~~ *(descartada)* — `BlockCookware`, `ItemUtensil`, `TileCooking`, `TileCounter`, `TilePot`, `TileFryingPan`, `TileOven`, `TileMixer`, `TileHeatable`, `CookingHelper`.
+- ~~Resultados queimados por utensílio e multiplicador de preço das refeições~~ *(descartada)* — `ItemMeal`, `CookingAPI`, `HFCooking`.
+- ~~Geladeira de ingredientes com inventário ampliado~~ *(descartada)* — `TileFridge`, `FridgeData`, `ContainerFridge`, `GuiFridge`, `PacketExpandedSlot`.
+- ~~Aprendizado/seleção de receitas e livro por utensílio~~ *(descartada)* — `ItemRecipe`, `ItemCookbook`, `GuiCookbook`, `PageRecipe`, `PageRecipeList`, `PageUtensilList`, `PacketSelectRecipe`, `TrackingServer`.
+- ~~Exibição de ingredientes/refeições nos utensílios e pratos~~ *(descartada)* — `IngredientMappingEvent`, `MealDefinition`, `SpecialRendererCookware`, `TilePlate`.
 
 ## Economia e lojas (`shops`, `player`, `core`)
 
@@ -133,31 +133,31 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 
 - [x] Fatia de remessas e pagamento diário concluída: depósito manual de uma unidade na caixa, fila persistente por jogador e crédito consumindo a fila por `NewDayEvent`, com a soma existente de `PlayerGold`. Preço provisório `SellValue` no próprio item autorizado pelo usuário. Seis testes novos, 19 no total, build aprovado. Validação manual pelo responsável, confirmada em 05/11/2026, com `runClient` single player: set/get de ouro, caixa colocada e graveto validado; valor mantido após morte e destruição da caixa; sair/reabrir; `/hf newDay` com valores corretos e sem duplicação após sair/entrar. Automação por funil, coleta de itens lançados, cesta, histórico, preços por tags e aniversário não implementados nesta fatia.
 - [ ] Validação integrada pendente: servidor dedicado, dois jogadores, permissões, reconexão, persistência e espelho cliente do aniversário. Preços por item/tag foram entregues na sexta fatia; a base de aniversários foi implementada na sétima, sem efeitos.
-- [ ] Saldo individual, preços, envio de produtos, histórico de remessas e pagamento na virada do dia — `StatsServer`, `ShippingRegistry`, `TileShipping`, `TrackingServer`, `StackSold`, `PlayerTrackerServer`, `TrackingRenderer`.
-- [ ] Lojas de rancho, café, carpinteiro, avicultura, supermercado, minerador, pesca, relojoeiro, cozinha e comerciante; lojas festivas — `HFShops`, `Shop`, `ShopHours`, `ShopHelper`, `ShopData`, `ShopInventory`.
-- [ ] Horários, dias, estoque, condições por amizade/missão, produtos obtidos/enviados e finais de semana — `OpeningHandler`, `SpecialRulesFriendship`, `SpecialRulesQuest`, `PurchasableStock`, `PurchasableWeekend`, `PurchasableObtained`, `PurchasableRecipeShipped`.
-- [ ] Compra com ouro e materiais, trocas, venda de sementes/receitas/refeições/animais/construções e demolição — `Purchasable`, `PurchasableMaterials`, `PurchasableTrade`, `PurchasableCropSeeds`, `PurchasableRecipe`, `PurchasableMeal`, `PurchasableEntity`, `PurchasableBuilding`, `PurchasableDestroy`, classes de `shops.requirement`.
-- [ ] Interface de loja e transação no servidor — `GuiNPCShop`, `ContainerNPCShop`, `ShopSelection`, `PacketPurchaseItem`, `PacketSyncSold`.
+- [x] Saldo individual, preços, envio de produtos, histórico de remessas e pagamento na virada do dia (Fatias 1, 5, 6, 37-A/B, pós-39-B, `hay_block` na 45.1) — `StatsServer`, `ShippingRegistry`, `TileShipping`, `TrackingServer`, `StackSold`, `PlayerTrackerServer`, `TrackingRenderer`.
+- [x] Base de lojas: rancho, carpinteiro, avicultura, supermercado, minerador e relojoeiro (Fatias 30, 31, 33, 35, 43, 44-A/B, 45.1) — `HFShops`, `Shop`, `ShopHours`, `ShopHelper`, `ShopData`, `ShopInventory`. *(Café, pesca, cozinha, comerciante e lojas festivas pendentes.)*
+- [x] Horários, dias, estoque, condições por missão/ano/dias/construção e finais de semana (Fatias 30, 31, 33, 43, 44-B, 45.1) — `OpeningHandler`, `SpecialRulesFriendship`, `SpecialRulesQuest`, `PurchasableStock`, `PurchasableWeekend`, `PurchasableObtained`, `PurchasableRecipeShipped`. *(Faltam `PurchasableObtained`/`RecipeShipped` e travas de missões da Fatia 50.)*
+- [x] Compra com ouro e materiais, venda de sementes/construções e demolição (Fatias 30, 43, 44-A/B) — `Purchasable`, `PurchasableMaterials`, `PurchasableTrade`, `PurchasableCropSeeds`, `PurchasableRecipe`, `PurchasableMeal`, `PurchasableEntity`, `PurchasableBuilding`, `PurchasableDestroy`, classes de `shops.requirement`. *(Receitas/refeições/animais pendentes.)*
+- [x] Interface de loja e transação no servidor (Fatias 30, 40-B, 43) — `GuiNPCShop`, `ContainerNPCShop`, `ShopSelection`, `PacketPurchaseItem`, `PacketSyncSold`.
 
 ## Cidades e construções (`town`, `buildings`)
 
-- [ ] Criação/localização de cidades, centro, aniversário, edifícios, moradores, missões e festival da cidade — `TownHelper`, `TownTrackerServer`, `TownDataServer`, `TownBuilding`, `BuildingLocations`.
-- [ ] Projetos, prévia, orientação, validação de espaço/terreno, etapas e construção pelo carpinteiro — `ItemBlueprint`, `ItemBuilding`, `BuildingHelper`, `BuildingRegistry`, `BuildingStage`, `BuildingError`, `BuildingRenderer`, `PreviewEvent`, `BuildingKey`, `EntityAIBuild`.
-- [ ] Estruturas: rancho, ferreiro, café, carpinteiro, igreja, relojoeiro, lago de pesca, cabana de pesca, lago da deusa, colina da mina, avicultura, supermercado, prefeitura e recinto de festivais — `HFBuildings`, `Building`, `SpecialRuleBuildings`, `SpecialRuleChurch`, `SpecialRuleFestivals`; `buildings/*.json`.
-- [ ] Colocação de blocos, baús/loot, placas, vasos, entidades, pinturas, molduras, moradores e inventários — `PlaceableHelper`, `PlaceableBlock`, `PlaceableChest`, `PlaceableSign`, `PlaceableFlowerPot`, `PlaceableEntity`, `PlaceablePainting`, `PlaceableItemFrame`, `PlaceableNPC`, `PlaceableMoveIn`, `PlaceableFillable`, `LootHelper`.
-- [ ] Troca de estruturas de festival e ferramentas de geração/diagnóstico — `BuildingFestival`, `BuildingFestivalDebug`, `ItemCheat`, `CodeGeneratorBuildings`, adaptadores de `buildings.placeable`/`buildings`.
+- [x] Criação/localização de cidades, centro, âncoras, edifícios e moradores (Fatias 29, 35, 41-A, 42, 43, 44-B) — `TownHelper`, `TownTrackerServer`, `TownDataServer`, `TownBuilding`, `BuildingLocations`.
+- [x] Projetos, prévia 3D, orientação, validação de espaço/terreno, etapas e construção pelo carpinteiro (Fatias 41-A/B, 42, 43) — `ItemBlueprint`, `ItemBuilding`, `BuildingHelper`, `BuildingRegistry`, `BuildingStage`, `BuildingError`, `BuildingRenderer`, `PreviewEvent`, `BuildingKey`, `EntityAIBuild`.
+- [x] Estruturas (14/14 completas nas Fatias 41-A–44-B; `goddess_pond` com `goddess_water`/`goddess_flower` na Fatia 45) — `HFBuildings`, `Building`, `SpecialRuleBuildings`, `SpecialRuleChurch`, `SpecialRuleFestivals`; `buildings/*.json`.
+- [x] Colocação de blocos, baús/loot, placas, vasos, entidades, pinturas, molduras e moradores (Fatias 41-A–44-B) — `PlaceableHelper`, `PlaceableBlock`, `PlaceableChest`, `PlaceableSign`, `PlaceableFlowerPot`, `PlaceableEntity`, `PlaceablePainting`, `PlaceableItemFrame`, `PlaceableNPC`, `PlaceableMoveIn`, `PlaceableFillable`, `LootHelper`.
+- [x] Troca de estruturas de festival (`festival_overlays/*.json`, Fatia 44-B) e comandos `/hf building` — `BuildingFestival`, `BuildingFestivalDebug`, `ItemCheat`, `CodeGeneratorBuildings`, adaptadores de `buildings.placeable`/`buildings`.
 
 ## NPCs e relações (`npcs`, `player.relationships`)
 
 Planejamento em 05/12/2026: fatia 23 testada e aprovada pelo responsável; primeira entrega aprovada para a 24 é um exemplar administrativo persistente de Jamie, conforme [NPCs](porting/npcs.md), sem marcar este sistema implementado. Pacotes npcs/npcs.client e simplificações de cidade, interação, IA e dano aprovados explicitamente pelo responsável na resposta «Aprovado». Sequência aprovada 24 → **25 obrigatória: foice nas ervas daninhas HF** → 26, continuação de NPCs a delimitar. A 25 não abrange flores, folhas nem vegetação vanilla; coleta diária geral, ferramentas especiais madeira/pedra e 19-B permanecem adiadas. Esta sequência sucede previsões históricas de início na 21/22/23, sem apagar seus registros.
 
-- [ ] Cadastro de habitantes, deusa, construtor, minerador, comerciantes e visitantes de festivais — `HFNPCs`, `NPC`, `EntityNPC`, `EntityNPCHuman`, `EntityNPCVillager`, `EntityNPCBuilder`, `EntityNPCMiner`, `EntityNPCGoddess`, `EntityNPCShopkeeper`, `NPCHolidayStore`, `NPCHolidayStoreSpecial`.
-- [ ] Rotinas por hora/local/dia, movimento, construção e interrupção para conversa — `HFSchedules`, `Schedule`, `ScheduleBuilder`, `EntityAISchedule`, `EntityAIPathing`, `EntityAITalkingTo`, `EntityAIBuild`.
-- [ ] Diálogo contextual por tempo, clima, localização, festival e progressão; escolhas e scripts — `GreetingTime`, `GreetingWeather`, `GreetingLocation`, `GreetingFestival`, `GreetingBeforeQuest`, `GreetingCarpenter`, `GreetingPriestBlessing`, `GreetingFlowerBuyer`, `Script`, `HFScript`, `TaskList`, `TaskSpeech`, `TaskMove`, `TaskWait`.
-- [ ] Amizade, conversa/presente diário, preferências por NPC/categoria, blacklist e aniversários — `RelationshipDataServer`, `GiftRegistry`, `Gifts`, classes `Gifts*`, `HFGifts*`, `ContainerNPCGift`, `PacketGift`, `PacketGoddessGift`.
-- [ ] Menus de conversa, presentes, seleção, máscaras e informações — `GuiNPCChat`, `GuiNPCGift`, `GuiNPCSelect`, `GuiNPCMask`, `ContainerNPCChat`, `PacketInfo`.
+- [x] Cadastro dos 19 habitantes (Fatias 24, 26) — `HFNPCs`, `NPC`, `EntityNPC`, `EntityNPCHuman`, `EntityNPCVillager`, `EntityNPCBuilder`, `EntityNPCMiner`, `EntityNPCGoddess`, `EntityNPCShopkeeper`, `NPCHolidayStore`, `NPCHolidayStoreSpecial`.
+- [x] Rotinas por hora/local/dia, movimento, construção e interrupção para conversa (Fatias 29, 34, 35, 42) — `HFSchedules`, `Schedule`, `ScheduleBuilder`, `EntityAISchedule`, `EntityAIPathing`, `EntityAITalkingTo`, `EntityAIBuild`.
+- [x] Diálogo contextual por tempo, clima, estação, festival e progressão (Fatias 24, 26–35, 40-A) — `GreetingTime`, `GreetingWeather`, `GreetingLocation`, `GreetingFestival`, `GreetingBeforeQuest`, `GreetingCarpenter`, `GreetingPriestBlessing`, `GreetingFlowerBuyer`, `Script`, `HFScript`, `TaskList`, `TaskSpeech`, `TaskMove`, `TaskWait`.
+- [x] Amizade, conversa/presente diário, preferências por tags, blacklist e aniversários (Fatias 27, 28, 32) — `RelationshipDataServer`, `GiftRegistry`, `Gifts`, classes `Gifts*`, `HFGifts*`, `ContainerNPCGift`, `PacketGift`, `PacketGoddessGift`. *(Conferência item-a-item dos 20 JSONs de `gift_preferences/` pendente.)*
+- [x] Menus de conversa, presentes e seleção com tema por NPC e câmera FOV (Fatias 24, 27, 28, 30, 31, 40-A) — `GuiNPCChat`, `GuiNPCGift`, `GuiNPCSelect`, `GuiNPCMask`, `ContainerNPCChat`, `PacketInfo`.
 - [ ] Invocadores, remoção de NPCs e presentes especiais — `ItemNPCSpawner`, `ItemNPCTool`.
-- [ ] Vestígios de casamento/pena azul: **inativos ou incompletos no original**, não equivalem a casamento funcional — `PurchasableBlueFeather` está comentada, `PacketSyncMarriage` e `ItemNPCTool.NPCTool.BLUE_FEATHER` permanecem como vestígios. Qualquer restauração requer definição explícita de escopo.
+- [x] Casamento enxuto com Pena Azul (Fatia 33 — exceção aprovada pelo responsável sobre o vestígio inativo da 0.6.x) — `PurchasableBlueFeather`, `PacketSyncMarriage`, `ItemNPCTool.NPCTool.BLUE_FEATHER`.
 
 ## Missões e progressão (`quests`)
 
@@ -185,12 +185,12 @@ Planejamento em 05/12/2026: fatia 23 testada e aprovada pelo responsável; prime
 
 ## Conhecimento, cartas e interfaces (`knowledge`)
 
-- [ ] Livro de estatísticas, coleções de cultivos/remessas, pesca, mineração e culinária, busca/filtros — `ItemBook`, `GuiStats`, `CollectionHelper`, `PageCollection`, `PageShipping`, `PageFishing`, `PageMining`, `PageCooking`.
-- [ ] Notas de atividades, agricultura, cidade e ajuda de ferramentas — `HFNotes`, `PageNotes`, `PageActivities`, `PageFarming`, `PageTown`, `PageOther`, `NoteRenderCursedTools`, `NoteRenderRepairing`, `NoteRenderUpgrading`.
-- [ ] Páginas de missões e relações com NPCs/animais — `PageQuests`, `PageRelationship`, `PageNPC`, `PageAnimals`.
-- [ ] Calendário de parede e navegação entre datas — `BlockCalendar`, `GuiCalendar`, `CalendarEntry`.
+- [x] Livro de estatísticas, coleções por tags e busca/filtros (Fatia 39-A/B) — `ItemBook`, `GuiStats`, `CollectionHelper`, `PageCollection`, `PageShipping`, `PageFishing`, `PageMining`, `PageCooking`.
+- [x] Notas de atividades, agricultura e cidade (8 notas na Fatia 39-B/45; `NoteRender*` pendentes) — `HFNotes`, `PageNotes`, `PageActivities`, `PageFarming`, `PageTown`, `PageOther`, `NoteRenderCursedTools`, `NoteRenderRepairing`, `NoteRenderUpgrading`.
+- [x] Páginas de missões (ativas/concluídas) e relações com NPCs (Fatia 39-A/B; animais na Fatia 48) — `PageQuests`, `PageRelationship`, `PageNPC`, `PageAnimals`.
+- [x] Calendário de parede, navegação entre datas e escolha única de aniversário (Fatia 38; `UI.0.x` pausada até Fatia 51) — `BlockCalendar`, `GuiCalendar`, `CalendarEntry`.
 - [ ] Recebimento/leitura/remoção de cartas, aceite/rejeição e cartas festivas — `Letter`, `LetterHelper`, `LetterDataServer`, `LetterDataClient`, `LetterFestival`, `GuiLetter`, `PacketButtonAccept`, `PacketButtonReject`.
-- [ ] Configuração de cliente — `HFGuiFactory`, `ConfigHelper`; demais GUIs estão listadas nos sistemas proprietários, inclusive cesta, geladeira, receitas, lojas, NPCs e quadro de missões.
+- [x] Configuração de cliente consolidada (`HfClientConfig`, 5 seções, Fatia 40-B) — `HFGuiFactory`, `ConfigHelper`.
 
 ## Dados salvos e multiplayer (`player`, `town`, `calendar`, `core` e sistemas proprietários)
 
@@ -264,51 +264,9 @@ Raiz Java: `HarvestFestival.java`, `InitMixins.java`. Interfaces externas em `sr
 - [x] Fatia 13: trigo HF com 27 viradas regadas, corte por foice e produto vanilla a 100; foice básica com dano/nível persistentes e esforço básico. Contratos em porting/cultivos.md e porting/ferramentas.md. Fatia 13 aceita pelo responsável.
 - [x] Fatia 14: fadiga, desmaio e recuperação implementados; aceite global do responsável em 15/11/2026.
 
+## Histórico arquivado e ideias futuras registradas
 
-
-
-
-## Sequência agrícola pendente
-
-Atualização de 25/11/2026: 21-B aprovada globalmente. Pendências distribuídas: C.1 queda ao quebrar folha e seleção dos frutos; C.2 cópia de troncos/frutas pelo botão central; D.1 cópia das sementes ao apontar para cultivos HF; E inclui regressão multiplayer. São recortes próprios após C/inverno e D/camas, conforme [STATUS](STATUS.md#distribuição-dos-ajustes-solicitados-em-25112026). Apenas planejamento dos ajustes, sem implementação ou ampliação do aceite para dedicado/multiplayer; NPCs continuam condicionados ao fechamento agrícola e seus aceites.
-
-Prioridade vigente em 23/11/2026: fatia 20 aprovada. Antes dos NPCs, entregar e obter aceite de A–E: clima diário, chuva integrada à agricultura, inverno/neve, memória de camas por dimensão e validação dedicada/multiplayer, incluindo cenário 8. Acrescentados ao mesmo fechamento: servidor vazio (opção original desligada por padrão), substituição de plantas após morte e controles de umidade. A 21 inicia esse trabalho; NPCs ficam para a 22 ou 23, conforme a distribuição necessária, somente após esses aceites. Complementos dependentes de NPCs serão realizados após os NPCs. Critérios em [STATUS](STATUS.md); dependências em [DEPENDENCIES](DEPENDENCIES.md). Planejamento registrado, sem marcar funcionalidades como implementadas. As referências abaixo à antiga prioridade de NPCs na 21 são históricas e estão substituídas por esta decisão; demais adiamentos permanecem.
-
-Em 18/11/2026, o responsável declarou a fatia 18 aprovada: aceite global de 18-A1/A2, 18-V e 18-B, sucedendo as pendências de aceite dessas entregas abaixo. Relatou ter visto a grama crescer em duas camadas; não foram informados resultados individuais dos demais testes. Nenhuma execução em jogo é atribuída ao agente. Cenário 8 não executado, dedicado/multiplayer pendentes e memória de camas por dimensão adiada permanecem explícitos.
-
-Intenção futura registrada em 18/11/2026: milho com duas camadas, após o responsável preparar as texturas correspondentes. Não altera o milho atual nem autoriza implementação nesta etapa ou na 19. Estágio de formação do topo, aparência na rebrota, permissões, remoção do par e compatibilidade precisarão de recorte e decisões próprios; não copiar automaticamente o ciclo de corte único da grama.
-
-Sequência aprovada pelo responsável: 19 com nabo de tutorial e nether wart (escopo do prompt aprovado, adaptável à sequência); 20 para concluir árvores frutíferas e aspersores em subfatias 20-A, 20-B etc.; início do desenvolvimento de NPCs na 21. Os recortes concretos devem se apoiar no original e ser apresentados na conversa antes da implementação. Não pressupor disponibilidade normal do nether wart a partir de registro privado, provider ou TODO; não antecipar tutorial/missões na 19. A sequência não declara o sistema agrícola inteiro completo e não inclui o milho de duas camadas. Dependências e prioridade atualizadas em DEPENDENCIES.md; não é necessário solicitar novamente a aprovação geral já dada.
-
-Implementação da 18 autorizada em 18/11/2026: abóbora vanilla lisa 26.2 e demais recortes/adaptações apresentados. Levantamento anterior por leitura do original e motor/Forge: evidências em [Cultivos](porting/cultivos.md) e [Ferramentas](porting/ferramentas.md). Melancia/abóbora transformam a própria posição; abóbora moderna exige escolha explícita de representação. Política/receitas serão entrega separada. Grama padrão remove base/topo no primeiro corte (maxHarvests=1 antes de markSafe); rebrota ilimitada não é comportamento comprovado. Obstrução no topo e irregularidade sazonal permanecem decisões explícitas. Proposta na conversa, sem arquivo de plano; as pendências de decisão desse levantamento ficam sucedidas pela aprovação de 18/11, registrada no contrato.
-
-Em 17/11/2026, o responsável informou que tudo ocorreu bem e declarou a fatia 17 concluída. Aceite global de 17-A/17-B1/17-B2/17-F1/17-F2/17-F3/17-F4, sucedendo as pendências de aceite dessas entregas abaixo, sem atribuir resultados individuais ou execução de cliente ao agente. Cenário 8 não executado, dedicado/multiplayer pendentes e memória de camas por dimensão adiada permanecem explícitos. A solicitação inicial previa levantamento da 18-A/18-B, posteriormente delimitado e autorizado em 18/11/2026.
-
-Responsável confirmou a fatia 16 finalizada e solicitou avanço ao levantamento da 17. Aceite global de 16-A/16-F1/16-F2 sucede pendências de aceite dessas entregas abaixo, sem atribuir resultados individuais. Recortes da 17 apresentados somente na conversa e posteriormente aprovados na solicitação de implementação: 17-A/B1/B2/F1/F2/F3/F4 entregues nessa ordem, com builds próprios e aceites manuais independentes pendentes.
-
-Melhoria futura solicitada, sem prioridade e fora da 17: área da foice também afetar mato, flores e folhas vanilla. O original já admite IPlantable/ferramenta eficaz, mas isso não comprova toda a lista desejada; conferir alvos por tags, plantas duplas, loot normal versus tesoura, permissões, custos e duplicação em tarefa própria. Divergências intencionais serão delimitadas nessa tarefa; não ampliar automaticamente política vanilla ou integração com outros mods.
-
-16-A e repartições 16-F1/16-F2 aprovadas explicitamente pelo responsável após o levantamento. Estrutura de alimentação de todos os alimentos adiada para uma única fatia posterior, incluindo os produtos HF anteriores e novos; não antecipar alimentação parcial na 16.
-
-Em 16/11/2026 o responsável aceitou 15-F, 15-A, 15-V no recorte delimitado e a ampliação da rega. Substitui as pendências de aceite das entregas na tabela abaixo, sem ampliar cobertura individual de testes. 16-A, 16-F1 e 16-F2 foram posteriormente aprovadas e implementadas; validação manual independente pendente. Cenário 8 e dedicado/multiplayer permanecem pendentes; memória de camas por dimensão adiada.
-
-| Fatia | Recorte | Aceite próprio |
-| --- | --- | --- |
-| 14 | Implementada: esforço/sono, cebola/espinafre | Build aprovado, 20 novos/139 totais executados; aceite global do responsável em 15/11/2026 e memória de camas por dimensão adiada por decisão explícita |
-| 15-F | Implementada: enxada/regador até prata, anterior aos cultivos | Carga persistente da enxada até 1×3; regador sem carga até 3×3; custos/nível/dano/água por alteração. 12 novos/151 testes executados; aceite manual pendente. Recorte de alvos aprovado em Ferramentas |
-| 15-A | Implementada e aceita: cenoura e beterraba comuns; batata com drop especial | Produtos/visuais vanilla com sementes HF; uma/duas entradas, substituição individual por venenosa, sorteio em cada avaliação do laço e preço 1. Build aprovado, 9 novos/160 testes executados; responsável informou testes aprovados e solicitou avanço ao levantamento da 15-V |
-| 15-V | Plano aprovado e implementado para trigo/cenoura/beterraba/batata vanilla; aceite manual pendente | Opções independentes de plantio, crescimento/uso no bloco, drops e sementes da grama; quatro receitas HF/produto→sementes vanilla, tags e recarga com política transitória sincronizada. Melancia/abóbora incluídas na 18-V; umidade/enxadas opcionais exigem recorte próprio. Não conclui toda a política vanilla |
-| 16-A | Implementada: morango, tomate e berinjela | Rebrota comum 12/8/8, dados/recursos, persistência, sazonalidade e remessas. Sete testes novos; aceite manual pendente. Comércio e alimentação adiados |
-| 16-F1/F2 | Implementadas: foice cobre e foice prata | Carga persistente e áreas próprias 3×1/3×2, callbacks/permissões/custos por candidato. Oito/quatro testes novos; aceites manuais independentes pendentes. Suíte conjunta 192, build final aprovado com testes reutilizados |
-| 17-A/B1/B2 | Implementadas: repolho; abacaxi/milho; batata-doce/pimentão verde | 7 testes novos por entrega; builds com 199/206/213 totais executados. Colheita única e rebrota 3/7/14/9, recursos/remessas/abas; aceites manuais separados pendentes |
-| 17-F1/F2/F3/F4 | Implementadas: enxada/regador ouro; enxada/regador mystril; foice ouro; foice mystril | 4 testes novos por entrega; builds com 217/221/225/229 totais executados. Geometria/custos próprios, codecs até carga 4 com limite físico; aceites manuais separados pendentes |
-| 18-A1/A2 | Implementadas; aceite manual pendente | Melancia/abóbora no verão, transformação na própria posição sem rebrota; abóbora lisa vanilla 26.2 por decisão explícita, sem orientação. Produtos e drops vanilla sem segunda emissão HF |
-| 18-V | Implementada; aceite manual pendente | Política estendida somente às sementes/hastes de melancia e abóbora; frutos livres, três receitas próprias, sem conversão vanilla→HF |
-| 18-B | Implementada; aceite manual pendente | Planta dupla desde 6, sem água, foice entrega 1–6 e remove o par no primeiro corte. Permissões do par, obstrução protegida e murchamento coerente aprovados; sem consumidores animais |
-
-15-F, 15-A e o recorte delimitado da 15-V tiveram implementação autorizada nesta sequência após a fatia 14. A 16 e os sete recortes da 17 também foram aprovados e implementados; a 18 foi aprovada em 18/11/2026; recortes posteriores exigem aprovação própria; não há promessa de concluir o catálogo em cinco implementações. Trigo da fatia 13 não concluiu 15-V; a entrega atual também não encerra suas extensões pendentes. Tiers amaldiçoados/abençoados/míticos, reparos e obtenção por serviços ficam em recortes posteriores com dependências próprias; árvores/aspersores mantêm mecanismos separados.
-
-
-Fatia 14 implementada em 15/11/2026 conforme aprovação: efeitos próprios, desmaio padrão sem morte, recuperação e esforço nas ações existentes de foice/enxada/regador; cebola e espinafre com recursos originais/remessas/abas. Contratos em [Ferramentas](porting/ferramentas.md) e [Cultivos](porting/cultivos.md). Memória de camas por dimensão mantida pendente pelo responsável; accessor mínimo de sono autorizado. Não conclui maldição, ferramentas completas, política vanilla, cenário 8, dedicado/multiplayer ; aceite global do responsável em 15/11/2026. Planos transitórios removidos a pedido; roteiro manual somente na resposta final.
-
-Diretriz de 15/11/2026: distribuir tiers para facilitar testes. Levantamento seguido inicialmente de aprovação explícita somente da 15-F: regador até prata (3×3 sem carga), enxada até prata (1×3 com carga). A enxada original não oferece 3×3 nesse tier. Custos, nível, durabilidade, orientação, recortes autorizados e validação em [Ferramentas](porting/ferramentas.md). A aprovação inicial não abrangia cultivos novos nem política vanilla; 15-A e o recorte da 15-V receberam autorizações próprias depois.
+- O histórico cronológico das fatias concluídas (0–45) foi consolidado em [docs/archive/README.md](archive/README.md) e o estado corrente em [docs/STATUS.md](STATUS.md).
+- **Ideia futura (não aprovada / sem prioridade):** milho com duas camadas após preparação das texturas correspondentes.
+- **Melhoria futura (sem prioridade):** área da foice também afetar mato, flores e folhas vanilla (exige recorte próprio e conferência de tags/loot/permissões).
+- **Ideia futura (não aprovada):** `cabbage_5.png` para plantas deixarem base morta ao morrer.

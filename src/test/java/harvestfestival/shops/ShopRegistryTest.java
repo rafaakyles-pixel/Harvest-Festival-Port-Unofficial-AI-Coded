@@ -69,6 +69,7 @@ class ShopRegistryTest {
         assertNotNull(general);
         assertEquals(Identifier.parse("harvestfestival:jenni"), general.npcId());
         assertEquals(29, general.listings().size());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:meet_jenni")), general.requiresQuest());
         assertTrue(general.hours().isOpen(DayOfWeek.MONDAY, 9000));
         assertTrue(general.hours().isOpen(DayOfWeek.TUESDAY, 17000));
         assertFalse(general.hours().isOpen(DayOfWeek.WEDNESDAY, 12000));
@@ -81,6 +82,19 @@ class ShopRegistryTest {
         assertFalse(general.hours().isOpen(DayOfWeek.SATURDAY, 16000));
         assertEquals(300L, general.findListing("turnip_seeds").orElseThrow().cost());
         assertEquals(List.of(Season.SPRING), general.findListing("turnip_seeds").orElseThrow().seasons());
+        assertEquals(2, general.findListing("cucumber_seeds").orElseThrow().minYear());
+        assertEquals(3, general.findListing("strawberry_seeds").orElseThrow().minYear());
+        assertEquals(2, general.findListing("tomato_seeds").orElseThrow().minYear());
+        assertEquals(3, general.findListing("corn_seeds").orElseThrow().minYear());
+        assertEquals(2, general.findListing("orange_seeds").orElseThrow().minYear());
+        assertEquals(3, general.findListing("banana_seeds").orElseThrow().minYear());
+        assertEquals(3, general.findListing("peach_seeds").orElseThrow().minYear());
+        assertEquals(2, general.findListing("eggplant_seeds").orElseThrow().minYear());
+        assertEquals(3, general.findListing("green_pepper_seeds").orElseThrow().minYear());
+        assertEquals(2, general.findListing("apple_seeds").orElseThrow().minYear());
+        assertEquals(3, general.findListing("grape_seeds").orElseThrow().minYear());
+        assertEquals(List.of(Identifier.parse("harvestfestival:barn")),
+                general.findListing("grass_seeds").orElseThrow().requiresBuildings());
         assertEquals(3000L, general.findListing("peach_seeds").orElseThrow().cost());
         assertEquals(List.of(Season.SUMMER), general.findListing("peach_seeds").orElseThrow().seasons());
         for (String treeSeedId : List.of("banana_seeds", "orange_seeds", "peach_seeds", "apple_seeds", "grape_seeds")) {
@@ -106,6 +120,7 @@ class ShopRegistryTest {
 
         ShopDefinition carpenter = table.byId().get(Identifier.parse("harvestfestival:carpenter"));
         assertEquals(Identifier.parse("harvestfestival:yulif"), carpenter.npcId());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:tutorial_carpenter")), carpenter.requiresQuest());
         assertTrue(carpenter.hours().isOpen(DayOfWeek.SUNDAY, 9000));
         assertTrue(carpenter.hours().isOpen(DayOfWeek.FRIDAY, 17500));
         assertFalse(carpenter.hours().isOpen(DayOfWeek.SATURDAY, 12000));
@@ -313,6 +328,7 @@ class ShopRegistryTest {
         assertEquals(List.of(Identifier.parse("harvestfestival:shipping")), shippingBox.notes());
         ShopListing oldSprinkler = carpenter.findListing("old_sprinkler").orElseThrow();
         assertEquals(0L, oldSprinkler.cost());
+        assertEquals(30L, oldSprinkler.minElapsedDays());
         assertEquals(2, oldSprinkler.materials().size());
         Identifier sellSprinkler = Identifier.parse("harvestfestival:sell_sprinkler");
         ShopListing ironSprinkler = carpenter.findListing("iron_sprinkler").orElseThrow();
@@ -328,11 +344,12 @@ class ShopRegistryTest {
         assertTrue(demoMarket.isDemolition());
         assertEquals(3000L, demoMarket.refund());
 
-        assertTrue(general.acceptsShippingItems());
-        assertTrue(general.canSell());
+        assertFalse(general.acceptsShippingItems());
+        assertFalse(general.canSell());
 
         ShopDefinition miner = table.byId().get(Identifier.parse("harvestfestival:miner"));
         assertEquals(Identifier.parse("harvestfestival:brandon"), miner.npcId());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:meet_brandon")), miner.requiresQuest());
         assertTrue(miner.hours().isOpen(DayOfWeek.SATURDAY, 11000));
         assertFalse(miner.hours().isOpen(DayOfWeek.SUNDAY, 12000));
         assertEquals(160, miner.findListing("torch").orElseThrow().stock().orElseThrow());
@@ -344,15 +361,20 @@ class ShopRegistryTest {
         assertTrue(clockmaker.hours().isOpen(DayOfWeek.FRIDAY, 15000));
         assertFalse(clockmaker.hours().isOpen(DayOfWeek.SATURDAY, 10000));
         assertEquals(500L, clockmaker.findListing("clock").orElseThrow().cost());
+        assertEquals(750L, clockmaker.findListing("calendar").orElseThrow().cost());
+        assertEquals(Identifier.parse("harvestfestival:calendar"),
+                clockmaker.findListing("calendar").orElseThrow().item());
 
         ShopDefinition barn = table.byId().get(Identifier.parse("harvestfestival:barn"));
         assertEquals(Identifier.parse("harvestfestival:jim"), barn.npcId());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:meet_jim")), barn.requiresQuest());
         assertTrue(barn.hours().isOpen(DayOfWeek.MONDAY, 10000));
         assertFalse(barn.hours().isOpen(DayOfWeek.SUNDAY, 12000));
         assertEquals(1, barn.findListing("shears").orElseThrow().stock().orElseThrow());
 
         ShopDefinition poultry = table.byId().get(Identifier.parse("harvestfestival:poultry"));
         assertEquals(Identifier.parse("harvestfestival:ashlee"), poultry.npcId());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:meet_ashlee")), poultry.requiresQuest());
         assertTrue(poultry.hours().isOpen(DayOfWeek.MONDAY, 6000));
         assertTrue(poultry.hours().isOpen(DayOfWeek.SATURDAY, 12000));
         assertFalse(poultry.hours().isOpen(DayOfWeek.SUNDAY, 8000));

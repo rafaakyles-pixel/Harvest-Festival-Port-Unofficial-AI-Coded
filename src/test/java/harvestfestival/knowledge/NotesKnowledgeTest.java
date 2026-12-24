@@ -43,11 +43,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NotesKnowledgeTest {
     private static final List<String> NOTE_FILES = List.of(
-            "farming", "sickle", "trees", "shops", "shipping", "supermarket"
+            "goddess", "farming", "sickle", "blueprints", "trees", "shops", "shipping", "supermarket"
     );
 
     @Test
-    void loadsAllSixRealNotesAndRejectsInvalidOrDuplicateDefinitions() throws Exception {
+    void loadsAllEightRealNotesAndRejectsInvalidOrDuplicateDefinitions() throws Exception {
         Map<Identifier, Resource> entries = new LinkedHashMap<>();
         for (String name : NOTE_FILES) {
             byte[] bytes = readBytes("data/harvestfestival/notes/" + name + ".json");
@@ -59,8 +59,22 @@ class NotesKnowledgeTest {
         List<String> warnings = new ArrayList<>();
         NoteRegistry.Table table = NoteRegistry.read(entries, warnings::add);
         assertTrue(warnings.isEmpty(), () -> "Unexpected note warnings: " + warnings);
-        assertEquals(6, table.ordered().size());
-        assertEquals(6, table.byId().size());
+        assertEquals(8, table.ordered().size());
+        assertEquals(8, table.byId().size());
+
+        NoteDefinition goddess = table.byId().get(Identifier.parse("harvestfestival:goddess"));
+        assertNotNull(goddess);
+        assertEquals(NoteCategory.OTHER, goddess.category());
+        assertEquals(NoteIcon.Kind.ITEM, goddess.icon().kind());
+        assertEquals(Identifier.parse("harvestfestival:goddess_flower"), goddess.icon().itemId());
+        assertFalse(goddess.secret());
+
+        NoteDefinition blueprints = table.byId().get(Identifier.parse("harvestfestival:blueprints"));
+        assertNotNull(blueprints);
+        assertEquals(NoteCategory.TOWNSHIP, blueprints.category());
+        assertEquals(NoteIcon.Kind.ITEM, blueprints.icon().kind());
+        assertEquals(Identifier.parse("harvestfestival:blueprint"), blueprints.icon().itemId());
+        assertFalse(blueprints.secret());
 
         NoteDefinition farming = table.byId().get(Identifier.parse("harvestfestival:farming"));
         assertNotNull(farming);
@@ -135,13 +149,28 @@ class NotesKnowledgeTest {
         assertFalse(ShopTransactions.recordShopOpened(holder));
         assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:shops")));
 
-        // 2 & 3. Completing meet_jade teaches farming and sickle
-        QuestDefinition meetJade = QuestDefinition.CODEC.parse(
-                JsonOps.INSTANCE, readJson("data/harvestfestival/quests/meet_jade.json")).getOrThrow();
-        assertTrue(QuestActions.grantNoteRewards(holder, meetJade));
-        assertFalse(QuestActions.grantNoteRewards(holder, meetJade));
+        // 2 & 3. Starting tutorial_crops teaches farming; completing it teaches sickle
+        QuestDefinition tutorialCrops = QuestDefinition.CODEC.parse(
+                JsonOps.INSTANCE, readJson("data/harvestfestival/quests/tutorial_crops.json")).getOrThrow();
+        assertTrue(QuestActions.grantStartNoteRewards(holder, tutorialCrops));
+        assertFalse(QuestActions.grantStartNoteRewards(holder, tutorialCrops));
+        assertTrue(QuestActions.grantNoteRewards(holder, tutorialCrops));
+        assertFalse(QuestActions.grantNoteRewards(holder, tutorialCrops));
         assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:farming")));
         assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:sickle")));
+
+        // 7 & 8. tutorial_intro teaches goddess; tutorial_carpenter teaches blueprints
+        QuestDefinition tutorialIntro = QuestDefinition.CODEC.parse(
+                JsonOps.INSTANCE, readJson("data/harvestfestival/quests/tutorial_intro.json")).getOrThrow();
+        assertTrue(QuestActions.grantNoteRewards(holder, tutorialIntro));
+        assertFalse(QuestActions.grantNoteRewards(holder, tutorialIntro));
+        assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:goddess")));
+
+        QuestDefinition tutorialCarpenter = QuestDefinition.CODEC.parse(
+                JsonOps.INSTANCE, readJson("data/harvestfestival/quests/tutorial_carpenter.json")).getOrThrow();
+        assertTrue(QuestActions.grantNoteRewards(holder, tutorialCarpenter));
+        assertFalse(QuestActions.grantNoteRewards(holder, tutorialCarpenter));
+        assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:blueprints")));
 
         // 4. Completing meet_jenni teaches supermarket
         QuestDefinition meetJenni = QuestDefinition.CODEC.parse(

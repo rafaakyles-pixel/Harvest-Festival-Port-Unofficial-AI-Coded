@@ -2,6 +2,7 @@
   "id": "harvestfestival:miner",
   "npc": "harvestfestival:brandon",
   "name_key": "harvestfestival.shop.miner",
+  "requires_quest": "harvestfestival:meet_brandon",
   "hours": [
     { "weekday": "monday", "open": 11000, "close": 16000 },
     { "weekday": "tuesday", "open": 11000, "close": 16000 },

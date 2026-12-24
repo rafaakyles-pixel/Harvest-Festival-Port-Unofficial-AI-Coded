@@ -76,29 +76,6 @@ Fontes em `reference/original-1.12.2/src/main/java/joshie/harvest/`: `crops/HFCr
 - Partículas somente no cliente, a cada 15 ticks, durante 6000–6250, sem chuva e com condição de combustível; respeitam configuração de partículas. Não são o mecanismo de hidratação. Velho usa dispersão menor. Chuva não bloqueia a rega diária pelo código lido.
 - `HFShops`: velho vendido pelo carpinteiro por 1 ferro + 5 cobre, sem ouro, quando ano interno >=1 ou estação ordinal >=1; ferro por 1 adamantita + 5 prata, condicionado à missão `SELL_SPRINKLER`. São dependências de aquisição, não receitas de bancada. Não implementar loja, missão nem substitutos nesta fatia.
 
-## Recortes anteriores substituídos — preservados para rastreabilidade
-
-**20-F — aspersor velho completo:** bloco/item com recursos originais, tanque, configuração padrão/consumo positivo, preenchimento manual e capability moderna, persistência/sincronização, passagem diária POST, partículas, loot de quebra e destino criativo. Não adiar tanque para criar uma versão artificialmente infinita; o padrão infinito e o modo configurável pertencem ao mesmo comportamento. Sem ferro, receitas, loja ou integração específica com outro mod.
-
-**20-G — aspersor de ferro completo:** alcance 4 e recursos próprios sobre o contrato da F; coexistência, sobreposição e fronteiras de chunks; preserva tanque/configuração/regras. Não acrescenta novos tiers ou upgrades. Critério de fechamento: ambos os aspersores e as cinco árvores da A–E entregues e validados no alcance declarado, sem declarar agricultura inteira concluída.
-
-Proposta de exposição: velho e ferro ao final de Ferramentas e blocos, tanques vazios. Exposição para testes não equivale à compra normal do original. Materiais comerciais ficam documentados sem receita inventada. Não acrescentar preço de remessa sem evidência.
-
-## Adaptação técnica e saves
-
-Reutilizar calendário normal e elegibilidade de solo por tags; novo consumidor depois de crescimento e secagem, sem dias compensados e sem force-load proposto. Não herdar automaticamente exceções do regador, ferramentas/custos de jogador ou ampliação da política vanilla. Decidir expressamente política de permissões para máquina sem jogador, fronteiras não carregadas e `disable_growth`; não alterar nether wart vanilla.
-
-Minecraft 26.2 / NeoForge 26.2.0.93 verificados nos jars locais de fontes: `BlockEntity.loadAdditional(ValueInput)` e `saveAdditional(ValueOutput)`; `Capabilities.Fluid.BLOCK` usa `ResourceHandler<FluidResource>` e contexto de face; `transfer.fluid.FluidResource` fornece codecs; `transfer.fluid.FluidUtil` usa transações e o helper `interactWithFluidHandler` tenta transferência nas duas direções. Portanto a proposta usa transferência transacional **recipiente→tanque**, e não cópia da API antiga `IFluidHandler` nem chamada direta ao helper bidirecional. Implementação concreta do armazenamento, registro da capability, sincronização e interação criativa ainda precisa de verificação detalhada antes do código; a existência dos tipos não comprova a integração.
-
-Novas entidades de bloco com quantidade/conteúdo e marcador diário, sem modificar codecs de ferramentas/cultivos existentes. Saves anteriores não contêm aspersores e não exigem conversão de conteúdo; configuração ausente assume default original 0. Não importar NBT 1.12.2. Quebra/recolocação e conservação ou descarte da água devem ser fechados pela leitura herdada de bloco/item original antes de definir o formato do item; não presumir tanque portátil.
-
-## Critérios e decisões
-
-- 20-F: testes da ordem crescer→secar→regar, 17 posições, solos inelegíveis/molhados/falha de escrita, quantidade 0/1/2/1000, consumo uma vez, custo maior que reserva, rejeição de fluidos, transação cancelada, recipientes survival/criativo, save/reload/mesmo ciclo, quebra sem duplicação e recursos/aba. Verificar inherited Forge tank/FluidUtil e loot antes da implementação. Configuração exata positiva fora dos divisores requer manter comportamento original comprovado ou decisão explícita.
-- 20-G: 161 posições, limites verticais, sobreposição de máquinas, fronteiras carregadas, dimensões e dados de variante; regressão do velho e regadores. Testes de integração para não cobrar tanque quando nenhuma alteração ocorreu. Visual de partículas em cliente não é comprovado por testes de geometria.
-- Recomendações que exigem decisão: preservar default 0 e limiar >1; expor ambos na aba aprovada sem receita; operar somente em chunks carregados, sem compensação; definir permissões de máquina e se solos sujeitos a `disable_growth` serão hidratáveis. A exceção já aprovada para regadores não autoriza automaticamente aspersores.
-- Sem implementação, testes novos ou execução manual neste levantamento. Build documental e contagem reutilizada registrados em STATUS. Cenário 8 não executado; dedicado/multiplayer pendentes; indicadores funcionais do regador não encerram cenário 8; camas por dimensão adiadas.
-
 ## Validação da implementação 20-A–E
 
 Build final aprovado: 274 testes efetivamente executados, 23 novos sobre os 251 anteriores, zero falhas/erros/ignorados; duas tarefas executadas e sete UP-TO-DATE. Distribuição por entrega e limites em [Árvores — validação](arvores-frutiferas.md#validação-da-implementação-20-ae). Capabilities reais de baldes e blocos, rollback, capacidade/fluido, matriz de custos, sobreposição nos dois sentidos, gravação/reload do marcador e ordem crescer→secar→regar testados.

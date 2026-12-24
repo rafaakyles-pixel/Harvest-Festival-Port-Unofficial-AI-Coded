@@ -20,10 +20,14 @@ public final class TreeFruitBlock extends Block {
     }
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
             net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
-        // Cross model: 0.8..15.2, rotated 45 degrees with rescale; bounds of opaque texture pixels.
-        double min = species.equals("banana") ? .8 : 2.6;
-        double top = species.equals("orange") || species.equals("peach") ? 14 : 15;
-        return Block.box(min, 1, min, 16 - min, top, 16 - min);
+        // Cross model: 0.8..15.2, rotated 45 degrees with rescale; bounds of opaque pixels in current block textures.
+        return switch (species) {
+            case "banana" -> Block.box(0.8, 1.0, 0.8, 15.2, 16.0, 15.2);
+            case "grape" -> Block.box(1.7, 0.0, 1.7, 14.3, 15.0, 14.3);
+            case "orange" -> Block.box(1.7, 0.0, 1.7, 13.4, 16.0, 13.4);
+            case "peach" -> Block.box(1.7, 1.0, 1.7, 14.3, 15.0, 14.3);
+            default -> Block.box(2.6, 1.0, 2.6, 13.4, 15.0, 13.4);
+        };
     }
     static boolean collect(BlockState state, Level level, BlockPos pos) {
         if (level.isClientSide() || level.captureBlockSnapshots || level.restoringBlockSnapshots) return false;

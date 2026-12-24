@@ -7,8 +7,5 @@
   },
   "dialogues": {
     "complete": "harvestfestival.quest.meet_brandon.complete"
-  },
-  "reward": {
-    "relationship": 250
   }
 }

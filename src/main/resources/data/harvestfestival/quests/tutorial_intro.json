@@ -1,0 +1,27 @@
+{
+  "id": "harvestfestival:tutorial_intro",
+  "npc": "harvestfestival:goddess",
+  "real_quest": true,
+  "auto_trigger": true,
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.tutorial_intro.complete"
+  },
+  "reward": {
+    "items": [
+      {
+        "item": "harvestfestival:stats_book",
+        "count": 1
+      },
+      {
+        "item": "harvestfestival:goddess_flower",
+        "count": 4
+      }
+    ],
+    "notes": [
+      "harvestfestival:goddess"
+    ]
+  }
+}

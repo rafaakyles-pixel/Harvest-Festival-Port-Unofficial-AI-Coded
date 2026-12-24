@@ -2,6 +2,7 @@
   "id": "harvestfestival:poultry",
   "npc": "harvestfestival:ashlee",
   "name_key": "harvestfestival.shop.poultry",
+  "requires_quest": "harvestfestival:meet_ashlee",
   "hours": [
     { "weekday": "monday", "open": 6000, "close": 12000 },
     { "weekday": "tuesday", "open": 6000, "close": 12000 },

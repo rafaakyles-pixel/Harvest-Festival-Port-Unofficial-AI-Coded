@@ -55,6 +55,10 @@ public final class NpcChatHooks {
         boolean isCompleted(ServerPlayer player, Identifier questId);
 
         Optional<QuestPrompt> selectOffer(ServerPlayer player, Identifier npcId);
+
+        default Optional<String> tryAutoTriggerTalkQuest(ServerPlayer player, Identifier npcId) {
+            return Optional.empty();
+        }
     }
 
     public interface ShopHook {
@@ -145,6 +149,10 @@ public final class NpcChatHooks {
 
     public static Optional<QuestPrompt> selectQuestOffer(ServerPlayer player, Identifier npcId) {
         return QUEST_HOOK.get().selectOffer(player, npcId);
+    }
+
+    public static Optional<String> tryAutoTriggerTalkQuest(ServerPlayer player, Identifier npcId) {
+        return QUEST_HOOK.get().tryAutoTriggerTalkQuest(player, npcId);
     }
 
     public static void registerShopHook(ShopHook hook) {

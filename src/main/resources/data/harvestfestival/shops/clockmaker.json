@@ -12,6 +12,7 @@
   "listings": [
     { "id": "clock", "item": "minecraft:clock", "cost": 500 },
     { "id": "compass", "item": "minecraft:compass", "cost": 150 },
-    { "id": "map", "item": "minecraft:map", "cost": 100 }
+    { "id": "map", "item": "minecraft:map", "cost": 100 },
+    { "id": "calendar", "item": "harvestfestival:calendar", "cost": 750 }
   ]
 }

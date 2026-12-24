@@ -102,6 +102,9 @@ public final class ShopRegistry extends SimplePreparableReloadListener<ShopRegis
             long timeOfDay,
             Predicate<Identifier> completedQuests,
             Optional<FestivalDefinition> activeFestival) {
+        if (!shop.isUnlocked(completedQuests)) {
+            return false;
+        }
         if (activeFestival != null && activeFestival.isPresent() && !activeFestival.get().shopsOpen()) {
             return false;
         }

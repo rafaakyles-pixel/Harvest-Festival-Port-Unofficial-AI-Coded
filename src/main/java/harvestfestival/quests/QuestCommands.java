@@ -102,6 +102,7 @@ public final class QuestCommands {
             return 0;
         }
         PlayerQuests.complete(player, questId);
+        QuestActions.revokeBlockedActiveQuests(player, questId);
         ctx.getSource().sendSuccess(() -> Component.translatable(
                 "commands.harvestfestival.quest.complete",
                 questId.toString(),

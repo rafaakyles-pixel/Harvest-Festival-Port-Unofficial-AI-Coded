@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "harvestfestival:block/red_magic_flower"
+  },
+  "render_type": "minecraft:cutout"
+}

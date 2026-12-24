@@ -18,7 +18,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 description='''
 Portabilidade pessoal do Harvest Festival 0.6.x.
-Fase 2: saldo de ouro, calendário básico e comandos administrativos.
+Fase 3: port modular de sistemas para Minecraft 26.2 / NeoForge.
 '''
 
 [[dependencies.${mod_id}]]

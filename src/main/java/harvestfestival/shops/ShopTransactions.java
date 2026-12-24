@@ -58,6 +58,7 @@ public final class ShopTransactions {
         INVALID_QUANTITY,
         SHOP_CLOSED,
         OUT_OF_SEASON,
+        DATE_LOCKED,
         QUEST_REQUIRED,
         MARRIAGE_ELIGIBILITY_REQUIRED,
         OUT_OF_STOCK,
@@ -150,6 +151,9 @@ public final class ShopTransactions {
         if (!listing.isAvailableIn(date.season())) {
             return new PurchaseCheck(RejectionReason.OUT_OF_SEASON, 0L);
         }
+        if (!listing.isAvailableOn(date)) {
+            return new PurchaseCheck(RejectionReason.DATE_LOCKED, 0L);
+        }
         if (listing.requiresQuest().isPresent() && !completedQuests.test(listing.requiresQuest().get())) {
             return new PurchaseCheck(RejectionReason.QUEST_REQUIRED, 0L);
         }
@@ -220,6 +224,18 @@ public final class ShopTransactions {
             }
             if (townOpt.map(t -> t.hasBuiltBuilding(def.id())).orElse(false)) {
                 return RejectionReason.BUILDING_ALREADY_BUILT;
+            }
+        }
+        return RejectionReason.OK;
+    }
+
+    public static RejectionReason checkRequiredBuildings(List<Identifier> requiredBuildings, Optional<Town> townOpt) {
+        if (requiredBuildings == null || requiredBuildings.isEmpty()) {
+            return RejectionReason.OK;
+        }
+        for (Identifier req : requiredBuildings) {
+            if (townOpt.isEmpty() || !townOpt.get().hasBuiltBuilding(req)) {
+                return RejectionReason.BUILDING_REQUIREMENT_MISSING;
             }
         }
         return RejectionReason.OK;
@@ -476,6 +492,11 @@ public final class ShopTransactions {
             }
             deliveredStack = BlueprintItem.createStack(defOpt.get().id());
         } else {
+            Optional<Town> townOpt = TownSavedData.get(serverLevel).findClosest(player.blockPosition());
+            if (checkRequiredBuildings(listing.requiresBuildings(), townOpt) != RejectionReason.OK) {
+                sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, false);
+                return;
+            }
             Item item = BuiltInRegistries.ITEM.getOptional(listing.item()).orElse(Items.AIR);
             if (item == Items.AIR) {
                 sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, false);
@@ -741,7 +762,7 @@ public final class ShopTransactions {
         ServerLevel serverLevel = player.level() instanceof ServerLevel sl ? sl : null;
 
         List<ShopOfferSnapshot> offers = new ArrayList<>();
-        for (ShopListing listing : shop.buyListingsFor(date.season(), completedQuests, marriageEligible)) {
+        for (ShopListing listing : shop.buyListingsFor(date, completedQuests, marriageEligible)) {
             List<MaterialCost> materials = buildMaterialCosts(inventoryStacks, listing.materials());
             if (listing.isBlueprint()) {
                 Identifier buildingId = listing.buildingId().orElseThrow();
@@ -765,6 +786,9 @@ public final class ShopTransactions {
                         materials,
                         0L));
             } else {
+                if (checkRequiredBuildings(listing.requiresBuildings(), townOpt) != RejectionReason.OK) {
+                    continue;
+                }
                 Item item = BuiltInRegistries.ITEM.getOptional(listing.item()).orElse(Items.AIR);
                 if (item == Items.AIR) {
                     continue;

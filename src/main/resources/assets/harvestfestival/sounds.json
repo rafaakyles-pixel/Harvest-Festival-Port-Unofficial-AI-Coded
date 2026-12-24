@@ -1,0 +1,8 @@
+{
+  "goddess_spawn": {
+    "subtitle": "subtitles.harvestfestival.goddess_spawn",
+    "sounds": [
+      "harvestfestival:goddess"
+    ]
+  }
+}

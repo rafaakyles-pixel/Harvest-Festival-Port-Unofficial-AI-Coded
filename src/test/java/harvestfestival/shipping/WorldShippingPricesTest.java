@@ -91,4 +91,19 @@ class WorldShippingPricesTest {
             }
         }
     }
+
+    @Test
+    void registersShippingCommandTreeRequiringGamemasters() {
+        var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
+        dispatcher.register(ShippingCommands.buildCommand());
+
+        var hfNode = dispatcher.getRoot().getChild("hf");
+        assertNotNull(hfNode);
+        var shippingNode = hfNode.getChild("shipping");
+        assertNotNull(shippingNode);
+        assertNotNull(shippingNode.getChild("set").getChild("item").getChild("value").getCommand());
+        assertNotNull(shippingNode.getChild("remove").getChild("item").getCommand());
+        assertNotNull(shippingNode.getChild("list").getCommand());
+        assertThrows(NullPointerException.class, () -> shippingNode.getRequirement().test(null));
+    }
 }

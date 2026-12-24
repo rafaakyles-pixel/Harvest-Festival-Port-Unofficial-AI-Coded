@@ -20,6 +20,13 @@ Após receber as consequências, o responsável escolheu **“Converter e preser
 - Consequências aprovadas: quebra/drop, cópia, descascamento e suporte do tronco seguem vanilla também nas posições inferiores. Recolocar tora não recria produtor; último vínculo removido encerra a árvore. Fontes originais reconferidas: `StateHandlerTree`, `GrowthHandlerHFTree`, `BlockHFCrops` e `DropHandlerTree`; transformação física é divergência solicitada, não paridade alegada.
 - Cinco testes novos de maturação/migração cobrem cinco espécies/quatro rotações, rollback em cada metade, vínculos/ciclo, conversão parcial/idempotente, save/reload, pontos virtuais e elegibilidade da farinha. Algoritmos/adaptadores e codecs não substituem jogo, permissões de terceiros, consumo real no cliente ou rede. Resultado no STATUS; aceite manual pendente.
 
+- **Atualização Fatia 45.1 (23/12/2026 — Decisão A3):** o responsável substituiu as 4 texturas de bloco `*_fruit.png` (`banana`, `grape`, `orange`, `peach`) pelas texturas de inventário e aprovou recalcular as caixas de seleção em `TreeFruitBlock.getShape` (mantendo `noCollision`):
+  - `banana`: `(0.8, 1.0, 0.8) → (15.2, 16.0, 15.2)` (`minX=0, maxX=15, minY=0, maxY=14`)
+  - `grape`: `(1.7, 0.0, 1.7) → (14.3, 15.0, 14.3)` (`minX=1, maxX=14, minY=1, maxY=15`)
+  - `orange`: `(1.7, 0.0, 1.7) → (13.4, 16.0, 13.4)` (`minX=1, maxX=13, minY=0, maxY=15`)
+  - `peach`: `(1.7, 1.0, 1.7) → (14.3, 15.0, 14.3)` (`minX=1, maxX=14, minY=1, maxY=14`)
+  - `apple` (padrão): `(2.6, 1.0, 2.6) → (13.4, 15.0, 13.4)`
+
 ## Cópia pelo botão central — fatia 21-C.2
 
 Implementação do recorte solicitado em 27/11/2026. O responsável confirmou os aceites 20, 21-A, 21-B, 21-C e 21-C.1, incluindo decay; isso não amplia cobertura dedicada/multiplayer. Evidências abaixo são leitura de fontes e testes automatizados, não observação em jogo.
@@ -198,32 +205,6 @@ Fontes relativas a `reference/original-1.12.2/src/main/java/joshie/harvest/`: `c
 | Banana / 20-E | 15 / 30 / 55 / 60 / 56 | 3×3 | Verão | 2500 / 300 | YEAR3 | 55 |
 
 Estágios são valores absolutos, não dias restantes desde plantio no estágio 1. Banana usa toras de selva; demais, carvalho. Maçã produz `minecraft:apple`; demais produtos são HF. Templates contêm estados/meta de troncos orientados e folhas por espécie; sua conversão precisa preservar coordenadas, eixos e os offsets de cada handler, nas quatro rotações. Leitura estrutural dos cinco JSON realizada; aparência não validada.
-
-## Proposta anterior substituída — preservada para rastreabilidade
-
-- **20-A:** macieira completa, semente até árvore produtiva, folhas/fruto, recursos originais, plantio individual, ciclo próprio, template, quebra e remessa. Inclui infraestrutura estritamente necessária às cinco árvores; não é entrega apenas de scaffolding. Maçã vanilla preserva identidade/alimentação e destinos; preço por tag implica aceitar também maçãs de outras origens, sem rastrear proveniência.
-- **20-B:** pessegueiro completo sobre o contrato da A, incluindo produto próprio, verão, template/recursos e remessa. Revalida a coexistência das espécies e a troca de estação.
-- **20-C:** laranjeira completa, ciclo mais longo, raio 3, template/recursos e remessa. Revalida limites de área/rotação.
-- **20-D:** árvore de uva completa, raio 2 com ciclo longo, outono, template/recursos e remessa. Não introduzir treliça ou mecânica de videira ausente no original.
-- **20-E:** bananeira completa, folha tropical/tora de selva, raio 1, retorno em quatro incrementos, template/recursos e remessa; fecha as cinco espécies, não agricultura inteira.
-- Cada entrega inclui tags, dados, loot, en_us/pt_br, proveniência MIT e testes próprios. Proposta criativa: sacos ao final de Sementes na ordem A–E; quatro produtos HF somente na busca; maçã nos destinos vanilla; bases/topos/frutos técnicos fora das abas. Destino de folhas obtíveis: somente busca, sujeito à aprovação. Não alterar slots 0–109.
-- Fora: lojas e aquisição survival nova, NPCs, cidade, missões, receitas inventadas, alimentação conjunta dos produtos HF, animais, chuva, worldgen, milho duplo, nether wart HF e ampliação da foice. Requisitos comerciais ficam como dependências comprovadas, sem simulação de lojas.
-
-## Adaptação técnica anterior — complementada pela revisão vigente
-
-Proposta nos pacotes existentes `harvestfestival.crops` e consumidores já autorizados; sem novo pacote de sistema ou mixin presumido. Definição de árvore e templates em dados próprios, separados do codec vigente de hortaliças; motor específico pode reutilizar infraestrutura de calendário/permissões, sem aplicar morte sazonal das hortaliças. Preservar a base produtora e persistir espécie, estágio e marcador diário necessário, com sincronização servidor→cliente. Formato definitivo será fixado antes da 20-A; não renumerar registros/slots nem reinterpretar saves anteriores. Não migrar saves 1.12.2. Ausência de definição deve congelar dados, não apagar árvore.
-
-Fonte exata consultada: `build/moddev/artifacts/minecraft-patched-26.2.0.93-sources.jar`: `BlockEntity.loadAdditional(ValueInput)`/`saveAdditional(ValueOutput)` e `StructureTemplate.placeInWorld`/`StructurePlaceSettings` existem. `LeavesBlock` moderno tem distância de decay 7, `PERSISTENT` e `WATERLOGGED`: usar vanilla sem adaptação altera o alcance original 4. Proposta: bloco de folhas próprio, regras por tags e decay fiel, sem adotar água/alcance novos implicitamente. Templates podem usar posições/estados em JSON com rotação; existência de `StructureTemplate` não prova equivalência da política de substituição. API exata do predicado equivalente a `canBeReplacedByLeaves`, suporte Plains, tesoura/Silk Touch e callbacks de quebra **ainda não verificados integralmente**; portas de entrada obrigatórias antes da implementação, não resultados aprovados.
-
-Critérios automatizados de cada recorte: limites de estágio; inverno/fora da estação/estação nula; ausência de dependência de água; uma semente/um destino; reprodução das coordenadas/eixos nas quatro rotações; apenas folha da espécie admite fruto; limite de tentativas e reset sem sucesso; quebra/clique/criativo sem duplicação; remoção sazonal global de frutos; save/reload sem repetir dia; loot/preços/tags/traduções/recursos. A acrescenta testes de compatibilidade dos saves e slots antigos, permissões e par juvenil; B–E devem verificar seus dados e diferenças, não duplicar mecanicamente a suíte inteira. Toda entrega executa build e distingue testes novos/total/UP-TO-DATE. Validação visual e dedicada permanecem necessárias; nenhum teste novo foi criado neste levantamento.
-
-## Decisões do levantamento anterior — substituídas pela revisão acima
-
-1. Adotar exceção de árvores fiel ao original: estação nula no Nether/End preservada, árvore sobrevive/cresce sem fruto; hortaliças continuam murchando como aprovado na 19-A.
-2. Autorizar plantio individual em suportes Plains comprovados, separado da exigência de farmland central das hortaliças; conjunto exato depende da leitura herdada restante.
-3. Recomenda-se impedir sobrescrita do topo juvenil e exigir permissões/área carregada antes de alterações, sem carregar chunks à força. Definir se template deve continuar parcial como no original ou aguardar área integralmente viável. Recomendada proteção integral antes da transição; é divergência proposta, não aprovação herdada da grama.
-4. Confirmar destinos criativos acima e remessa de qualquer maçã vanilla por tag a 100, sem política vanilla nova.
-5. Manter particularidades comprovadas: reset após tentativa de fruto falha e fruto sem regra automática de suporte. Eventual correção deve receber decisão própria. Quebra/encantamentos herdados ainda devem ser fechados, sem preencher lacunas por conveniência.
 
 ## Validação da implementação 20-A–E
 

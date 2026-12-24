@@ -151,18 +151,40 @@ class ShopTransactionsTest {
     void questConditionedHoursAndListingsGateSnapshotsAndPurchases() throws Exception {
         ShopDefinition general = loadRealShop("general");
         ShopDefinition carpenter = loadRealShop("carpenter");
+        Identifier meetJenni = Identifier.parse("harvestfestival:meet_jenni");
         Identifier openWednesdays = Identifier.parse("harvestfestival:open_wednesdays");
+        Identifier tutorialCarpenter = Identifier.parse("harvestfestival:tutorial_carpenter");
         Identifier sellSprinkler = Identifier.parse("harvestfestival:sell_sprinkler");
 
         CalendarDate wednesdaySpring = CalendarDate.of(3, Season.SPRING, 1);
         assertEquals(DayOfWeek.WEDNESDAY, wednesdaySpring.weekday());
         ShopListing turnipSeeds = general.findListing("turnip_seeds").orElseThrow();
+        ShopListing cucumberSeeds = general.findListing("cucumber_seeds").orElseThrow();
+        ShopListing strawberrySeeds = general.findListing("strawberry_seeds").orElseThrow();
 
         assertEquals(ShopTransactions.RejectionReason.SHOP_CLOSED,
                 ShopTransactions.validatePurchase(
                         general, turnipSeeds, wednesdaySpring, 12000L, 0, 1000L, 1, q -> false).reason());
+        assertEquals(ShopTransactions.RejectionReason.SHOP_CLOSED,
+                ShopTransactions.validatePurchase(
+                        general, turnipSeeds, wednesdaySpring, 12000L, 0, 1000L, 1, openWednesdays::equals).reason());
         assertTrue(ShopTransactions.validatePurchase(
-                general, turnipSeeds, wednesdaySpring, 12000L, 0, 1000L, 1, openWednesdays::equals).isAllowed());
+                general, turnipSeeds, wednesdaySpring, 12000L, 0, 1000L, 1,
+                q -> meetJenni.equals(q) || openWednesdays.equals(q)).isAllowed());
+        assertEquals(ShopTransactions.RejectionReason.DATE_LOCKED,
+                ShopTransactions.validatePurchase(
+                        general, cucumberSeeds, wednesdaySpring, 12000L, 0, 1000L, 1,
+                        q -> meetJenni.equals(q) || openWednesdays.equals(q)).reason());
+        assertTrue(ShopTransactions.validatePurchase(
+                general, cucumberSeeds, CalendarDate.of(3, Season.SPRING, 2), 12000L, 0, 1000L, 1,
+                q -> meetJenni.equals(q) || openWednesdays.equals(q)).isAllowed());
+        assertEquals(ShopTransactions.RejectionReason.DATE_LOCKED,
+                ShopTransactions.validatePurchase(
+                        general, strawberrySeeds, CalendarDate.of(3, Season.SPRING, 2), 12000L, 0, 1000L, 1,
+                        q -> meetJenni.equals(q) || openWednesdays.equals(q)).reason());
+        assertTrue(ShopTransactions.validatePurchase(
+                general, strawberrySeeds, CalendarDate.of(3, Season.SPRING, 3), 12000L, 0, 1000L, 1,
+                q -> meetJenni.equals(q) || openWednesdays.equals(q)).isAllowed());
 
         assertEquals(17, carpenter.listingsFor(Season.SPRING, q -> false).size());
         assertEquals(18, carpenter.listingsFor(Season.SPRING, sellSprinkler::equals).size());
@@ -172,13 +194,24 @@ class ShopTransactionsTest {
         assertEquals(14, carpenter.demolishListingsFor(Season.SPRING, q -> false, false).size());
         assertEquals(17, carpenter.buyListingsFor(Season.SPRING, q -> false, false).size());
         assertEquals(18, carpenter.buyListingsFor(Season.SPRING, sellSprinkler::equals, false).size());
+        ShopListing oldSprinkler = carpenter.findListing("old_sprinkler").orElseThrow();
         ShopListing ironSprinkler = carpenter.findListing("iron_sprinkler").orElseThrow();
         CalendarDate mondaySpring = CalendarDate.of(1, Season.SPRING, 1);
-        assertEquals(ShopTransactions.RejectionReason.QUEST_REQUIRED,
+        CalendarDate summerDay1 = CalendarDate.of(1, Season.SUMMER, 1);
+        assertEquals(ShopTransactions.RejectionReason.SHOP_CLOSED,
                 ShopTransactions.validatePurchase(
                         carpenter, ironSprinkler, mondaySpring, 12000L, 0, 5000L, 1, q -> false).reason());
+        assertEquals(ShopTransactions.RejectionReason.DATE_LOCKED,
+                ShopTransactions.validatePurchase(
+                        carpenter, oldSprinkler, mondaySpring, 12000L, 0, 5000L, 1, tutorialCarpenter::equals).reason());
         assertTrue(ShopTransactions.validatePurchase(
-                carpenter, ironSprinkler, mondaySpring, 12000L, 0, 5000L, 1, sellSprinkler::equals).isAllowed());
+                carpenter, oldSprinkler, summerDay1, 12000L, 0, 5000L, 1, tutorialCarpenter::equals).isAllowed());
+        assertEquals(ShopTransactions.RejectionReason.QUEST_REQUIRED,
+                ShopTransactions.validatePurchase(
+                        carpenter, ironSprinkler, mondaySpring, 12000L, 0, 5000L, 1, tutorialCarpenter::equals).reason());
+        assertTrue(ShopTransactions.validatePurchase(
+                carpenter, ironSprinkler, mondaySpring, 12000L, 0, 5000L, 1,
+                q -> tutorialCarpenter.equals(q) || sellSprinkler.equals(q)).isAllowed());
     }
 
     @Test
@@ -407,16 +440,17 @@ class ShopTransactionsTest {
         assertTrue(general.listingsFor(Season.WINTER, q -> false, true).stream()
                 .anyMatch(l -> "blue_feather".equals(l.id())));
 
+        Identifier meetJenni = Identifier.parse("harvestfestival:meet_jenni");
         assertEquals(ShopTransactions.RejectionReason.MARRIAGE_ELIGIBILITY_REQUIRED,
                 ShopTransactions.validatePurchase(
-                        general, blueFeather, winterMonday, 12000L, 0, 5000L, 1, q -> false, false).reason());
+                        general, blueFeather, winterMonday, 12000L, 0, 5000L, 1, meetJenni::equals, false).reason());
         var allowed = ShopTransactions.validatePurchase(
-                general, blueFeather, winterMonday, 12000L, 0, 5000L, 1, q -> false, true);
+                general, blueFeather, winterMonday, 12000L, 0, 5000L, 1, meetJenni::equals, true);
         assertTrue(allowed.isAllowed());
         assertEquals(1000L, allowed.totalCost());
         assertEquals(ShopTransactions.RejectionReason.OUT_OF_STOCK,
                 ShopTransactions.validatePurchase(
-                        general, blueFeather, winterMonday, 12000L, 0, 5000L, 2, q -> false, true).reason());
+                        general, blueFeather, winterMonday, 12000L, 0, 5000L, 2, meetJenni::equals, true).reason());
     }
 
     @Test
@@ -439,16 +473,18 @@ class ShopTransactionsTest {
                 "harvestfestival.festival.market",
                 true);
 
-        assertTrue(ShopRegistry.isOpen(general, springMonday, 12000L, q -> false, Optional.empty()));
-        assertFalse(ShopRegistry.isOpen(general, springMonday, 12000L, q -> false, Optional.of(closedFestival)));
-        assertTrue(ShopRegistry.isOpen(general, springMonday, 12000L, q -> false, Optional.of(openFestival)));
+        Identifier meetJenni = Identifier.parse("harvestfestival:meet_jenni");
+        assertTrue(ShopRegistry.isOpen(general, springMonday, 12000L, meetJenni::equals, Optional.empty()));
+        assertFalse(ShopRegistry.isOpen(general, springMonday, 12000L, q -> false, Optional.empty()));
+        assertFalse(ShopRegistry.isOpen(general, springMonday, 12000L, meetJenni::equals, Optional.of(closedFestival)));
+        assertTrue(ShopRegistry.isOpen(general, springMonday, 12000L, meetJenni::equals, Optional.of(openFestival)));
 
         assertEquals(ShopTransactions.RejectionReason.SHOP_CLOSED,
                 ShopTransactions.validatePurchase(
                         general, turnipSeeds, springMonday, 12000L, 0, 1000L, 1,
-                        q -> false, false, Optional.of(closedFestival)).reason());
+                        meetJenni::equals, false, Optional.of(closedFestival)).reason());
         assertTrue(ShopTransactions.validatePurchase(
                 general, turnipSeeds, springMonday, 12000L, 0, 1000L, 1,
-                q -> false, false, Optional.of(openFestival)).isAllowed());
+                meetJenni::equals, false, Optional.of(openFestival)).isAllowed());
     }
 }

@@ -58,8 +58,24 @@ public final class PlayerQuests {
         return revokeOn(player, questId);
     }
 
+    public static boolean recordTradeUse(
+            ServerPlayer player, Identifier questId, QuestDefinition.TradeLimit limit, long currentDay) {
+        return recordTradeUseOn(player, questId, limit, currentDay);
+    }
+
     public static boolean purge(ServerPlayer player) {
         return purgeOn(player);
+    }
+
+    static boolean recordTradeUseOn(
+            IAttachmentHolder holder, Identifier questId, QuestDefinition.TradeLimit limit, long currentDay) {
+        QuestProgressData current = holder.getData(QUESTS);
+        QuestProgressData updated = current.recordTradeUse(questId, limit, currentDay);
+        if (!updated.equals(current)) {
+            holder.setData(QUESTS, updated);
+            return true;
+        }
+        return false;
     }
 
     static boolean startOn(IAttachmentHolder holder, Identifier questId) {

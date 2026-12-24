@@ -2,7 +2,7 @@
   "id": "harvestfestival:sell_sprinkler",
   "npc": "harvestfestival:yulif",
   "requires_quests": [
-    "harvestfestival:meet_yulif"
+    "harvestfestival:tutorial_carpenter"
   ],
   "min_relationship": 15000,
   "objective": {

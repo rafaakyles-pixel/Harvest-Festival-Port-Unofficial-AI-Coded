@@ -414,7 +414,8 @@ class CalendarKnowledgeTest {
             assertImageDimensions(cl, base + "icons/" + icon + ".png", 16, 16);
         }
 
-        // Validate all 40 composed seasonal overlays (1:1 botanical composites) and archived user parts.
+        // Validate all 40 composed seasonal overlays (1:1 botanical composites).
+        // Unused source parts were moved to ui-staging/calendar_parts/ in Fatia 45.1.
         for (Season season : Season.values()) {
             String s = base + "seasons/" + season.serializedName() + "/";
             assertImageDimensions(cl, s + "corner_tl.png", 64, 48);
@@ -427,8 +428,6 @@ class CalendarKnowledgeTest {
             assertImageDimensions(cl, s + "edge_left.png", 22, 64);
             assertImageDimensions(cl, s + "edge_right.png", 22, 64);
             assertImageDimensions(cl, s + "edge_bottom.png", 64, 20);
-            assertNotNull(cl.getResource(s + "parts/ramo_horizontal.png"), "Missing archived part ramo_horizontal for " + season);
-            assertNotNull(cl.getResource(s + "parts/tufo_folhas.png"), "Missing archived part tufo_folhas for " + season);
         }
 
         // Validate ping-pong marquee scrolling helper for long event labels.

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "harvestfestival:block/pinkcat_flower"
+  },
+  "render_type": "minecraft:cutout"
+}

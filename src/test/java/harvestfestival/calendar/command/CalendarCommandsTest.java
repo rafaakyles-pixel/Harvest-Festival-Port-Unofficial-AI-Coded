@@ -142,4 +142,18 @@ class CalendarCommandsTest {
         assertThrows(NullPointerException.class, () -> hfNode.getChild("calendar").getRequirement().test(null));
         assertThrows(NullPointerException.class, () -> hfNode.getChild("time").getRequirement().test(null));
     }
+
+    @Test
+    void registersWeatherCommandTreeRequiringGamemasters() {
+        var dispatcher = new CommandDispatcher<CommandSourceStack>();
+        dispatcher.register(WeatherCommands.buildCommand());
+
+        var hfNode = dispatcher.getRoot().getChild("hf");
+        assertNotNull(hfNode);
+        var weatherNode = hfNode.getChild("weather");
+        assertNotNull(weatherNode);
+        assertNotNull(weatherNode.getCommand());
+        assertNotNull(weatherNode.getChild("weather").getCommand());
+        assertThrows(NullPointerException.class, () -> weatherNode.getRequirement().test(null));
+    }
 }

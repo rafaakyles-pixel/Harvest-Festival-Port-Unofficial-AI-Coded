@@ -16,13 +16,17 @@ public final class GoldCommands {
     private GoldCommands() {}
 
     public static void register(RegisterCommandsEvent event) {
+        event.getDispatcher().register(buildCommand());
+    }
+
+    static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildCommand() {
         var gold = Commands.literal("gold")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
         addOperations(gold, false);
         var player = Commands.argument("player", EntityArgument.player());
         addOperations(player, true);
         gold.then(player);
-        event.getDispatcher().register(Commands.literal("hf").then(gold));
+        return Commands.literal("hf").then(gold);
     }
 
     private static void addOperations(ArgumentBuilder<CommandSourceStack, ?> parent, boolean targeted) {

@@ -176,6 +176,10 @@ public final class CropTestSupport implements AutoCloseable {
         TreeDefinitions.INSTANCE.apply(TreeDefinitions.INSTANCE.prepare(manager, null), manager, null);
     }
     public static void bindItems() {
+        for (var flower : harvestfestival.gathering.GatheringContent.ALL_FLOWERS) {
+            flower.get().asItem().builtInRegistryHolder()
+                    .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        }
         for (var block : FieldResources.ALL.values()) block.get().asItem().builtInRegistryHolder()
                 .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
         for (var tree : OrchardContent.TREES.values()) for (var item : List.of(tree.seed().get(), tree.product().get(), tree.leaves().get().asItem()))

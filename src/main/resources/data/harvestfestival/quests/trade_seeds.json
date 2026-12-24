@@ -1,0 +1,59 @@
+{
+  "id": "harvestfestival:trade_seeds",
+  "npc": "harvestfestival:jade",
+  "real_quest": true,
+  "repeatable": true,
+  "requires_quests": [
+    "harvestfestival:tutorial_crops"
+  ],
+  "requires_not_quests": [
+    "harvestfestival:meet_jenni"
+  ],
+  "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+  ],
+  "trade_limit": {
+    "max_uses": 10,
+    "cooldown_days": 5,
+    "initial_used": 3
+  },
+  "objective": {
+    "type": "deliver",
+    "item": "#minecraft:flowers",
+    "count": 5
+  },
+  "dialogues": {
+    "start": "harvestfestival.quest.trade_seeds.start",
+    "reminder": "harvestfestival.quest.trade_seeds.reminder",
+    "complete": "harvestfestival.quest.trade_seeds.complete"
+  },
+  "reward": {
+    "seasonal_items": {
+      "spring": [
+        {
+          "item": "harvestfestival:turnip_seeds",
+          "count": 1
+        }
+      ],
+      "summer": [
+        {
+          "item": "harvestfestival:onion_seeds",
+          "count": 1
+        }
+      ],
+      "autumn": [
+        {
+          "item": "harvestfestival:spinach_seeds",
+          "count": 1
+        }
+      ]
+    },
+    "rare_item": {
+      "item": "harvestfestival:tutorial_turnip_seeds",
+      "count": 1,
+      "chance_denominator": 30
+    }
+  }
+}

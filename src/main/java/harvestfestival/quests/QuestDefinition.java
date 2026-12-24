@@ -3,16 +3,11 @@ package harvestfestival.quests;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import harvestfestival.calendar.Season;
 import harvestfestival.player.RelationshipData;
-import harvestfestival.quests.QuestDefinition.Dialogues;
-import harvestfestival.quests.QuestDefinition.ItemMatcher;
-import harvestfestival.quests.QuestDefinition.ItemReward;
-import harvestfestival.quests.QuestDefinition.Objective;
-import harvestfestival.quests.QuestDefinition.ObjectiveType;
-import harvestfestival.quests.QuestDefinition.Reward;
-
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -32,7 +27,13 @@ public record QuestDefinition(
         Objective objective,
         Dialogues dialogues,
         Reward reward,
-        boolean realQuest
+        boolean realQuest,
+        Reward startReward,
+        boolean repeatable,
+        boolean autoTrigger,
+        List<Identifier> requiresNotQuests,
+        List<Season> seasons,
+        Optional<TradeLimit> tradeLimit
 ) {
     public static final int MAX_DELIVER_COUNT = 640;
     public static final int MAX_ITEM_REWARD_COUNT = 64;
@@ -48,7 +49,13 @@ public record QuestDefinition(
             Objective.CODEC.fieldOf("objective").forGetter(RawQuest::objective),
             Dialogues.CODEC.fieldOf("dialogues").forGetter(RawQuest::dialogues),
             Reward.CODEC.optionalFieldOf("reward", Reward.NONE).forGetter(RawQuest::reward),
-            Codec.BOOL.optionalFieldOf("real_quest", true).forGetter(RawQuest::realQuest)
+            Codec.BOOL.optionalFieldOf("real_quest", true).forGetter(RawQuest::realQuest),
+            Reward.CODEC.optionalFieldOf("start_reward", Reward.NONE).forGetter(RawQuest::startReward),
+            Codec.BOOL.optionalFieldOf("repeatable", false).forGetter(RawQuest::repeatable),
+            Codec.BOOL.optionalFieldOf("auto_trigger", false).forGetter(RawQuest::autoTrigger),
+            Identifier.CODEC.listOf().optionalFieldOf("requires_not_quests", List.of()).forGetter(RawQuest::requiresNotQuests),
+            Season.CODEC.listOf().optionalFieldOf("seasons", List.of()).forGetter(RawQuest::seasons),
+            TradeLimit.CODEC.optionalFieldOf("trade_limit").forGetter(RawQuest::tradeLimit)
     ).apply(i, RawQuest::new)).flatXmap(
             raw -> {
                 String resolvedTitleKey = raw.titleKey()
@@ -63,7 +70,13 @@ public record QuestDefinition(
                         raw.objective(),
                         raw.dialogues(),
                         raw.reward(),
-                        raw.realQuest()
+                        raw.realQuest(),
+                        raw.startReward(),
+                        raw.repeatable(),
+                        raw.autoTrigger(),
+                        raw.requiresNotQuests(),
+                        raw.seasons(),
+                        raw.tradeLimit()
                 ));
             },
             def -> DataResult.success(new RawQuest(
@@ -75,7 +88,13 @@ public record QuestDefinition(
                     def.objective(),
                     def.dialogues(),
                     def.reward(),
-                    def.realQuest()
+                    def.realQuest(),
+                    def.startReward(),
+                    def.repeatable(),
+                    def.autoTrigger(),
+                    def.requiresNotQuests(),
+                    def.seasons(),
+                    def.tradeLimit()
             ))
     );
 
@@ -88,7 +107,55 @@ public record QuestDefinition(
             Objective objective,
             Dialogues dialogues,
             Reward reward) {
-        this(id, npcId, titleKey, requiresQuests, minRelationship, objective, dialogues, reward, true);
+        this(id, npcId, titleKey, requiresQuests, minRelationship, objective, dialogues, reward,
+                true, Reward.NONE, false, false, List.of(), List.of(), Optional.empty());
+    }
+
+    public QuestDefinition(
+            Identifier id,
+            Identifier npcId,
+            String titleKey,
+            List<Identifier> requiresQuests,
+            int minRelationship,
+            Objective objective,
+            Dialogues dialogues,
+            Reward reward,
+            boolean realQuest) {
+        this(id, npcId, titleKey, requiresQuests, minRelationship, objective, dialogues, reward,
+                realQuest, Reward.NONE, false, false, List.of(), List.of(), Optional.empty());
+    }
+
+    public QuestDefinition(
+            Identifier id,
+            Identifier npcId,
+            String titleKey,
+            List<Identifier> requiresQuests,
+            int minRelationship,
+            Objective objective,
+            Dialogues dialogues,
+            Reward reward,
+            boolean realQuest,
+            Reward startReward,
+            boolean repeatable) {
+        this(id, npcId, titleKey, requiresQuests, minRelationship, objective, dialogues, reward,
+                realQuest, startReward, repeatable, false, List.of(), List.of(), Optional.empty());
+    }
+
+    public QuestDefinition(
+            Identifier id,
+            Identifier npcId,
+            String titleKey,
+            List<Identifier> requiresQuests,
+            int minRelationship,
+            Objective objective,
+            Dialogues dialogues,
+            Reward reward,
+            boolean realQuest,
+            Reward startReward,
+            boolean repeatable,
+            boolean autoTrigger) {
+        this(id, npcId, titleKey, requiresQuests, minRelationship, objective, dialogues, reward,
+                realQuest, startReward, repeatable, autoTrigger, List.of(), List.of(), Optional.empty());
     }
 
     public QuestDefinition {
@@ -99,10 +166,66 @@ public record QuestDefinition(
             titleKey = defaultTitleKey(id);
         }
         requiresQuests = requiresQuests == null ? List.of() : List.copyOf(requiresQuests);
+        requiresNotQuests = requiresNotQuests == null ? List.of() : List.copyOf(requiresNotQuests);
+        seasons = seasons == null ? List.of() : List.copyOf(seasons);
+        tradeLimit = tradeLimit == null ? Optional.empty() : tradeLimit;
         if (minRelationship < 0 || minRelationship > RelationshipData.MAX_POINTS) {
             throw new IllegalArgumentException("minRelationship out of range: " + minRelationship);
         }
         reward = reward == null ? Reward.NONE : reward;
+        startReward = startReward == null ? Reward.NONE : startReward;
+    }
+
+    public record TradeLimit(int maxUses, int cooldownDays, int initialUsed) {
+        public static final Codec<TradeLimit> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.INT.validate(v -> v >= 1
+                        ? DataResult.success(v)
+                        : DataResult.error(() -> "trade_limit.max_uses must be >= 1: " + v))
+                        .fieldOf("max_uses").forGetter(TradeLimit::maxUses),
+                Codec.INT.validate(v -> v >= 1
+                        ? DataResult.success(v)
+                        : DataResult.error(() -> "trade_limit.cooldown_days must be >= 1: " + v))
+                        .fieldOf("cooldown_days").forGetter(TradeLimit::cooldownDays),
+                Codec.INT.validate(v -> v >= 0
+                        ? DataResult.success(v)
+                        : DataResult.error(() -> "trade_limit.initial_used must be >= 0: " + v))
+                        .optionalFieldOf("initial_used", 0).forGetter(TradeLimit::initialUsed)
+        ).apply(i, TradeLimit::new));
+
+        public TradeLimit {
+            if (maxUses < 1) {
+                throw new IllegalArgumentException("maxUses must be >= 1: " + maxUses);
+            }
+            if (cooldownDays < 1) {
+                throw new IllegalArgumentException("cooldownDays must be >= 1: " + cooldownDays);
+            }
+            if (initialUsed < 0 || initialUsed > maxUses) {
+                throw new IllegalArgumentException("initialUsed out of range [0.." + maxUses + "]: " + initialUsed);
+            }
+        }
+    }
+
+    public record RareItemReward(Identifier item, int count, int chanceDenominator) {
+        public static final Codec<RareItemReward> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Identifier.CODEC.fieldOf("item").forGetter(RareItemReward::item),
+                Codec.intRange(1, MAX_ITEM_REWARD_COUNT).optionalFieldOf("count", 1).forGetter(RareItemReward::count),
+                Codec.INT.validate(v -> v >= 1
+                        ? DataResult.success(v)
+                        : DataResult.error(() -> "rare_item.chance_denominator must be >= 1: " + v))
+                        .fieldOf("chance_denominator").forGetter(RareItemReward::chanceDenominator)
+        ).apply(i, RareItemReward::new));
+
+        public RareItemReward {
+            if (item == null) {
+                throw new IllegalArgumentException("Rare reward item is required");
+            }
+            if (count < 1 || count > MAX_ITEM_REWARD_COUNT) {
+                throw new IllegalArgumentException("Rare reward count out of range [1.." + MAX_ITEM_REWARD_COUNT + "]: " + count);
+            }
+            if (chanceDenominator < 1) {
+                throw new IllegalArgumentException("chanceDenominator must be >= 1: " + chanceDenominator);
+            }
+        }
     }
 
     public static String defaultTitleKey(Identifier id) {
@@ -172,11 +295,12 @@ public record QuestDefinition(
         }
     }
 
-    public record Objective(ObjectiveType type, Optional<ItemMatcher> item, int count) {
+    public record Objective(ObjectiveType type, Optional<ItemMatcher> item, int count, boolean consume) {
         public static final Codec<Objective> CODEC = RecordCodecBuilder.<RawObjective>create(i -> i.group(
                 ObjectiveType.CODEC.fieldOf("type").forGetter(RawObjective::type),
                 ItemMatcher.CODEC.optionalFieldOf("item").forGetter(RawObjective::item),
-                Codec.INT.optionalFieldOf("count").forGetter(RawObjective::count)
+                Codec.INT.optionalFieldOf("count").forGetter(RawObjective::count),
+                Codec.BOOL.optionalFieldOf("consume", true).forGetter(RawObjective::consume)
         ).apply(i, RawObjective::new)).flatXmap(
                 raw -> {
                     if (raw.type() == ObjectiveType.TALK) {
@@ -186,7 +310,7 @@ public record QuestDefinition(
                         if (raw.count().isPresent() && raw.count().get() < 0) {
                             return DataResult.error(() -> "Quest objective count cannot be negative");
                         }
-                        return DataResult.success(new Objective(ObjectiveType.TALK, Optional.empty(), 0));
+                        return DataResult.success(new Objective(ObjectiveType.TALK, Optional.empty(), 0, false));
                     }
                     if (raw.item().isEmpty()) {
                         return DataResult.error(() -> "Deliver objective requires an item or tag");
@@ -195,13 +319,18 @@ public record QuestDefinition(
                     if (count < 1 || count > MAX_DELIVER_COUNT) {
                         return DataResult.error(() -> "Deliver objective count out of range [1.." + MAX_DELIVER_COUNT + "]: " + count);
                     }
-                    return DataResult.success(new Objective(ObjectiveType.DELIVER, raw.item(), count));
+                    return DataResult.success(new Objective(ObjectiveType.DELIVER, raw.item(), count, raw.consume()));
                 },
                 obj -> DataResult.success(new RawObjective(
                         obj.type(),
                         obj.item(),
-                        obj.type() == ObjectiveType.TALK ? Optional.empty() : Optional.of(obj.count())))
+                        obj.type() == ObjectiveType.TALK ? Optional.empty() : Optional.of(obj.count()),
+                        obj.type() == ObjectiveType.TALK ? true : obj.consume()))
         );
+
+        public Objective(ObjectiveType type, Optional<ItemMatcher> item, int count) {
+            this(type, item, count, type != ObjectiveType.TALK);
+        }
 
         public Objective {
             if (type == null) {
@@ -215,6 +344,7 @@ public record QuestDefinition(
                     throw new IllegalArgumentException("Talk objective cannot specify an item");
                 }
                 count = 0;
+                consume = false;
             } else {
                 if (item.isEmpty()) {
                     throw new IllegalArgumentException("Deliver objective requires an item or tag");
@@ -225,7 +355,7 @@ public record QuestDefinition(
             }
         }
 
-        private record RawObjective(ObjectiveType type, Optional<ItemMatcher> item, Optional<Integer> count) {}
+        private record RawObjective(ObjectiveType type, Optional<ItemMatcher> item, Optional<Integer> count, boolean consume) {}
     }
 
     public record Dialogues(Optional<String> startKey, Optional<String> reminderKey, String completeKey) {
@@ -264,11 +394,16 @@ public record QuestDefinition(
         }
     }
 
-    public record ItemReward(Identifier item, int count) {
+    public record ItemReward(Identifier item, int count, Optional<Identifier> buildingId) {
         public static final Codec<ItemReward> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Identifier.CODEC.fieldOf("item").forGetter(ItemReward::item),
-                Codec.intRange(1, MAX_ITEM_REWARD_COUNT).optionalFieldOf("count", 1).forGetter(ItemReward::count)
+                Codec.intRange(1, MAX_ITEM_REWARD_COUNT).optionalFieldOf("count", 1).forGetter(ItemReward::count),
+                Identifier.CODEC.optionalFieldOf("building_id").forGetter(ItemReward::buildingId)
         ).apply(i, ItemReward::new));
+
+        public ItemReward(Identifier item, int count) {
+            this(item, count, Optional.empty());
+        }
 
         public ItemReward {
             if (item == null) {
@@ -277,11 +412,18 @@ public record QuestDefinition(
             if (count < 1 || count > MAX_ITEM_REWARD_COUNT) {
                 throw new IllegalArgumentException("Reward item count out of range [1.." + MAX_ITEM_REWARD_COUNT + "]: " + count);
             }
+            buildingId = buildingId == null ? Optional.empty() : buildingId;
         }
     }
 
-    public record Reward(long gold, int relationship, List<ItemReward> items, List<Identifier> notes) {
-        public static final Reward NONE = new Reward(0L, 0, List.of(), List.of());
+    public record Reward(
+            long gold,
+            int relationship,
+            List<ItemReward> items,
+            List<Identifier> notes,
+            Map<Season, List<ItemReward>> seasonalItems,
+            Optional<RareItemReward> rareItem) {
+        public static final Reward NONE = new Reward(0L, 0, List.of(), List.of(), Map.of(), Optional.empty());
 
         public static final Codec<Reward> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.LONG.validate(v -> v >= 0L
@@ -291,11 +433,27 @@ public record QuestDefinition(
                 Codec.intRange(0, RelationshipData.MAX_POINTS)
                         .optionalFieldOf("relationship", 0).forGetter(Reward::relationship),
                 ItemReward.CODEC.listOf().optionalFieldOf("items", List.of()).forGetter(Reward::items),
-                Identifier.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(Reward::notes)
+                Identifier.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(Reward::notes),
+                Codec.unboundedMap(Season.CODEC, ItemReward.CODEC.listOf())
+                        .optionalFieldOf("seasonal_items", Map.of()).forGetter(Reward::seasonalItems),
+                RareItemReward.CODEC.optionalFieldOf("rare_item").forGetter(Reward::rareItem)
         ).apply(i, Reward::new));
 
         public Reward(long gold, int relationship, List<ItemReward> items) {
-            this(gold, relationship, items, List.of());
+            this(gold, relationship, items, List.of(), Map.of(), Optional.empty());
+        }
+
+        public Reward(long gold, int relationship, List<ItemReward> items, List<Identifier> notes) {
+            this(gold, relationship, items, notes, Map.of(), Optional.empty());
+        }
+
+        public Reward(
+                long gold,
+                int relationship,
+                List<ItemReward> items,
+                List<Identifier> notes,
+                Map<Season, List<ItemReward>> seasonalItems) {
+            this(gold, relationship, items, notes, seasonalItems, Optional.empty());
         }
 
         public Reward {
@@ -307,10 +465,23 @@ public record QuestDefinition(
             }
             items = items == null ? List.of() : List.copyOf(items);
             notes = notes == null ? List.of() : List.copyOf(notes);
+            rareItem = rareItem == null ? Optional.empty() : rareItem;
+            if (seasonalItems == null || seasonalItems.isEmpty()) {
+                seasonalItems = Map.of();
+            } else {
+                var clean = new java.util.EnumMap<Season, List<ItemReward>>(Season.class);
+                for (var entry : seasonalItems.entrySet()) {
+                    if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty()) {
+                        clean.put(entry.getKey(), List.copyOf(entry.getValue()));
+                    }
+                }
+                seasonalItems = clean.isEmpty() ? Map.of() : Map.copyOf(clean);
+            }
         }
 
         public boolean isEmpty() {
-            return gold == 0L && relationship == 0 && items.isEmpty() && notes.isEmpty();
+            return gold == 0L && relationship == 0 && items.isEmpty() && notes.isEmpty()
+                    && seasonalItems.isEmpty() && rareItem.isEmpty();
         }
     }
 
@@ -323,6 +494,12 @@ public record QuestDefinition(
             Objective objective,
             Dialogues dialogues,
             Reward reward,
-            boolean realQuest
+            boolean realQuest,
+            Reward startReward,
+            boolean repeatable,
+            boolean autoTrigger,
+            List<Identifier> requiresNotQuests,
+            List<Season> seasons,
+            Optional<TradeLimit> tradeLimit
     ) {}
 }

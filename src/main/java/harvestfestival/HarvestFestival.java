@@ -80,6 +80,15 @@ public final class HarvestFestival {
         var farmingNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "farming");
         var treesNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "trees");
         var shippingNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "shipping");
+        var goddessNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "goddess");
+        harvestfestival.gathering.GatheringContent.register(modBus);
+        harvestfestival.gathering.GoddessRitualHandler.register();
+        harvestfestival.core.GoddessContract.registerNpcBridge(harvestfestival.npcs.GoddessSummoner.INSTANCE);
+        harvestfestival.core.GoddessContract.registerGatheringBridge(harvestfestival.gathering.GatheringContent.goddessBridge());
+        harvestfestival.gathering.GoddessRitualHandler.addRitualSuccessListener(
+                player -> harvestfestival.player.PlayerTracking.learnNote(player, goddessNote));
+        harvestfestival.quests.QuestActions.setBlueprintStackFactory(
+                harvestfestival.buildings.BlueprintItem::createStack);
         harvestfestival.crops.CropSeedItem.addPlantedListener(
                 player -> harvestfestival.player.PlayerTracking.learnNote(player, farmingNote));
         harvestfestival.crops.TreeSeedItem.addPlantedListener(

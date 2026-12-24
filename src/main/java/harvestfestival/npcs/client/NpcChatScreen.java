@@ -589,9 +589,12 @@ public class NpcChatScreen extends Screen {
             lines.add(Component.translatable(option.tooltipKey()).withStyle(ChatFormatting.GOLD));
         }
         if (option.hasItemRequirement()) {
-            Component itemName = reqStack.isEmpty()
-                    ? Component.literal(option.requiredItemId())
-                    : reqStack.getHoverName();
+            Component itemName = !option.requirementLabelKey().isEmpty()
+                    && Language.getInstance().has(option.requirementLabelKey())
+                    ? Component.translatable(option.requirementLabelKey())
+                    : reqStack.isEmpty()
+                            ? Component.literal(option.requiredItemId())
+                            : reqStack.getHoverName();
             String reqKey = option.isRequirementMet()
                     ? "harvestfestival.npc.option.requirement.met"
                     : "harvestfestival.npc.option.requirement.missing";

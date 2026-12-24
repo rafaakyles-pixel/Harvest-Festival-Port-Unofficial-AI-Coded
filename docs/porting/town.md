@@ -6,7 +6,8 @@
 - **Fatia 35 (aprovada em 06/12/2026):** suporte persistente a `inhabitants` (`Map<Identifier, Optional<UUID>>` via `Town.InhabitantEntry`) em `Town` / `TownSavedData` (`registerInhabitant`, `markInhabitantDead`, `removeInhabitant`, preservando habitantes ao editar centro/âncoras), integrado ao vínculo `TownId` e respawn diário em [NPCs](npcs.md).
 - **Fatia 41-A (implementada em 20/12/2026):** suporte persistente retrocompatível a `buildings` (`List<TownBuildingRecord>`: `building_id`, `origin`, `rotation`, `built`) em `Town` / `TownSavedData` (`addBuilding`, `setBuildingBuilt`, `removeBuilding`, `hasBuilding`, `hasBuiltBuilding`, `isBuildingInProgress`, `building`, `buildings`), preservado em edições de centro/âncoras/habitantes e consumido por `harvestfestival.buildings` ([Construções](buildings.md)).
 - **Fatia 42 (implementada em 21/12/2026):** adicionado `TownSavedData.ensureInhabitant(UUID, Identifier)` (registra slot vazio apenas se ausente, sem sobrescrever UUID vivo) para suportar vinculação automática de âncoras e spawn de habitantes a partir de `harvestfestival.buildings` (`BuildingPlacer.bindAnchorsAndInhabitants`).
-- **Fora de escopo:** demolição e remoção em lojas (Fatia 43).
+- **Fatia 44-B (23/12/2026):** `Town.builtBuildingsCount()` exposto para validar `min_buildings` em desbloqueios de construção.
+- **Demolição (Fatia 43):** `TownSavedData.removeBuilding(UUID, Identifier, BlockPos)` implementado e consumido por `harvestfestival.buildings` / `harvestfestival.shops` ([Construções](buildings.md), [Lojas](shops.md)).
 
 ## Evidência consultada no original
 
@@ -41,5 +42,5 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` (
 
 ## Validação e limitações
 
-- **Automatizada:** `TownSavedDataTest` (5 testes ao todo; ampliado na fatia 42 para cobrir `ensureInhabitant`) executados na suíte total via `.\gradlew.bat build test --rerun` (550 testes em 103 suítes, 0 falhas/erros/ignorados).
+- **Automatizada:** `TownSavedDataTest` (5 testes ao todo; ampliado na fatia 42 para cobrir `ensureInhabitant`) executados na suíte total.
 - **Limitações:** `runClient`, servidor dedicado, execução real dos comandos `/hf town` no jogo e salvamento/reabertura de mundo não foram executados pelo agente; permanecem para validação manual.

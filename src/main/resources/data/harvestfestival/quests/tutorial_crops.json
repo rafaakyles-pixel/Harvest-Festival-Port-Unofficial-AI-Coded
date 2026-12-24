@@ -1,0 +1,75 @@
+{
+  "id": "harvestfestival:tutorial_crops",
+  "npc": "harvestfestival:jade",
+  "real_quest": true,
+  "requires_quests": [
+    "harvestfestival:tutorial_carpenter"
+  ],
+  "objective": {
+    "type": "deliver",
+    "item": "harvestfestival:tutorial_turnip",
+    "count": 9,
+    "consume": false
+  },
+  "dialogues": {
+    "start": "harvestfestival.quest.tutorial_crops.start",
+    "reminder": "harvestfestival.quest.tutorial_crops.reminder",
+    "complete": "harvestfestival.quest.tutorial_crops.complete"
+  },
+  "start_reward": {
+    "items": [
+      {
+        "item": "harvestfestival:hoe",
+        "count": 1
+      },
+      {
+        "item": "harvestfestival:watering_can",
+        "count": 1
+      },
+      {
+        "item": "harvestfestival:tutorial_turnip_seeds",
+        "count": 3
+      }
+    ],
+    "notes": [
+      "harvestfestival:farming"
+    ]
+  },
+  "reward": {
+    "items": [
+      {
+        "item": "harvestfestival:sickle",
+        "count": 1
+      }
+    ],
+    "seasonal_items": {
+      "spring": [
+        {
+          "item": "harvestfestival:turnip_seeds",
+          "count": 3
+        }
+      ],
+      "summer": [
+        {
+          "item": "harvestfestival:onion_seeds",
+          "count": 3
+        }
+      ],
+      "autumn": [
+        {
+          "item": "harvestfestival:spinach_seeds",
+          "count": 3
+        }
+      ],
+      "winter": [
+        {
+          "item": "harvestfestival:turnip_seeds",
+          "count": 3
+        }
+      ]
+    },
+    "notes": [
+      "harvestfestival:sickle"
+    ]
+  }
+}

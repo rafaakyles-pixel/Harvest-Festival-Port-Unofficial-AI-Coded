@@ -2,7 +2,9 @@ package harvestfestival.shops;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.Season;
 import harvestfestival.core.HfCore;
 import java.util.List;
@@ -25,8 +27,37 @@ public record ShopListing(
         Optional<Identifier> buildingId,
         List<Identifier> requiresBuildings,
         Optional<Identifier> demolishBuilding,
-        long refund
+        long refund,
+        DateGate dateGate
 ) {
+    public record DateGate(int minYear, long minElapsedDays) {
+        public static final DateGate NONE = new DateGate(1, 0L);
+
+        public static final MapCodec<DateGate> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.INT.validate(v -> v >= 1
+                        ? DataResult.success(v)
+                        : DataResult.error(() -> "Shop listing min_year must be >= 1: " + v))
+                        .optionalFieldOf("min_year", 1).forGetter(DateGate::minYear),
+                Codec.LONG.validate(v -> v >= 0L
+                        ? DataResult.success(v)
+                        : DataResult.error(() -> "Shop listing min_elapsed_days must be >= 0: " + v))
+                        .optionalFieldOf("min_elapsed_days", 0L).forGetter(DateGate::minElapsedDays)
+        ).apply(i, DateGate::new));
+
+        public DateGate {
+            if (minYear < 1) {
+                throw new IllegalArgumentException("minYear must be >= 1: " + minYear);
+            }
+            if (minElapsedDays < 0L) {
+                throw new IllegalArgumentException("minElapsedDays must be >= 0: " + minElapsedDays);
+            }
+        }
+
+        public boolean isSatisfiedOn(CalendarDate date) {
+            return date.year() >= minYear && date.elapsedDays() >= minElapsedDays;
+        }
+    }
+
     public static final Identifier BLUEPRINT_ITEM_ID =
             Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "blueprint");
     public static final int MAX_COUNT = 64;
@@ -40,7 +71,7 @@ public record ShopListing(
             List<Season> seasons,
             Optional<Integer> stock) {
         this(id, item, count, cost, seasons, stock, Optional.empty(), false, List.of(),
-                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L);
+                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L, DateGate.NONE);
     }
 
     public ShopListing(
@@ -52,7 +83,7 @@ public record ShopListing(
             Optional<Integer> stock,
             Optional<Identifier> requiresQuest) {
         this(id, item, count, cost, seasons, stock, requiresQuest, false, List.of(),
-                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L);
+                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L, DateGate.NONE);
     }
 
     public ShopListing(
@@ -65,7 +96,7 @@ public record ShopListing(
             Optional<Identifier> requiresQuest,
             boolean requiresMarriageEligible) {
         this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, List.of(),
-                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L);
+                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L, DateGate.NONE);
     }
 
     public ShopListing(
@@ -79,7 +110,26 @@ public record ShopListing(
             boolean requiresMarriageEligible,
             List<Identifier> notes) {
         this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, notes,
-                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L);
+                List.of(), Optional.empty(), List.of(), Optional.empty(), 0L, DateGate.NONE);
+    }
+
+    public ShopListing(
+            String id,
+            Identifier item,
+            int count,
+            long cost,
+            List<Season> seasons,
+            Optional<Integer> stock,
+            Optional<Identifier> requiresQuest,
+            boolean requiresMarriageEligible,
+            List<Identifier> notes,
+            List<ShopMaterialRequirement> materials,
+            Optional<Identifier> buildingId,
+            List<Identifier> requiresBuildings,
+            Optional<Identifier> demolishBuilding,
+            long refund) {
+        this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, notes,
+                materials, buildingId, requiresBuildings, demolishBuilding, refund, DateGate.NONE);
     }
 
     public static final Codec<ShopListing> CODEC = RecordCodecBuilder.<RawListing>create(i -> i.group(
@@ -105,7 +155,8 @@ public record ShopListing(
             Codec.LONG.validate(v -> v >= 0L
                     ? DataResult.success(v)
                     : DataResult.error(() -> "Shop listing refund cannot be negative: " + v))
-                    .optionalFieldOf("refund", 0L).forGetter(RawListing::refund)
+                    .optionalFieldOf("refund", 0L).forGetter(RawListing::refund),
+            DateGate.MAP_CODEC.forGetter(RawListing::dateGate)
     ).apply(i, RawListing::new)).flatXmap(
             raw -> {
                 boolean hasBuilding = raw.buildingId().isPresent();
@@ -138,7 +189,8 @@ public record ShopListing(
                         raw.buildingId(),
                         raw.requiresBuildings(),
                         raw.demolishBuilding(),
-                        raw.refund()));
+                        raw.refund(),
+                        raw.dateGate()));
             },
             listing -> DataResult.success(new RawListing(
                     listing.id(),
@@ -154,7 +206,8 @@ public record ShopListing(
                     listing.buildingId(),
                     listing.requiresBuildings(),
                     listing.demolishBuilding(),
-                    listing.refund()))
+                    listing.refund(),
+                    listing.dateGate()))
     );
 
     public ShopListing {
@@ -190,6 +243,19 @@ public record ShopListing(
         if (refund > 0L && demolishBuilding.isEmpty()) {
             throw new IllegalArgumentException("Shop listing refund requires demolishBuilding: " + id);
         }
+        dateGate = dateGate == null ? DateGate.NONE : dateGate;
+    }
+
+    public int minYear() {
+        return dateGate.minYear();
+    }
+
+    public long minElapsedDays() {
+        return dateGate.minElapsedDays();
+    }
+
+    public boolean isAvailableOn(CalendarDate date) {
+        return dateGate.isSatisfiedOn(date);
     }
 
     public boolean isBlueprint() {
@@ -225,6 +291,10 @@ public record ShopListing(
         return isAvailableIn(season) && isUnlocked(completedQuests, marriageEligible);
     }
 
+    public boolean isAvailableFor(CalendarDate date, Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return isAvailableIn(date.season()) && isAvailableOn(date) && isUnlocked(completedQuests, marriageEligible);
+    }
+
     public boolean hasStockLimit() {
         return stock.isPresent();
     }
@@ -248,6 +318,7 @@ public record ShopListing(
             Optional<Identifier> buildingId,
             List<Identifier> requiresBuildings,
             Optional<Identifier> demolishBuilding,
-            long refund
+            long refund,
+            DateGate dateGate
     ) {}
 }

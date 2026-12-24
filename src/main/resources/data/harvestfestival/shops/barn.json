@@ -2,6 +2,7 @@
   "id": "harvestfestival:barn",
   "npc": "harvestfestival:jim",
   "name_key": "harvestfestival.shop.barn",
+  "requires_quest": "harvestfestival:meet_jim",
   "hours": [
     { "weekday": "monday", "open": 10000, "close": 15000 },
     { "weekday": "tuesday", "open": 10000, "close": 15000 },

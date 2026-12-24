@@ -45,6 +45,9 @@ Antes de escrever qualquer código, execute os seguintes passos de leitura direc
 - **Mixins:** Devem ser utilizados como último recurso, apenas quando não houver alternativa viável via API ou evento. Todo novo mixin deve ser documentado em `PORTING_NOTES.md` detalhando o alvo e o motivo.
 - **Integrações:** Integrações com mods específicos ficam listadas como "adiadas" em `FEATURES.md` e só devem ser implementadas mediante solicitação explícita.
 - **Escopo:** Não refatore nem altere código que não faça parte do escopo direto da tarefa atual.
+- **Origem obrigatória na referência (anti-invenção):** Antes de criar ou alterar mecânica de gameplay, missão, loja, item ou configuração, cite explicitamente a classe e linha de `reference/original-1.12.2/`. Se não existir na referência nem em decisão registrada do responsável, **pare e pergunte** — é proibido criar missões substitutas, recompras em lojas, temas ou atalhos de progressão sem autorização explícita.
+- **Proibição de antecipar fatias futuras ou refatorações estéticas:** Não inicie trabalho de UI/polimento reservado a fatias futuras (ex.: `UI.0.x` / Fatia 51) nem crie assets ou sistemas fora da fatia solicitada no prompt.
+- **Higiene de recursos (`src/main/resources/`):** É proibido manter packs descompactados de rascunho, sprites órfãos sem consumidor ativo ou fixtures de teste (ex.: `test_example.json`) dentro de `src/main/resources/`. Todo arquivo novo em `assets/` ou `data/` deve ter consumidor ativo no código ou em teste de produção.
 - **Dúvidas:** Pergunte antes de implementar apenas se houver ambiguidade sobre o comportamento do original ou decisão de escopo (nível "exige decisão" da seção 1). Escolhas de API e de implementação são suas: decida e registre.
 
 ## 5. Pacotes e Arquitetura
@@ -59,13 +62,14 @@ Antes de escrever qualquer código, execute os seguintes passos de leitura direc
 - **Comandos (Windows):** `.\gradlew.bat build` e `.\gradlew.bat runClient`.
 - Limitações de verificação (exemplo: impossibilidade de abrir o cliente do jogo no ambiente atual) devem ser relatadas explicitamente na resposta.
 - Nunca declare uma tarefa como concluída com sucesso sem ter validado o build.
+- **Regra de verdade para testes:** É proibido declarar `0 falhas` ou concluir uma tarefa se qualquer teste de `gradlew test` falhar — mesmo que a falha pareça não relacionada ao escopo atual. Reporte-a como bloqueio imediato e resolva antes de concluir.
 
 ## 7. Controle de Versão (Git) e Entregáveis
 - **Proibição:** Não execute comandos que alterem o repositório Git (`git add`, `git commit`, `git push`, `git rm`, `git reset`, `git checkout`, `git stash`, etc.).
 - Ao finalizar uma tarefa, forneça como resposta:
   1. A lista exata de arquivos criados ou modificados.
   2. Um resumo técnico das alterações (máximo de 5 linhas).
-  3. Instruções de verificação (comando ou ação).
+  3. Instruções de verificação (comando ou ação). Para toda entrega com impacto jogável, incluir obrigatoriamente um **roteiro de verificação manual numerado e detalhado na resposta final** (pré-condições/comandos exatos, passo a passo da ação, resultado esperado visível e casos de borda) — nunca resumido a uma frase genérica.
   4. Uma sugestão de mensagem de commit (em português), seguindo o formato `tipo: descrição curta da mudança`.
   5. Divergências em relação ao original introduzidas nesta tarefa (uma linha cada), para revisão.
 - Atualize `docs/STATUS.md` e `docs/PORTING_NOTES.md` sempre que a tarefa impactar o status estrutural ou técnico do projeto.
@@ -80,7 +84,7 @@ Antes de escrever qualquer código, execute os seguintes passos de leitura direc
 - **PORTING_NOTES é uma entrada estável:** escopo, ambiente consolidado, decisões transversais, pendências obrigatórias e índice por sistema. Não acrescentar uma seção por fatia nem tabela global acumulativa de APIs. Meta de até 200 linhas, sem omitir informação nem juntar parágrafos artificialmente para cumprir contagem; detalhes vigentes vão ao contrato pertinente.
 - **Ao concluir uma fatia**, atualizar no lugar o contrato de `docs/porting/<sistema>.md`: comportamento final, decisões do responsável, formato persistido, API pública, APIs verificadas com versão/evidência, limitações e validação. Evitar duplicar APIs já documentadas. Cerca de 15 linhas é meta para resumo, somente quando não omitir informações; contratos completos não têm esse limite.
 - **Contagens de testes:** distinguir novos testes da suíte total e execução efetiva de resultados em cache. Não ampliar cobertura manual a partir de build ou codec.
-- **Não registrar** em STATUS/PORTING_NOTES: roteiros manuais, horários/logs intermediários, tentativas falhas ou última linha literal do build. Roteiros novos vão na resposta; pendências obrigatórias e procedimentos reutilizáveis ficam no arquivo histórico pertinente ou seção de ambiente, com link.
+- **Não registrar** em STATUS/PORTING_NOTES: roteiros manuais, horários/logs intermediários, tentativas falhas ou última linha literal do build. Roteiros novos vão **detalhados na resposta final** (nunca reduzidos ou omitidos); pendências obrigatórias e procedimentos reutilizáveis ficam no arquivo histórico pertinente ou seção de ambiente, com link.
 - **Histórico:** evidências, incidentes e decisões substituídas vão para `docs/archive/fatia-NN-nome.md`, nunca apagados sem aprovação; referenciar no STATUS diretamente ou pelo índice histórico. Contratos ainda consumidos pertencem a `docs/porting/`, não exclusivamente ao arquivo histórico.
 - **Ambiente:** consolidar procedimento e limitações no PORTING_NOTES; não repetir por fatia. Preservar evidências antigas no histórico.
 - **Compactação existente:** exige tarefa própria autorizada e preservação de decisões, pendências obrigatórias (inclusive cenário 8), limitações e rastreabilidade. A manutenção rotineira dos contratos e índice segue esta regra sem exigir novas compactações periódicas.

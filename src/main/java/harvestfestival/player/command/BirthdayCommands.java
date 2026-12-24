@@ -19,12 +19,16 @@ public final class BirthdayCommands {
     private BirthdayCommands() {}
 
     public static void register(RegisterCommandsEvent event) {
+        event.getDispatcher().register(buildCommand());
+    }
+
+    static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildCommand() {
         var birthday = Commands.literal("birthday")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
         addOperations(birthday, false);
         var player = Commands.argument("player", EntityArgument.player());
         addOperations(player, true);
-        event.getDispatcher().register(Commands.literal("hf").then(birthday.then(player)));
+        return Commands.literal("hf").then(birthday.then(player));
     }
 
     private static void addOperations(ArgumentBuilder<CommandSourceStack, ?> parent, boolean targeted) {

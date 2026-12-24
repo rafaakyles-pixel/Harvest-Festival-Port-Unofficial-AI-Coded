@@ -16,7 +16,11 @@ public final class WeatherCommands {
             Component.translatable("commands.harvestfestival.weather.invalid"));
     private WeatherCommands() {}
     public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("hf").then(Commands.literal("weather")
+        event.getDispatcher().register(buildCommand());
+    }
+
+    static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> buildCommand() {
+        return Commands.literal("hf").then(Commands.literal("weather")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .executes(context -> {
                     var source = context.getSource();
@@ -39,6 +43,6 @@ public final class WeatherCommands {
                             context.getSource().sendSuccess(() -> Component.translatable(
                                     "commands.harvestfestival.weather.set", weather.getSerializedName()), true);
                             return 1;
-                        }))));
+                        })));
     }
 }

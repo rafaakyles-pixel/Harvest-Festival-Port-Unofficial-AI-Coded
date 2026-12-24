@@ -129,6 +129,7 @@ public record StatsBookSnapshot(
                 .sorted(Comparator.comparing(Identifier::toString))
                 .map(QuestRegistry.INSTANCE::get)
                 .flatMap(Optional::stream)
+                .filter(def -> def.requiresNotQuests().stream().noneMatch(questProgress::isCompleted))
                 .toList();
         List<ActiveQuestEntry> quests = buildQuests(
                 activeQuestDefs,

@@ -906,10 +906,14 @@ class BuildingRegistryAndTemplateTest {
                     spec.name() + " false LATERAL_OBSTRUCTION on flat terrain: " + flatResult.errors());
         }
 
-        // Verify goddess_pond vanilla substitutions (36 water, 7 blue_orchid)
+        // Verify goddess_pond now uses real harvestfestival:goddess_water (36) and harvestfestival:goddess_flower (7)
         BuildingDefinition goddessPond = loaded.get(Identifier.parse("harvestfestival:goddess_pond"));
-        assertEquals(36L, goddessPond.template().blocks().stream().filter(e -> e.state().is(Blocks.WATER)).count());
-        assertEquals(7L, goddessPond.template().blocks().stream().filter(e -> e.state().is(Blocks.BLUE_ORCHID)).count());
+        assertEquals(36L, goddessPond.template().blocks().stream()
+                .filter(e -> e.state().is(harvestfestival.gathering.GatheringContent.GODDESS_WATER.get())).count());
+        assertEquals(7L, goddessPond.template().blocks().stream()
+                .filter(e -> e.state().is(harvestfestival.gathering.GatheringContent.GODDESS_FLOWER.get())).count());
+        assertEquals(0L, goddessPond.template().blocks().stream().filter(e -> e.state().is(Blocks.WATER)).count());
+        assertEquals(0L, goddessPond.template().blocks().stream().filter(e -> e.state().is(Blocks.BLUE_ORCHID)).count());
         assertTrue(harvestfestival.npcs.HfNpcEntity.isInvulnerableNpc(Identifier.parse("harvestfestival:goddess")));
 
         // Verify townhall quest_block substitution at [2, 3, 10]

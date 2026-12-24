@@ -1,8 +1,6 @@
 # Dependências entre sistemas
 
-Auditoria de 30/10/2026. **Aprovado pelo usuário em 30/10/2026.** A Fase 1 foi posteriormente autorizada e seu esqueleto validado; os pacotes permitidos continuam definidos em `STATUS.md`. A aprovação do grafo não autoriza antecipar sistemas das próximas fases. A distribuição permanece em mod único conforme `AGENTS.md`.
-
-Fatia 20: cinco árvores e dois aspersores implementados em harvestfestival.crops, consumindo calendário, solo e remessas existentes. NPCs/lojas/missões são dependências externas de aquisição, mantidas fora da conclusão funcional; a previsão anterior de NPCs na 21 foi substituída: início na 22 ou 23 após o fechamento agrícola aprovado. Cobertura automatizada e limites manuais nos contratos de árvores/aspersores.
+Auditoria de 30/10/2026. **Aprovado pelo usuário em 30/10/2026.** Os pacotes permitidos continuam definidos em `STATUS.md`. A distribuição permanece em mod único conforme `AGENTS.md`.
 
 ## Leitura do grafo
 
@@ -33,7 +31,8 @@ Por decisão explícita do responsável em 13/12/2026, o port adota arquitetura 
 | `harvestfestival.shops` | `.client` | `core`, `calendar`, `economy`, `player`, `town`, `npcs`, `quests`, `buildings`, `shipping` |
 | `harvestfestival.buildings` | `.client` | `core`, `calendar`, `economy`, `player`, `town`, `npcs` |
 | `harvestfestival.knowledge` | `.client` | Consumidor de topo (`core`, `calendar`, `economy`, `shipping`, `player`, `npcs`, etc.); nenhum sistema de gameplay depende de `knowledge` |
-| Futuros (Marco 5) | `gathering`, `animals` (+ `.client`), `minerals` | Respeitam o mesmo DAG sem ciclos ao serem criados |
+| `harvestfestival.gathering` | — | `core`, `calendar`, `tools`, `town` (ativo desde a Fatia 45; flores/água/ritual da Deusa) |
+| Futuros (Marco 5) | `animals` (+ `.client`), `minerals` | Respeitam o mesmo DAG sem ciclos ao serem criados |
 | `harvestfestival` (raiz) | — | Apenas composição/bootstrap (`HarvestFestival`, `CreativeTabs`); **nenhum** sistema importa a raiz |
 
 - **Sequência da Onda 1 (executada ANTES da Fatia 39):**
@@ -55,9 +54,7 @@ Por decisão explícita do responsável em 06/12/2026, após a conclusão do pla
   - `cooking` próprio descartado (substituído por integração futura com **Farmer's Delight + Hands-On Delight** e **MrCrayfish's Furniture Mod: Refurbished**);
   - Dimensão própria de `mining` (portal, andares, elevador e animais sombrios) descartada em favor de minérios no mundo em `harvestfestival.minerals` + uso de tags (`#c:ingots/copper`, `#c:ingots/gold`, `#c:ingots/silver`);
   - `MobHandler` (restrição de spawn hostil acima de Y=60) descartado: mantém spawn vanilla e adiciona fuga de mobs hostis na IA dos NPCs.
-- **Ordem de marcos aprovada:** Marco 1 (`34–35` NPCs Vivos) → Marco 2 (`36–40` Interface Completa + Cenário 8) → Marco 3 (`41–45` Mundo Construível + Início Survival com Guia) → Marco 4 (`46-A/B/C` Alimentação Conjunta, Calendário Configurável/Tags Survival e Estufa `#harvestfestival:greenhouse_glass` preparada para **Serene Seasons**) → Marco 5 (`47` Coleta + Machado/Martelo → `48` Animais → `49` Minérios no Mundo + Ferreiro/Padre → `50` Correio/Quadro/Avanços/Festivais) → **`51` Reformulação Geral da UI (decisão de 22/12/2026, antes da Fase 4)**.
-
-Prioridade aprovada pelo responsável em 05/12/2026: 23 testada e aprovada pelo responsável → 24, primeiro exemplar persistente de NPC → 25, quebra de ervas daninhas HF pela foice → 26, continuação de NPCs a delimitar. [Contrato aprovado da 24](porting/npcs.md). A resposta explícita «Aprovado» autoriza `harvestfestival.npcs`/`harvestfestival.npcs.client` para produção e testes e o recorte administrativo sem cidade, IA de rotina, dano e interação. Implementação pendente; não aprova outros pacotes. O ciclo NPC–cidade–construção–missões continua real; a proposta não o substitui por sistemas fictícios. A 25 usa tools/crops existentes e não depende dos NPCs, nem habilita coleta diária geral ou ferramentas especiais de madeira/pedra; 19-B permanece adiada.
+- **Ordem de marcos aprovada (atualizada em 23/12/2026):** Marcos 1–3 concluídos até Fatia 45 + saneamento **45.1** → Marco 4 (`46-A` Alimentação Conjunta → `46-B` Calendário Configurável + Polimento Agrícola → `46-C` Estufa `#harvestfestival:greenhouse_glass`) → Marco 5 (`47-A` Machado/Martelo/`ISmashable` → `47-B` Coleta Diária + Cesta → `48-A/B/C` Animais → `49-A/B` Minérios no Mundo + Ferreiro/Padre → `50-A/B/C` Correio/Quadro/Avanços/Festivais) → **`51` Reformulação Geral da UI** (`UI.0.x` pausada até aqui) → **Fase 4 (Integrações)**.
 
 `A --> B` significa **A usa B**, e não ordem de inicialização. O original contém ciclos e acesso indireto por `HFApi`/`HFTrackers`; portanto não existe uma ordenação topológica de todos os pacotes atuais. `LoadOrder` ordena registros, não elimina dependências de execução. O grafo abaixo resume relações funcionais; a matriz de imports ao final complementa com acoplamentos estáticos, inclusive de renderização e inicialização.
 

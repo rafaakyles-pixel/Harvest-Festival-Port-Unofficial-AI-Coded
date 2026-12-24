@@ -359,9 +359,6 @@ public class CalendarScreen extends Screen {
     private void renderSeasonalBorders(GuiGraphicsExtractor graphics, String seasonId) {
         String base = "calendar/seasons/" + seasonId + "/";
         Identifier edgeTop = sprite(base + "edge_top");
-        Identifier edgeLeft = sprite(base + "edge_left");
-        Identifier edgeRight = sprite(base + "edge_right");
-        Identifier edgeBottom = sprite(base + "edge_bottom");
 
         // Top garland bridging corner_tl (leftPos + 54) -> title_plaque -> corner_tr (leftPos + 294) at native 1:1
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, edgeTop,
@@ -369,46 +366,7 @@ public class CalendarScreen extends Screen {
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, edgeTop,
                 this.leftPos + PANEL_WIDTH - 118, this.topPos - 11, 64, 22);
 
-        // Left vertical vine bridging corner_tl -> corner_bl at native 1:1
-        int leftStartY = this.topPos + 36;
-        int leftEndY = this.topPos + this.panelHeight - 34;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, edgeLeft,
-                this.leftPos - 10, leftStartY, 22, 64);
-        if (leftEndY - leftStartY > 128) {
-            int midY = leftStartY + ((leftEndY - leftStartY - 64) / 2);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, edgeLeft,
-                    this.leftPos - 10, midY, 22, 64);
-        }
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, edgeLeft,
-                this.leftPos - 10, leftEndY - 64, 22, 64);
-
-        // Right vertical vine bridging corner_tr -> corner_br at native 1:1
-        int rightStartY = this.topPos + 36;
-        int rightEndY = this.topPos + this.panelHeight - 38;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, edgeRight,
-                this.leftPos + PANEL_WIDTH - 12, rightStartY, 22, 64);
-        if (rightEndY - rightStartY > 128) {
-            int midY = rightStartY + ((rightEndY - rightStartY - 64) / 2);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, edgeRight,
-                    this.leftPos + PANEL_WIDTH - 12, midY, 22, 64);
-        }
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, edgeRight,
-                this.leftPos + PANEL_WIDTH - 12, rightEndY - 64, 22, 64);
-
-        // Bottom garland bridging corner_bl -> corner_br at native 1:1 clipped before corner_br
-        int bottomStartX = this.leftPos + 54;
-        int bottomEndX = this.leftPos + PANEL_WIDTH - 62;
-        int bottomY = this.topPos + this.panelHeight - 10;
-        graphics.enableScissor(bottomStartX, bottomY, bottomEndX, bottomY + 20);
-        try {
-            for (int x = bottomStartX; x < bottomEndX; x += 64) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, edgeBottom, x, bottomY, 64, 20);
-            }
-        } finally {
-            graphics.disableScissor();
-        }
-
-        // Corners drawn above edges to cleanly cap every junction
+        // Corners drawn above the top garland to cleanly cap every corner
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(base + "corner_tl"),
                 this.leftPos - 10, this.topPos - 12, 64, 48);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(base + "corner_tr"),

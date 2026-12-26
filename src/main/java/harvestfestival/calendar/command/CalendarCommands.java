@@ -140,9 +140,10 @@ public final class CalendarCommands {
     }
 
     static CalendarDate resolveUpdatedDate(CalendarDate current, Season season, int rawDay, long rawYear) {
-        int day = Math.clamp(rawDay, 1, CalendarDate.DAYS_PER_SEASON);
+        int daysPerSeason = current.daysPerSeason();
+        int day = Math.clamp(rawDay, 1, daysPerSeason);
         long year = Math.max(1L, rawYear);
-        return CalendarDate.of(day, season, year);
+        return CalendarDate.of(day, season, year, daysPerSeason);
     }
 
     public static RequiredArgumentBuilder<CommandSourceStack, String> seasonArgument() {

@@ -49,6 +49,8 @@
                    "minecraft:pumpkin",
                    "minecraft:pumpkin_seeds",
                    "#harvestfestival:calendars",
+                   "#harvestfestival:axes",
+                   "#harvestfestival:hammers",
                    "harvestfestival:stats_book",
                    "harvestfestival:blueprint"
                ]

@@ -1,21 +1,27 @@
 package harvestfestival.tools;
 
+import harvestfestival.core.HfTags;
+import harvestfestival.core.SmashableContract;
+import harvestfestival.core.SoilContract;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Pure target preview calculator aligned 1-to-1 with server {@link ToolArea}, {@link ToolActions}, and {@link SickleArea}. */
+/** Pure target preview calculator aligned 1-to-1 with server {@link ToolArea}, {@link ToolActions}, {@link SickleArea}, {@link SmashingArea}, and {@link HammerArea}. */
 public final class ToolAreaPreview {
     public static final int HOE_COLOR = 0xC8F5C452;
     public static final int WATERING_CAN_COLOR = 0xC848B9FF;
     public static final int SICKLE_COLOR = 0xC86EE06C;
+    public static final int AXE_COLOR = 0xC8D98A42;
+    public static final int HAMMER_COLOR = 0xC8A6B8CC;
 
     public interface BlockView {
         boolean hasChunkAt(BlockPos pos);
@@ -27,7 +33,9 @@ public final class ToolAreaPreview {
         NONE,
         HOE,
         WATERING_CAN,
-        SICKLE
+        SICKLE,
+        AXE,
+        HAMMER
     }
 
     public record Result(Kind kind, List<BlockPos> targets, int argbColor) {
@@ -70,6 +78,12 @@ public final class ToolAreaPreview {
         }
         if (stack.getItem() instanceof SickleItem sickle) {
             return computeSickle(stack, sickle.tier(), anchor, playerFacing, usingItem, useElapsedTicks, view);
+        }
+        if (stack.getItem() instanceof AxeItem axe) {
+            return computeAxe(stack, axe.tier(), anchor, view);
+        }
+        if (stack.getItem() instanceof HammerItem hammer) {
+            return computeHammer(stack, hammer.tier(), anchor, clickedFace, playerFacing, sneaking, view);
         }
         return Result.EMPTY;
     }
@@ -175,6 +189,62 @@ public final class ToolAreaPreview {
             }
         }
         return targets.isEmpty() ? Result.EMPTY : new Result(Kind.SICKLE, targets, SICKLE_COLOR);
+    }
+
+    private static Result computeAxe(ItemStack stack, ToolTier tier, BlockPos anchor, BlockView view) {
+        if (tier == ToolTier.BASIC || !SmashingToolItem.canUse(stack, tier)) {
+            return Result.EMPTY;
+        }
+        if (!SmashableContract.canSmash(view.stateAt(anchor), stack)) {
+            return Result.EMPTY;
+        }
+        List<BlockPos> targets = new ArrayList<>();
+        for (BlockPos pos : SmashingArea.positions(anchor, tier)) {
+            if (view.hasChunkAt(pos) && SmashableContract.canSmash(view.stateAt(pos), stack)) {
+                targets.add(pos);
+            }
+        }
+        return targets.isEmpty() ? Result.EMPTY : new Result(Kind.AXE, targets, AXE_COLOR);
+    }
+
+    private static Result computeHammer(
+            ItemStack stack,
+            ToolTier tier,
+            BlockPos anchor,
+            Direction clickedFace,
+            Direction playerFacing,
+            boolean sneaking,
+            BlockView view) {
+        if (tier == ToolTier.BASIC || !SmashingToolItem.canUse(stack, tier)) {
+            return Result.EMPTY;
+        }
+        BlockState anchorState = view.stateAt(anchor);
+        if (SmashableContract.canSmash(anchorState, stack) || SoilContract.managed(anchorState)) {
+            List<BlockPos> targets = new ArrayList<>();
+            for (BlockPos pos : SmashingArea.positions(anchor, tier)) {
+                if (!view.hasChunkAt(pos)) {
+                    continue;
+                }
+                BlockState state = view.stateAt(pos);
+                if (SmashableContract.canSmash(state, stack)) {
+                    targets.add(pos);
+                } else if (SoilContract.managed(state)
+                        && (!view.hasChunkAt(pos.above()) || !view.stateAt(pos.above()).is(BlockTags.MAINTAINS_FARMLAND))) {
+                    targets.add(pos);
+                }
+            }
+            return targets.isEmpty() ? Result.EMPTY : new Result(Kind.HAMMER, targets, HAMMER_COLOR);
+        }
+        if (!sneaking && anchorState.is(HfTags.HAMMER_MINEABLE_STONE)) {
+            List<BlockPos> targets = new ArrayList<>();
+            for (BlockPos pos : HammerArea.positions(anchor, clickedFace, playerFacing, tier)) {
+                if (view.hasChunkAt(pos) && view.stateAt(pos).is(HfTags.HAMMER_MINEABLE_STONE)) {
+                    targets.add(pos);
+                }
+            }
+            return targets.isEmpty() ? Result.EMPTY : new Result(Kind.HAMMER, targets, HAMMER_COLOR);
+        }
+        return Result.EMPTY;
     }
 
     private static boolean matchesSingleRule(

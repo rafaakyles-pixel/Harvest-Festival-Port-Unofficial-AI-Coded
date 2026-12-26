@@ -15,5 +15,7 @@ public final class CalendarNetwork {
         var registrar = event.registrar("1");
         registrar.playToClient(EditHudPayload.TYPE, EditHudPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> EditHudPayload.dispatchClient(payload)));
+        registrar.playToClient(ClockRules.Snapshot.TYPE, ClockRules.Snapshot.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> ClockRules.applyClientSnapshot(payload)));
     }
 }

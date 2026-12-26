@@ -84,6 +84,23 @@ public final class CropTooltipSync {
         return local != null ? CropTooltipInfo.fromDefinition(local) : null;
     }
 
+    public static CropTooltipInfo clientById(Identifier cropId) {
+        if (cropId == null) {
+            return null;
+        }
+        List<CropTooltipInfo> active = clientCrops;
+        if (!active.isEmpty()) {
+            for (CropTooltipInfo info : active) {
+                if (cropId.equals(info.id())) {
+                    return info;
+                }
+            }
+            return null;
+        }
+        CropDefinition local = CropDefinitions.INSTANCE.get(cropId);
+        return local != null ? CropTooltipInfo.fromDefinition(local) : null;
+    }
+
     public static void setClientForTests(List<CropTooltipInfo> crops) {
         clientCrops = crops == null ? List.of() : List.copyOf(crops);
     }

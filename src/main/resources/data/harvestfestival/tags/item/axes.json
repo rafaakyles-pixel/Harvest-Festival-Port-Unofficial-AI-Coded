@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "harvestfestival:axe",
+    "harvestfestival:axe_copper",
+    "harvestfestival:axe_silver",
+    "harvestfestival:axe_gold",
+    "harvestfestival:axe_mystril"
+  ]
+}

@@ -190,10 +190,13 @@ public final class CropDailyUpdates {
                 if (!(chunk.getBlockEntity(pos) instanceof CropBlockEntity crop)) continue;
                 var state = crop.crop();
                 var definition = CropDefinitions.INSTANCE.get(state.crop());
+                boolean greenhouse = Greenhouse.isProtected(level, pos, season);
                 var next = CropLifecycle.newDay(state, definition, season,
                         watered(chunk.getBlockState(pos.below())) || (definition != null
                                 && definition.requiresWater() && AgriculturalRain.at(level, pos.above())),
-                        level.getServer().isDedicatedServer());
+                        level.getServer().isDedicatedServer(),
+                        TreeDefinitions.INSTANCE.settings().daily(),
+                        greenhouse);
                 CropGrowth.advance(level, crop, definition, next);
             }
         }

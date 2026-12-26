@@ -106,6 +106,51 @@ public final class ToolTooltipFormatter {
         return List.copyOf(lines);
     }
 
+    public static List<Component> formatAxe(ToolTier tier, FarmToolState state, boolean usable) {
+        Objects.requireNonNull(tier, "tier");
+        Objects.requireNonNull(state, "state");
+        List<Component> lines = new ArrayList<>();
+        lines.add(tierLine(tier));
+        lines.add(levelLine(state.level()));
+        if (!usable) {
+            lines.add(brokenLine());
+        }
+        int area = 1 + 2 * tier.smashFront();
+        lines.add(Component.translatable("tooltip.harvestfestival.axe.smash", area, area)
+                .withStyle(ChatFormatting.GOLD));
+        lines.add(Component.translatable("tooltip.harvestfestival.axe.chops", tier.axeTreeHits())
+                .withStyle(ChatFormatting.GREEN));
+        lines.add(Component.translatable("tooltip.harvestfestival.axe.sneak")
+                .withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
+        lines.add(Component.translatable("tooltip.harvestfestival.axe.jump_hint")
+                .withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
+        return List.copyOf(lines);
+    }
+
+    public static List<Component> formatHammer(ToolTier tier, FarmToolState state, boolean usable) {
+        Objects.requireNonNull(tier, "tier");
+        Objects.requireNonNull(state, "state");
+        List<Component> lines = new ArrayList<>();
+        lines.add(tierLine(tier));
+        lines.add(levelLine(state.level()));
+        if (!usable) {
+            lines.add(brokenLine());
+        }
+        if (tier.smashFront() > 0) {
+            int area = 1 + 2 * tier.smashFront();
+            lines.add(Component.translatable("tooltip.harvestfestival.hammer.smash", area, area)
+                    .withStyle(ChatFormatting.DARK_GREEN));
+        }
+        int width = tier.hammerWidthHeight() == 0 ? 1 : 3;
+        int height = tier == ToolTier.BASIC ? 1 : tier.hammerWidthHeight() == 0 ? 2 : 3;
+        int depth = tier.hammerDepth() + 1;
+        lines.add(Component.translatable("tooltip.harvestfestival.hammer.dimensions", width, height, depth)
+                .withStyle(ChatFormatting.GOLD));
+        lines.add(Component.translatable("tooltip.harvestfestival.hammer.sneak_hint")
+                .withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
+        return List.copyOf(lines);
+    }
+
     private static Component tierLine(ToolTier tier) {
         return Component.translatable("tooltip.harvestfestival.tool.tier", tierName(tier))
                 .withStyle(ChatFormatting.GRAY);

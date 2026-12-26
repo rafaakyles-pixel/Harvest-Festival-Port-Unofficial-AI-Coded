@@ -289,6 +289,18 @@ class NpcRegistryTest {
         assertEquals(0, NpcRegistry.yearsSinceBirthday(winter30, CalendarDate.of(29, Season.WINTER, 2)));
         assertEquals(1, NpcRegistry.yearsSinceBirthday(winter30, CalendarDate.of(30, Season.WINTER, 2)));
 
+        for (int dps : new int[]{60, 300}) {
+            int springScaled = spring10.orElseThrow().dayFor(dps);
+            int winterScaled = winter30.orElseThrow().dayFor(dps);
+            assertEquals(0, NpcRegistry.yearsSinceBirthday(spring10, CalendarDate.of(springScaled - 1, Season.SPRING, 2, dps)));
+            assertEquals(1, NpcRegistry.yearsSinceBirthday(spring10, CalendarDate.of(springScaled, Season.SPRING, 2, dps)));
+            assertEquals(3, NpcRegistry.yearsSinceBirthday(spring10, CalendarDate.of(dps / 2, Season.AUTUMN, 4, dps)));
+            assertEquals(0, NpcRegistry.yearsSinceBirthday(winter30, CalendarDate.of(winterScaled - 1, Season.WINTER, 2, dps)));
+            assertEquals(1, NpcRegistry.yearsSinceBirthday(winter30, CalendarDate.of(winterScaled, Season.WINTER, 2, dps)));
+            assertTrue(RelationshipData.isChristmas(CalendarDate.of(CalendarDate.scaleDay(RelationshipData.CHRISTMAS_DAY, dps), Season.WINTER, 1, dps)));
+            assertFalse(RelationshipData.isChristmas(CalendarDate.of(RelationshipData.CHRISTMAS_DAY, Season.WINTER, 1, dps)));
+        }
+
         JsonObject enUs = new Gson().fromJson(
                 new String(readClasspathResource("/assets/harvestfestival/lang/en_us.json"), StandardCharsets.UTF_8),
                 JsonObject.class);

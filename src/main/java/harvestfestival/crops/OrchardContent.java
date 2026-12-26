@@ -38,7 +38,9 @@ public final class OrchardContent {
         var fruit = BLOCKS.registerBlock(species + "_fruit", p -> new TreeFruitBlock(species, p), p -> p.noCollision().noOcclusion().sound(SoundType.GRASS));
         ITEMS.registerSimpleBlockItem(leaves);
         var seed = ITEMS.registerItem(species + "_seeds", p -> new TreeSeedItem(species, p));
-        Supplier<? extends Item> product = species.equals("apple") ? () -> net.minecraft.world.item.Items.APPLE : ITEMS.registerSimpleItem(species);
+        Supplier<? extends Item> product = species.equals("apple")
+                ? () -> net.minecraft.world.item.Items.APPLE
+                : ITEMS.registerItem(species, Item::new, props -> props.food(CropFoods.forFruit(species)));
         TREES.put(species, new TreeContent(base, top, leaves, fruit, seed, product));
     }
     public static final DeferredBlock<SprinklerBlock> OLD = BLOCKS.registerBlock("old_sprinkler", p -> new SprinklerBlock(1, .5, p), p -> p.noCollision().noOcclusion().sound(SoundType.GRAVEL));

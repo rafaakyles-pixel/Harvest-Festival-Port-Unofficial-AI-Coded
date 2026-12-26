@@ -1,5 +1,40 @@
 # Árvores frutíferas — contrato da fatia 20
 
+## Atualização Fatia 47-A — compatibilidade de folhas (`LeavesBlock`) (25/12/2026)
+
+- **Decisão do responsável (25/12/2026):** maximizar compatibilidade das folhas frutíferas com mods externos de decaimento rápido (ex.: Fast Leaf Decay / Poppy Leaves) e ferramentas que verificam `instanceof LeavesBlock` ou a tag `#minecraft:leaves` de item.
+- **Implementação (sem novo mixin nem mudança de IDs):**
+  - `FruitLeavesBlock` passou a estender `net.minecraft.world.level.block.LeavesBlock` (`super(0.0F, properties)`), herdando `DISTANCE` (`1..7`), `PERSISTENT`, `WATERLOGGED`, `IShearable` e `isRandomlyTicking` (`DISTANCE == 7 && !PERSISTENT`). Mantém a propriedade `BLOOM` (atualizada por `OrchardDaily` preservando as demais propriedades), `MapCodec<FruitLeavesBlock> CODEC` e `spawnFallingLeavesParticle` no-op.
+  - Em `randomTick`, quando `this.decaying(state)` é verdadeiro, preserva `fruit`, executa `dropResources(state, level, pos)`, remove o bloco e notifica `FruitSupport.broken(...)`.
+  - Em `TreeGrowth.placeTemplate`, as folhas geradas pela árvore recebem `DISTANCE=1` e `PERSISTENT=false` para evitar decaimento prematuro antes do recálculo de distância.
+  - Adicionado `data/minecraft/tags/item/leaves.json` com as 5 folhas frutíferas (complementando `data/minecraft/tags/block/leaves.json` já existente).
+- **Validação:** `OrchardTest` (15 testes) e `FieldResourceSmashableTest` (3 testes) cobrem `instanceof LeavesBlock`, round-trip de `BlockState.CODEC` com `DISTANCE`/`PERSISTENT`/`WATERLOGGED`/`BLOOM`, `isRandomlyTicking`, e tags `#minecraft:leaves` de bloco e item (`609` testes, `0` falhas). `runClient` não executado pelo agente.
+
+## Atualização Fatia 46-C — estufa em árvores frutíferas (25/12/2026)
+
+- **Decisão confirmada pelo responsável (25/12/2026):** a estufa (`#harvestfestival:greenhouse_glass`) abrange também árvores frutíferas, apenas em dimensões com estação (`agriculturalSeason != null`; Nether/End seguem crescendo até `maximum` sem frutificar).
+- **Implementação (sem alteração de save/ID/mixin):**
+  - `Greenhouse.isTreeProtected` reutiliza o scan até `y + 16` com pass-through `Greenhouse::isTreePart` (`OrchardContent.LOGS`, `OrchardContent.LEAVES`, `BlockTags.LOGS`, `TreeBlock` e `TreeTopBlock`), permitindo tronco/copa da própria árvore sob vidro enquanto blocos opacos não-árvore (`stone`, `oak_planks`) bloqueiam. Sem céu livre acima do vidro (estufas subterrâneas/multi-andar), exige `LightLayer.BLOCK >= 9` medido no máximo entre `origin`, `origin.above()` e os 4 vizinhos horizontais de ambos.
+  - `TreeLifecycle.advance(..., boolean greenhouse)` (sobrecarga de 4 args preservada com `false`): quando `greenhouse && season != null`, permite crescimento no inverno e frutificação fora de estação; quando `season == null`, nunca frutifica.
+  - `TreeGrowth.growYoung` aceita `boolean greenhouse` (removendo o bloqueio de inverno sob estufa); `TreeGrowth.fruit(..., Season, boolean greenhouse)` exige `Greenhouse.isTreeProtected(level, pos, season)` para cada destino de fruto nascido fora de estação, evitando geração sob folha exposta que seria apagada na fase `POST`.
+  - `TreeProducers.growNow` calcula `Greenhouse.isTreeProtected(level, p.origin, season)` e repassa a `growYoung`, `advanceMature` e `fruit`, cobrindo uniformemente virada diária, `randomTick` (físico/virtual) e bonemeal.
+  - `OrchardDaily.cleanFruit` preserva frutos fora de estação protegidos por estufa via `shouldRemoveFruit(definition, globalSeason, greenhouse)`.
+- **Validação:** coberto por `GreenhouseTest` (crescimento no inverno, frutificação fora de estação nas 5 espécies, `season == null`, preservação na limpeza diária e luz artificial `>= 9` em estufas fechadas); `600` testes em `113` classes, `0` falhas/erros/ignorados. `runClient` não executado pelo agente.
+
+## Fatia 46-A — alimentação das frutas HF
+
+Implementada em 23/12/2026 no pacote existente `harvestfestival.crops` (sem novo pacote, mixin ou mudança em IDs/saves/árvores/maçã vanilla).
+
+- **Fontes originais comprovadas (leitura):** `crops/HFCrops.java` (linhas 179–181, 183–185, 193–194, 250–251, 257–258), `crops/item/ItemCrop.java` (linha 59) e `core/base/item/ItemHFFood.java` (linhas 35, 52–54, 58–60, 64–72, 76–94).
+- **Implementação (`CropFoods.forFruit`, `OrchardContent`):** as 4 frutas HF usam `ITEMS.registerItem(species, Item::new, props -> props.food(CropFoods.forFruit(species)))` com `Consumables.DEFAULT_FOOD` (`1.6F` s / `32` ticks, `EAT`, `GENERIC_EAT`, partículas `true`, sem efeitos, `canAlwaysEat = false`): `banana` (`4`/`0.4F` → `3.2F`), `grape` (`3`/`0.5F` → `3.0F`), `orange` (`3`/`0.3F` → `1.8F`) e `peach` (`3`/`0.4F` → `2.4F`).
+- **Exclusões:** `apple` mantém `Items.APPLE` vanilla intocado; `*_seeds`, `*_leaves` e aspersores permanecem sem `FOOD`/`CONSUMABLE`. `CropFoods.forFruit` rejeita `apple` ou espécie desconhecida.
+- **Divergência / validação:** mesmos componentes modernos e divergências registrados em [Cultivos](cultivos.md#fatia-46-a--alimentação-dos-cultivos-hf); coberto por `CropFoodsTest`. `runClient` não executado pelo agente.
+
+## Atualização Fatia 46-B — `orchard/settings.json` unificado e opcional (24/12/2026)
+
+- Por decisão do responsável, `data/harvestfestival/orchard/settings.json` (`TreeDefinitions.INSTANCE.settings()`) passou a governar também os cultivos comuns (`trees_grow_daily`, `enable_bonemeal` e `seasonal_bonemeal`, além de `sprinkler_daily_consumption`).
+- Todos os 4 campos em `OrchardSettings.CODEC` são agora opcionais e independentes (`optionalFieldOf`), permitindo datapacks parciais (ex.: `{"enable_bonemeal": true}`); detalhes em [Cultivos](cultivos.md#fatia-46-b--crescimento-diárioaleatório-e-farinha-de-osso-cultivos-comuns).
+
 Implementação autorizada da fatia 20 em 21–22/11/2026, com as decisões específicas abaixo aprovadas. A preparação original está preservada nas seções históricas. Evidências são leitura de código/recursos, não observação em jogo. A 19-A recebeu aceite global do responsável, que relatou plantio normal do Nabo Robusto, sem resultados individuais dos demais testes. 19-B integralmente adiada, inclusive saco HF; decisões específicas: “reavaliar se retomada”.
 
 ## Correção integrada da farinha — 21-E

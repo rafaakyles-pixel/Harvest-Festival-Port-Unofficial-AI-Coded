@@ -2,6 +2,7 @@ package harvestfestival.knowledge.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import harvestfestival.calendar.BirthdayDate;
+import harvestfestival.calendar.CalendarDate;
 import harvestfestival.core.HfCore;
 import harvestfestival.knowledge.CalendarGridModel;
 import harvestfestival.knowledge.CalendarGridModel.CalendarMarker;
@@ -143,7 +144,10 @@ public class CalendarScreen extends Screen {
 
     @Override
     protected void init() {
-        this.rows = CalendarGridModel.rowCount(this.currentView.season(), this.currentView.year());
+        this.rows = CalendarGridModel.rowCount(
+                this.currentView.season(),
+                this.currentView.year(),
+                this.snapshot.currentDate().daysPerSeason());
         this.extraRowHeight = Math.max(0, this.rows - 5) * CELL_STRIDE_Y;
         this.panelHeight = BASE_PANEL_HEIGHT + this.extraRowHeight;
         int footerReserve = this.snapshot.canChooseBirthday() ? 24 : 12;
@@ -199,12 +203,13 @@ public class CalendarScreen extends Screen {
         }
 
         if (this.snapshot.canChooseBirthday()) {
+            int daysPerSeason = this.snapshot.currentDate().daysPerSeason();
             Component buttonLabel = this.pendingSelection == null
                     ? Component.translatable("harvestfestival.calendar.birthday.select_prompt")
                     : Component.translatable(
                             "harvestfestival.calendar.birthday.confirm",
                             seasonComponent(this.pendingSelection.season().serializedName()),
-                            this.pendingSelection.day());
+                            this.pendingSelection.dayFor(daysPerSeason));
             int btnWidth = 224;
             WoodenButton confirmButton = new WoodenButton(
                     this.leftPos + (PANEL_WIDTH - btnWidth) / 2,
@@ -346,7 +351,7 @@ public class CalendarScreen extends Screen {
             Component label = Component.translatable(
                     "harvestfestival.calendar.birthday.current",
                     seasonComponent(birthday.season().serializedName()),
-                    birthday.day());
+                    birthday.dayFor(this.snapshot.currentDate().daysPerSeason()));
             graphics.centeredText(
                     this.font,
                     label,
@@ -683,10 +688,11 @@ public class CalendarScreen extends Screen {
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, slotSprite,
                     this.getX(), this.getY(), CELL_SIZE, CELL_SIZE);
 
+            int daysPerSeason = CalendarScreen.this.snapshot.currentDate().daysPerSeason();
             if (CalendarScreen.this.snapshot.canChooseBirthday()
                     && CalendarScreen.this.pendingSelection != null
                     && CalendarScreen.this.pendingSelection.season() == CalendarScreen.this.currentView.season()
-                    && CalendarScreen.this.pendingSelection.day() == this.cell.day()) {
+                    && CalendarScreen.this.pendingSelection.dayFor(daysPerSeason) == this.cell.day()) {
                 graphics.fill(this.getX() + 1, this.getY() + 1,
                         this.getX() + CELL_SIZE - 1, this.getY() + CELL_SIZE - 1, 0x334CAF50);
                 graphics.outline(this.getX(), this.getY(), CELL_SIZE, CELL_SIZE, 0xFF4CAF50);
@@ -757,8 +763,10 @@ public class CalendarScreen extends Screen {
         @Override
         public void onPress(InputWithModifiers input) {
             if (CalendarScreen.this.snapshot.canChooseBirthday() && !CalendarScreen.this.awaitingBirthdayResponse) {
+                int daysPerSeason = CalendarScreen.this.snapshot.currentDate().daysPerSeason();
+                int baseDay = CalendarDate.unscaleDay(this.cell.day(), daysPerSeason);
                 CalendarScreen.this.pendingSelection =
-                        new BirthdayDate(CalendarScreen.this.currentView.season(), this.cell.day());
+                        new BirthdayDate(CalendarScreen.this.currentView.season(), baseDay);
                 CalendarScreen.this.rebuildWidgets();
             }
         }

@@ -252,8 +252,10 @@ public final class TreeProducers extends SavedData {
         for (var entry : List.copyOf(p.trunks.entrySet())) if (TreeGrowth.available(level, entry.getKey()))
             changed(entry.getKey(), entry.getValue(), level.getBlockState(entry.getKey()), false);
         if (!trees.containsKey(p.id) || p.trunks.keySet().stream().noneMatch(pos -> TreeGrowth.available(level, pos))) return;
+        boolean greenhouse = Greenhouse.isTreeProtected(level, p.origin, season);
         if (!p.mature) {
-            if (level.getBlockEntity(p.origin) instanceof TreeBlockEntity tree && producer(tree) == p) TreeGrowth.growYoung(level, tree, p, season);
+            if (level.getBlockEntity(p.origin) instanceof TreeBlockEntity tree && producer(tree) == p)
+                TreeGrowth.growYoung(level, tree, p, season, greenhouse);
             return;
         }
         var definition = TreeDefinitions.INSTANCE.get(p.species);
@@ -262,13 +264,16 @@ public final class TreeProducers extends SavedData {
             public boolean area() { return TreeGrowth.area(level, p.origin, definition.radius()); }
             public boolean juvenile() { return false; }
             public boolean mature() { return false; }
-            public void fruit() { TreeGrowth.fruit(level, p.species, p.origin); }
-        });
+            public void fruit() { TreeGrowth.fruit(level, p.species, p.origin, season, greenhouse); }
+        }, greenhouse);
         sync(level, p);
     }
     void advanceMature(Producer p, TreeDefinition definition, Season season, TreeLifecycle.Space space) {
+        advanceMature(p, definition, season, space, false);
+    }
+    void advanceMature(Producer p, TreeDefinition definition, Season season, TreeLifecycle.Space space, boolean greenhouse) {
         if (!p.mature || !trees.containsKey(p.id)) return;
-        p.stage = TreeLifecycle.advance(p.stage, definition, season, space);
+        p.stage = TreeLifecycle.advance(p.stage, definition, season, space, greenhouse);
         setDirty();
     }
     void sync(ServerLevel level, Producer p) {

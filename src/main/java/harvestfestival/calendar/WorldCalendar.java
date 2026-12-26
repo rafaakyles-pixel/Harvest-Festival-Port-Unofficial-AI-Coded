@@ -37,11 +37,14 @@ public final class WorldCalendar {
     }
 
     public static CalendarDate get(MinecraftServer server) {
-        return CalendarDate.fromTicks(ticks(server));
+        return CalendarDate.fromTicks(ticks(server), ClockRules.INSTANCE.daysPerSeason());
     }
 
     public static CalendarDate get(Level level) {
-        return CalendarDate.fromTicks(ticks(level));
+        int daysPerSeason = level.isClientSide()
+                ? ClockRules.clientDaysPerSeason()
+                : ClockRules.INSTANCE.daysPerSeason();
+        return CalendarDate.fromTicks(ticks(level), daysPerSeason);
     }
 
     public static void set(MinecraftServer server, CalendarDate date) {

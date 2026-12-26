@@ -59,15 +59,17 @@ class DailyWeatherTest {
     }
 
     @Test void originalDayThirtyBoundaryAppliesToAllFourSeasonEdges() {
-        for (var season : Season.values()) {
-            var next = Season.values()[(season.ordinal() + 1) % 4];
-            for (double sample : new double[]{.1, .5, .8, .98, .999}) {
-                assertEquals(RULES.generate(date(1, season), 0, () -> sample),
-                        RULES.generate(date(23, season), 6, () -> sample));
-                assertEquals(RULES.generate(date(1, next), 0, () -> sample),
-                        RULES.generate(date(24, season), 6, () -> sample));
-                assertEquals(RULES.generate(date(1, next), 0, () -> sample),
-                        RULES.generate(date(30, season), 6, () -> sample));
+        for (int dps : new int[]{30, 60, 300}) {
+            for (var season : Season.values()) {
+                var next = Season.values()[(season.ordinal() + 1) % 4];
+                for (double sample : new double[]{.1, .5, .8, .98, .999}) {
+                    assertEquals(RULES.generate(CalendarDate.of(1, season, 1, dps), 0, () -> sample),
+                            RULES.generate(CalendarDate.of(dps - 7, season, 1, dps), 6, () -> sample));
+                    assertEquals(RULES.generate(CalendarDate.of(1, next, 1, dps), 0, () -> sample),
+                            RULES.generate(CalendarDate.of(dps - 6, season, 1, dps), 6, () -> sample));
+                    assertEquals(RULES.generate(CalendarDate.of(1, next, 1, dps), 0, () -> sample),
+                            RULES.generate(CalendarDate.of(dps, season, 1, dps), 6, () -> sample));
+                }
             }
         }
     }

@@ -229,10 +229,108 @@ class ToolAreaPreviewAndTooltipTest {
                         "tooltip.harvestfestival.tool.level",
                         "tooltip.harvestfestival.tool.broken",
                         "tooltip.harvestfestival.hoe.area_basic",
-                        "tooltip.harvestfestival.sickle.area_basic")) {
+                        "tooltip.harvestfestival.sickle.area_basic",
+                        "tooltip.harvestfestival.axe.smash",
+                        "tooltip.harvestfestival.axe.chops",
+                        "tooltip.harvestfestival.axe.sneak",
+                        "tooltip.harvestfestival.axe.jump_hint",
+                        "tooltip.harvestfestival.hammer.smash",
+                        "tooltip.harvestfestival.hammer.dimensions",
+                        "tooltip.harvestfestival.hammer.sneak_hint",
+                        "item.harvestfestival.axe",
+                        "item.harvestfestival.axe_copper",
+                        "item.harvestfestival.axe_silver",
+                        "item.harvestfestival.axe_gold",
+                        "item.harvestfestival.axe_mystril",
+                        "item.harvestfestival.axe.broken",
+                        "item.harvestfestival.hammer",
+                        "item.harvestfestival.hammer_copper",
+                        "item.harvestfestival.hammer_silver",
+                        "item.harvestfestival.hammer_gold",
+                        "item.harvestfestival.hammer_mystril",
+                        "item.harvestfestival.hammer.broken",
+                        "subtitles.harvestfestival.smash_wood",
+                        "subtitles.harvestfestival.smash_rock",
+                        "subtitles.harvestfestival.tree_chop",
+                        "subtitles.harvestfestival.tree_fall")) {
                     assertTrue(json.has(key), "Missing translation key " + key + " in " + langFile);
                 }
             }
         }
+    }
+
+    @Test
+    void axeAndHammerWireframesAndTooltipsMatchSmashingAndMiningAreas() throws Exception {
+        try (var fixture = new CropTestSupport(directory)) {
+            harvestfestival.core.SmashableContract.registerToolResolver(SmashingToolItem::resolve);
+            try {
+                BlockPos anchor = new BlockPos(0, 64, 0);
+                ItemStack axeBasic = new ItemStack(ToolContent.AXE.get());
+                ItemStack axeSilver = new ItemStack(ToolContent.AXE_SILVER.get());
+                Map<BlockPos, BlockState> woodWorld = new HashMap<>();
+                woodWorld.put(anchor, FieldResources.ALL.get("branch_small").get().defaultBlockState());
+                woodWorld.put(anchor.offset(1, 0, 1), FieldResources.ALL.get("stump_small").get().defaultBlockState());
+                woodWorld.put(anchor.offset(-1, 0, 0), FieldResources.ALL.get("stump_large").get().defaultBlockState()); // needs mystril
+                woodWorld.put(anchor.offset(2, 0, 0), FieldResources.ALL.get("stone_small").get().defaultBlockState()); // rock ignored
+
+                assertTrue(ToolAreaPreview.compute(
+                        axeBasic, anchor, Direction.UP, Direction.SOUTH, false, false, 0, false, mapView(woodWorld), List.of()).isEmpty());
+                ToolAreaPreview.Result axePreview = ToolAreaPreview.compute(
+                        axeSilver, anchor, Direction.UP, Direction.SOUTH, false, false, 0, false, mapView(woodWorld), List.of());
+                assertEquals(ToolAreaPreview.Kind.AXE, axePreview.kind());
+                assertEquals(ToolAreaPreview.AXE_COLOR, axePreview.argbColor());
+                assertEquals(List.of(anchor, anchor.offset(1, 0, 1)), axePreview.targets());
+
+                ItemStack hammerGold = new ItemStack(ToolContent.HAMMER_GOLD.get());
+                Map<BlockPos, BlockState> hammerSmashWorld = new HashMap<>();
+                hammerSmashWorld.put(anchor, Blocks.FARMLAND.defaultBlockState());
+                hammerSmashWorld.put(anchor.offset(1, 0, 0), Blocks.FARMLAND.defaultBlockState());
+                hammerSmashWorld.put(anchor.offset(1, 1, 0), CropContent.CROP.get().defaultBlockState()); // protected crop above
+                hammerSmashWorld.put(anchor.offset(-1, 0, 0), FieldResources.ALL.get("boulder_large").get().defaultBlockState());
+                ToolAreaPreview.Result hammerSmash = ToolAreaPreview.compute(
+                        hammerGold, anchor, Direction.UP, Direction.SOUTH, false, false, 0, false, mapView(hammerSmashWorld), List.of());
+                assertEquals(ToolAreaPreview.Kind.HAMMER, hammerSmash.kind());
+                assertEquals(List.of(anchor.offset(-1, 0, 0), anchor), hammerSmash.targets());
+
+                Map<BlockPos, BlockState> stoneWorld = new HashMap<>();
+                for (BlockPos p : HammerArea.positions(anchor, Direction.NORTH, Direction.SOUTH, ToolTier.GOLD)) {
+                    stoneWorld.put(p, Blocks.STONE.defaultBlockState());
+                }
+                ToolAreaPreview.Result stonePreview = ToolAreaPreview.compute(
+                        hammerGold, anchor, Direction.NORTH, Direction.SOUTH, false, false, 0, false, mapView(stoneWorld), List.of());
+                assertEquals(ToolAreaPreview.Kind.HAMMER, stonePreview.kind());
+                assertEquals(9, stonePreview.targets().size());
+                assertTrue(ToolAreaPreview.compute(
+                        hammerGold, anchor, Direction.NORTH, Direction.SOUTH, true, false, 0, false, mapView(stoneWorld), List.of()).isEmpty());
+            } finally {
+                harvestfestival.core.SmashableContract.reset();
+            }
+        }
+
+        List<Component> axeLines = ToolTooltipFormatter.formatAxe(ToolTier.MYSTRIL, new FarmToolState(25.0, 0, false), true);
+        var axeSmashArg = assertInstanceOf(TranslatableContents.class, axeLines.get(2).getContents());
+        assertEquals("tooltip.harvestfestival.axe.smash", axeSmashArg.getKey());
+        assertEquals(11, axeSmashArg.getArgs()[0]);
+        var axeChopsArg = assertInstanceOf(TranslatableContents.class, axeLines.get(3).getContents());
+        assertEquals("tooltip.harvestfestival.axe.chops", axeChopsArg.getKey());
+        assertEquals(3, axeChopsArg.getArgs()[0]);
+        assertEquals("tooltip.harvestfestival.axe.sneak",
+                assertInstanceOf(TranslatableContents.class, axeLines.get(4).getContents()).getKey());
+
+        List<Component> hammerBasic = ToolTooltipFormatter.formatHammer(ToolTier.BASIC, FarmToolState.NEW, false);
+        assertEquals("tooltip.harvestfestival.tool.broken",
+                assertInstanceOf(TranslatableContents.class, hammerBasic.get(2).getContents()).getKey());
+        var basicDim = assertInstanceOf(TranslatableContents.class, hammerBasic.get(3).getContents());
+        assertEquals(1, basicDim.getArgs()[0]);
+        assertEquals(1, basicDim.getArgs()[1]);
+        assertEquals(1, basicDim.getArgs()[2]);
+
+        List<Component> hammerMystril = ToolTooltipFormatter.formatHammer(ToolTier.MYSTRIL, FarmToolState.NEW, true);
+        var mSmash = assertInstanceOf(TranslatableContents.class, hammerMystril.get(2).getContents());
+        assertEquals(11, mSmash.getArgs()[0]);
+        var mDim = assertInstanceOf(TranslatableContents.class, hammerMystril.get(3).getContents());
+        assertEquals(3, mDim.getArgs()[0]);
+        assertEquals(3, mDim.getArgs()[1]);
+        assertEquals(3, mDim.getArgs()[2]);
     }
 }

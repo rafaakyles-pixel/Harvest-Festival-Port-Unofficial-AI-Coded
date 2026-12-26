@@ -66,6 +66,16 @@ public final class CreativeTabs {
         output.accept(ToolContent.SICKLE_SILVER.get());
         output.accept(ToolContent.SICKLE_GOLD.get());
         output.accept(ToolContent.SICKLE_MYSTRIL.get());
+        output.accept(ToolContent.AXE.get());
+        output.accept(ToolContent.AXE_COPPER.get());
+        output.accept(ToolContent.AXE_SILVER.get());
+        output.accept(ToolContent.AXE_GOLD.get());
+        output.accept(ToolContent.AXE_MYSTRIL.get());
+        output.accept(ToolContent.HAMMER.get());
+        output.accept(ToolContent.HAMMER_COPPER.get());
+        output.accept(ToolContent.HAMMER_SILVER.get());
+        output.accept(ToolContent.HAMMER_GOLD.get());
+        output.accept(ToolContent.HAMMER_MYSTRIL.get());
         output.accept(ShippingContent.SHIPPING_BOX.get());
         output.accept(CropContent.TURNIP.get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
         output.accept(CropContent.CUCUMBER.get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);

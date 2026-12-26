@@ -4,5 +4,31 @@
     "sounds": [
       "harvestfestival:goddess"
     ]
+  },
+  "smash_wood": {
+    "subtitle": "subtitles.harvestfestival.smash_wood",
+    "sounds": [
+      "harvestfestival:smash_wood"
+    ]
+  },
+  "smash_rock": {
+    "subtitle": "subtitles.harvestfestival.smash_rock",
+    "sounds": [
+      "harvestfestival:smash_rock"
+    ]
+  },
+  "tree_chop": {
+    "subtitle": "subtitles.harvestfestival.tree_chop",
+    "sounds": [
+      "harvestfestival:tree1",
+      "harvestfestival:tree2",
+      "harvestfestival:tree3"
+    ]
+  },
+  "tree_fall": {
+    "subtitle": "subtitles.harvestfestival.tree_fall",
+    "sounds": [
+      "harvestfestival:tree_fall"
+    ]
   }
 }

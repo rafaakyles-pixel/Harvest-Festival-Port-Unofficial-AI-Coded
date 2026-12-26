@@ -195,6 +195,7 @@ class ArchitectureBoundaryTest {
         assertTrue(coreClasses.contains("HfTags"), "Missing HfTags in " + CORE_PACKAGE);
         assertTrue(coreClasses.contains("SoilContract"), "Missing SoilContract in " + CORE_PACKAGE);
         assertTrue(coreClasses.contains("SickleContract"), "Missing SickleContract in " + CORE_PACKAGE);
+        assertTrue(coreClasses.contains("SmashableContract"), "Missing SmashableContract in " + CORE_PACKAGE);
 
         var violations = new TreeSet<String>();
         for (Dependency dep : allDependencies) {

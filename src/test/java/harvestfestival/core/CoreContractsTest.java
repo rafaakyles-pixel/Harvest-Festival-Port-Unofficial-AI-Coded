@@ -28,6 +28,7 @@ class CoreContractsTest {
             SoilContract.reset();
             assertEquals("harvestfestival:crops", HfTags.CROPS.location().toString());
             assertEquals("harvestfestival:crop_soils", HfTags.CROP_SOILS.location().toString());
+            assertEquals("harvestfestival:greenhouse_glass", HfTags.GREENHOUSE_GLASS.location().toString());
             assertEquals("harvestfestival:sickles", HfTags.SICKLES.location().toString());
 
             BlockState wet = Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7);

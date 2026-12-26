@@ -18,7 +18,10 @@ public record CropTooltipInfo(
         int regrowDays,
         int maxHarvests,
         boolean requiresWater,
-        boolean requiresSickle
+        boolean requiresSickle,
+        int maturity,
+        int doubleFrom,
+        boolean transforms
 ) {
     public static final Codec<CropTooltipInfo> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Identifier.CODEC.fieldOf("id").forGetter(CropTooltipInfo::id),
@@ -28,8 +31,37 @@ public record CropTooltipInfo(
             Codec.INT.fieldOf("regrow_days").forGetter(CropTooltipInfo::regrowDays),
             Codec.INT.fieldOf("max_harvests").forGetter(CropTooltipInfo::maxHarvests),
             Codec.BOOL.fieldOf("requires_water").forGetter(CropTooltipInfo::requiresWater),
-            Codec.BOOL.fieldOf("requires_sickle").forGetter(CropTooltipInfo::requiresSickle)
+            Codec.BOOL.fieldOf("requires_sickle").forGetter(CropTooltipInfo::requiresSickle),
+            Codec.INT.optionalFieldOf("maturity", 0).forGetter(CropTooltipInfo::maturity),
+            Codec.INT.optionalFieldOf("double_from", 0).forGetter(CropTooltipInfo::doubleFrom),
+            Codec.BOOL.optionalFieldOf("transforms", false).forGetter(CropTooltipInfo::transforms)
     ).apply(instance, CropTooltipInfo::new));
+
+    public CropTooltipInfo(
+            Identifier id,
+            Identifier seedTagId,
+            List<Season> seasons,
+            int growthDays,
+            int regrowDays,
+            int maxHarvests,
+            boolean requiresWater,
+            boolean requiresSickle) {
+        this(id, seedTagId, seasons, growthDays, regrowDays, maxHarvests, requiresWater, requiresSickle, 0, 0, false);
+    }
+
+    public CropTooltipInfo(
+            Identifier id,
+            Identifier seedTagId,
+            List<Season> seasons,
+            int growthDays,
+            int regrowDays,
+            int maxHarvests,
+            boolean requiresWater,
+            boolean requiresSickle,
+            int maturity,
+            int doubleFrom) {
+        this(id, seedTagId, seasons, growthDays, regrowDays, maxHarvests, requiresWater, requiresSickle, maturity, doubleFrom, false);
+    }
 
     public CropTooltipInfo {
         Objects.requireNonNull(id, "id");
@@ -38,6 +70,8 @@ public record CropTooltipInfo(
         growthDays = Math.max(1, growthDays);
         regrowDays = Math.max(0, regrowDays);
         maxHarvests = Math.max(1, maxHarvests);
+        maturity = Math.max(0, maturity);
+        doubleFrom = Math.max(0, doubleFrom);
     }
 
     public static CropTooltipInfo fromDefinition(CropDefinition def) {
@@ -58,7 +92,10 @@ public record CropTooltipInfo(
                 regrowDays,
                 def.maxHarvests(),
                 def.requiresWater(),
-                requiresSickle
+                requiresSickle,
+                def.maturity(),
+                def.form().doubleFrom(),
+                def.form().transforms()
         );
     }
 }

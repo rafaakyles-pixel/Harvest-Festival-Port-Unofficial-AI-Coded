@@ -1,6 +1,8 @@
 package harvestfestival.crops;
 
 import com.mojang.serialization.MapCodec;
+import harvestfestival.calendar.Season;
+import harvestfestival.calendar.SeasonService;
 import harvestfestival.core.HfTags;
 import harvestfestival.core.SickleContract;
 import java.util.List;
@@ -25,6 +27,7 @@ import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -37,7 +40,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class CropBlock extends BaseEntityBlock {
+public final class CropBlock extends BaseEntityBlock implements BonemealableBlock {
     public static final MapCodec<CropBlock> CODEC = simpleCodec(CropBlock::new);
     // Visual cache only. Logical stage lives in the block entity and has no blockstate bound.
     public static final IntegerProperty APPEARANCE = IntegerProperty.create("appearance", 0, 109);
@@ -97,11 +100,20 @@ public final class CropBlock extends BaseEntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         return harvest(state, level, pos, player, ItemStack.EMPTY, hit);
     }
+    static boolean canClientHarvest(BlockState state, CropState crop, CropTooltipInfo info) {
+        if (state.getValue(WITHERED) || crop.dead() || info == null) return false;
+        if (info.requiresSickle() || info.transforms() || crop.harvests() >= info.maxHarvests()) return false;
+        return info.maturity() <= 0 || crop.stage() >= info.maturity();
+    }
+
     private InteractionResult harvest(BlockState state, Level level, BlockPos pos, Player player, ItemStack held, BlockHitResult hit) {
         if (player.isShiftKeyDown() || !level.mayInteract(player, pos)
                 || !player.mayUseItemAt(pos, hit.getDirection(), held)) return InteractionResult.PASS;
         if (!(level.getBlockEntity(pos) instanceof CropBlockEntity crop)) return InteractionResult.PASS;
-        if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+        if (!(level instanceof ServerLevel server)) {
+            return canClientHarvest(state, crop.crop(), CropTooltipSync.clientById(crop.crop().crop()))
+                    ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        }
         var expected = crop.crop();
         boolean harvested = harvestOnce(expected, CropDefinitions.INSTANCE.get(expected.crop()),
                 () -> Block.getDrops(state, server, pos, crop),
@@ -171,6 +183,88 @@ public final class CropBlock extends BaseEntityBlock {
         if (state.getValue(APPEARANCE) >= 101 && !state.getValue(WITHERED) && tool.is(HfTags.SICKLES)) return;
         super.playerDestroy(level, player, pos, state, entity, tool);
     }
+    @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(WITHERED) || TreeDefinitions.INSTANCE.settings().daily()) return;
+        int lightAbove = level.getMaxLocalRawBrightness(pos.above());
+        if (lightAbove < 9 || random.nextInt(20) != 0) return;
+        if (!(level.getBlockEntity(pos) instanceof CropBlockEntity entity)) return;
+        CropState crop = entity.crop();
+        CropDefinition definition = CropDefinitions.INSTANCE.get(crop.crop());
+        Season season = CropDailyUpdates.seasonForDimension(level.dimension(), SeasonService.get().getSeason(level.getServer()));
+        boolean greenhouse = Greenhouse.isProtected(level, pos, season);
+        if (!CropLifecycle.canRandomGrow(crop, definition, season, lightAbove, false, 0, greenhouse)) return;
+        CropState next = CropLifecycle.advanceOneStage(crop, definition);
+        if (next != null) CropGrowth.advance(level, entity, definition, next);
+    }
+
+    static boolean canClientBonemealSeason(Season season, java.util.Collection<Season> allowedSeasons, boolean greenhouse) {
+        return season != null && (greenhouse || allowedSeasons.contains(season));
+    }
+
+    static boolean canPlaceOrKeepTop(LevelReader level, BlockPos above) {
+        if (level.isOutsideBuildHeight(above)) return false;
+        if (level instanceof Level world && !world.isInWorldBounds(above)) return false;
+        if (level instanceof ServerLevel server && !server.hasChunkAt(above)) return false;
+        BlockState existing = level.getBlockState(above);
+        return existing.isAir() || existing.is(CropContent.CROP_TOP.get());
+    }
+
+    @Override public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+        if (state.getValue(WITHERED)) return false;
+        if (!(level.getBlockEntity(pos) instanceof CropBlockEntity entity)) return false;
+        CropState crop = entity.crop();
+        if (crop.dead()) return false;
+        if (level instanceof Level world && world.isClientSide()) {
+            var sync = OrchardSync.client();
+            if (!sync.bonemeal()) return false;
+            var info = CropTooltipSync.clientById(crop.crop());
+            if (info == null) return false;
+            if (info.maturity() > 0 && crop.stage() >= info.maturity()) return false;
+            if (sync.seasonalBonemeal()) {
+                var season = SeasonService.get().getAgriculturalSeason(world).orElse(null);
+                boolean greenhouse = Greenhouse.isProtected(world, pos, season);
+                if (!canClientBonemealSeason(season, info.seasons(), greenhouse)) return false;
+            }
+            return info.doubleFrom() <= 0 || crop.stage() + 1 < info.doubleFrom()
+                    || canPlaceOrKeepTop(level, pos.above());
+        }
+        if (level instanceof ServerLevel server) {
+            var definition = CropDefinitions.INSTANCE.get(crop.crop());
+            var settings = TreeDefinitions.INSTANCE.settings();
+            var season = CropDailyUpdates.seasonForDimension(server.dimension(),
+                    SeasonService.get().getSeason(server.getServer()));
+            boolean greenhouse = Greenhouse.isProtected(server, pos, season);
+            if (!CropLifecycle.canBonemeal(crop, definition, season, state.getValue(WITHERED),
+                    settings.bonemeal(), settings.seasonalBonemeal(), greenhouse)) {
+                return false;
+            }
+            return !definition.form().doubled() || crop.stage() + 1 < definition.form().doubleFrom()
+                    || canPlaceOrKeepTop(server, pos.above());
+        }
+        return false;
+    }
+
+    @Override public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
+        return true;
+    }
+
+    @Override public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        if (state.getValue(WITHERED)) return;
+        if (!(level.getBlockEntity(pos) instanceof CropBlockEntity entity)) return;
+        CropState crop = entity.crop();
+        CropDefinition definition = CropDefinitions.INSTANCE.get(crop.crop());
+        OrchardSettings settings = TreeDefinitions.INSTANCE.settings();
+        Season season = CropDailyUpdates.seasonForDimension(level.dimension(),
+                SeasonService.get().getSeason(level.getServer()));
+        boolean greenhouse = Greenhouse.isProtected(level, pos, season);
+        if (!CropLifecycle.canBonemeal(crop, definition, season, state.getValue(WITHERED),
+                settings.bonemeal(), settings.seasonalBonemeal(), greenhouse)) {
+            return;
+        }
+        CropState next = CropLifecycle.advanceOneStage(crop, definition);
+        if (next != null) CropGrowth.advance(level, entity, definition, next);
+    }
+
     @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         if (!(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof CropBlockEntity crop)) return List.of();
         var definition = CropDefinitions.INSTANCE.get(crop.crop().crop());

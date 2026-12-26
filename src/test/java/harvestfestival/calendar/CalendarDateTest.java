@@ -71,4 +71,50 @@ class CalendarDateTest {
             assertEquals(DayOfWeek.of((int) (day % 7) + 1), date.weekday());
         }
     }
+
+    @Test
+    void supportsConfigurableDaysPerSeasonAcrossBoundariesAndBounds() {
+        Season[] seasons = Season.values();
+        for (int dps : new int[]{30, 60, 300, 3000}) {
+            assertEquals(dps * 4, CalendarDate.fromTicks(0, dps).daysPerYear());
+            for (int i = 0; i < seasons.length; i++) {
+                long boundary = (i + 1L) * dps * CalendarDate.TICKS_PER_DAY;
+                var last = CalendarDate.fromTicks(boundary - 1, dps);
+                var first = CalendarDate.fromTicks(boundary, dps);
+                assertEquals(CalendarDate.of(dps, seasons[i], 1, dps), last);
+                assertEquals(CalendarDate.of(1, seasons[(i + 1) % 4], i == 3 ? 2 : 1, dps), first);
+                assertEquals(last, CalendarDate.fromTicks(last.startTicks(), dps));
+                assertEquals(first, CalendarDate.fromTicks(first.startTicks(), dps));
+            }
+            assertThrows(IllegalArgumentException.class, () -> CalendarDate.of(dps + 1, Season.SPRING, 1, dps));
+        }
+        assertThrows(IllegalArgumentException.class, () -> new CalendarDate(0, 29));
+        assertThrows(IllegalArgumentException.class, () -> new CalendarDate(0, 3001));
+    }
+
+    @Test
+    void scaleDayAndUnscaleDayPreserveEndpointsMonotonicityAndRoundTrip() {
+        for (int dps : new int[]{30, 45, 60, 100, 300, 3000}) {
+            assertEquals(1, CalendarDate.scaleDay(1, dps));
+            assertEquals(dps, CalendarDate.scaleDay(30, dps));
+            assertEquals(1, CalendarDate.unscaleDay(1, dps));
+            assertEquals(30, CalendarDate.unscaleDay(dps, dps));
+            int prev = 0;
+            for (int baseDay = 1; baseDay <= 30; baseDay++) {
+                int scaled = CalendarDate.scaleDay(baseDay, dps);
+                assertTrue(scaled > prev && scaled <= dps,
+                        "Expected strictly increasing scaled day for base=" + baseDay + " dps=" + dps);
+                assertEquals(baseDay, CalendarDate.unscaleDay(scaled, dps),
+                        "Round-trip failed for base=" + baseDay + " dps=" + dps);
+                prev = scaled;
+            }
+        }
+        assertEquals(20, CalendarDate.scaleDay(20, 30));
+        assertEquals(40, CalendarDate.scaleDay(20, 60));
+        assertEquals(197, CalendarDate.scaleDay(20, 300));
+        assertThrows(IllegalArgumentException.class, () -> CalendarDate.scaleDay(0, 60));
+        assertThrows(IllegalArgumentException.class, () -> CalendarDate.scaleDay(31, 60));
+        assertThrows(IllegalArgumentException.class, () -> CalendarDate.scaleDay(1, 29));
+        assertThrows(IllegalArgumentException.class, () -> CalendarDate.unscaleDay(61, 60));
+    }
 }

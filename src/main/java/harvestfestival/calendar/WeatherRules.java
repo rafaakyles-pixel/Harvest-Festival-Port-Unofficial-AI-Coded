@@ -31,8 +31,8 @@ public final class WeatherRules extends SimplePreparableReloadListener<WeatherRu
             seasons = Map.copyOf(copy);
         }
         public Weather generate(CalendarDate date, int offset, DoubleSupplier random) {
-            // CalendarServer.getRandomWeather uses >=, not >. Day 30 uses next season's table.
-            var season = date.day() + offset >= CalendarDate.DAYS_PER_SEASON
+            // CalendarServer.getRandomWeather uses >=, not >. Last day of season uses next season's table.
+            var season = date.day() + offset >= date.daysPerSeason()
                     ? Season.values()[(date.season().ordinal() + 1) % Season.values().length] : date.season();
             var weights = seasons.get(season);
             double total = weights.stream().mapToDouble(Weight::weight).sum();

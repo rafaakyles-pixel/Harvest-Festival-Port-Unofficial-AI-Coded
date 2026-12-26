@@ -181,18 +181,19 @@ public final class NpcRegistry extends SimplePreparableReloadListener<Map<Identi
         return Optional.of(candidates.get(random.nextInt(candidates.size())).key());
     }
 
-    /** Computes whole 120-day years elapsed since the player's year-1 birthday, returning 0 if unset or not yet reached. */
+    /** Computes whole years elapsed since the player's year-1 birthday, returning 0 if unset or not yet reached. */
     public static int yearsSinceBirthday(Optional<BirthdayDate> birthday, CalendarDate today) {
         if (birthday.isEmpty()) {
             return 0;
         }
         BirthdayDate date = birthday.get();
-        CalendarDate firstBirthday = CalendarDate.of(date.day(), date.season(), 1);
+        int daysPerSeason = today.daysPerSeason();
+        CalendarDate firstBirthday = CalendarDate.of(date.dayFor(daysPerSeason), date.season(), 1, daysPerSeason);
         long daysSince = today.elapsedDays() - firstBirthday.elapsedDays();
         if (daysSince <= 0) {
             return 0;
         }
-        return (int) Math.min(Integer.MAX_VALUE, daysSince / CalendarDate.DAYS_PER_YEAR);
+        return (int) Math.min(Integer.MAX_VALUE, daysSince / today.daysPerYear());
     }
 
     public static Optional<CalendarDialogue> selectCalendarDialogue(

@@ -14,6 +14,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -23,7 +24,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Visual upper half only. All crop counters and loot belong to the base. */
-public final class CropTopBlock extends Block {
+public final class CropTopBlock extends Block implements BonemealableBlock {
     public static final IntegerProperty STAGE = IntegerProperty.create("stage", 6, 11);
     @Override public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         return CropBlock.pickSeed(state, pos, true, level::getBlockEntity);
@@ -67,6 +68,22 @@ public final class CropTopBlock extends Block {
                 return lower.onDestroyedByPlayer(level, base, player, tool, willHarvest, level.getFluidState(base));
         }
         return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+    }
+    @Override public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+        if (state.getValue(CropBlock.WITHERED)) return false;
+        BlockState lower = level.getBlockState(pos.below());
+        return lower.is(CropContent.CROP.get())
+                && CropContent.CROP.get().isValidBonemealTarget(level, pos.below(), lower);
+    }
+    @Override public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
+        return true;
+    }
+    @Override public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        if (state.getValue(CropBlock.WITHERED)) return;
+        BlockState lower = level.getBlockState(pos.below());
+        if (lower.is(CropContent.CROP.get())) {
+            CropContent.CROP.get().performBonemeal(level, random, pos.below(), lower);
+        }
     }
     @Override public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, BlockEntity entity, ItemStack tool) {
         if (!state.getValue(CropBlock.WITHERED) && tool.is(HfTags.SICKLES)) return;

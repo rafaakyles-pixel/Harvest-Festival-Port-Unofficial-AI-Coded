@@ -16,6 +16,7 @@ class SeasonServiceTest {
         assertEquals(Optional.of(Season.WINTER), defaults.getAgriculturalSeason(Level.OVERWORLD, Season.WINTER));
         assertEquals(Optional.empty(), defaults.getAgriculturalSeason(Level.NETHER, Season.SUMMER));
         assertEquals(Optional.empty(), defaults.getAgriculturalSeason(Level.END, Season.AUTUMN));
+        assertFalse(defaults.isGreenhouse(null, net.minecraft.core.BlockPos.ZERO));
     }
 
     @Test

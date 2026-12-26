@@ -56,7 +56,11 @@ public final class OrchardDaily {
         }
     }
     private static boolean current(Work work) { return work.level().getChunkSource().getChunkNow(work.chunk().getPos().x(), work.chunk().getPos().z()) == work.chunk(); }
+    static boolean shouldRemoveFruit(TreeDefinition definition, Season globalSeason, boolean greenhouse) {
+        return definition != null && !definition.fruitsIn(globalSeason) && !greenhouse;
+    }
     private static void cleanFruit(Work work, Season globalSeason) {
+        Season agriculturalSeason = CropDailyUpdates.seasonForDimension(work.level().dimension(), globalSeason);
         var sections = work.chunk().getSections();
         for (int index = 0; index < sections.length; index++) {
             var section = sections[index];
@@ -65,8 +69,13 @@ public final class OrchardDaily {
             for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
                 if (!(section.getBlockState(x, y, z).getBlock() instanceof TreeFruitBlock fruit)) continue;
                 var definition = TreeDefinitions.INSTANCE.get(fruit.species());
-                if (definition != null && !definition.fruitsIn(globalSeason)) work.level().removeBlock(
-                        new BlockPos(work.chunk().getPos().getMinBlockX() + x, baseY + y, work.chunk().getPos().getMinBlockZ() + z), false);
+                if (definition != null && !definition.fruitsIn(globalSeason)) {
+                    BlockPos fruitPos = new BlockPos(work.chunk().getPos().getMinBlockX() + x, baseY + y, work.chunk().getPos().getMinBlockZ() + z);
+                    boolean greenhouse = Greenhouse.isTreeProtected(work.level(), fruitPos, agriculturalSeason);
+                    if (shouldRemoveFruit(definition, globalSeason, greenhouse)) {
+                        work.level().removeBlock(fruitPos, false);
+                    }
+                }
             }
         }
     }

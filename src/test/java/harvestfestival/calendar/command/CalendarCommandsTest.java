@@ -104,6 +104,20 @@ class CalendarCommandsTest {
                 CalendarCommands.resolveUpdatedDate(current, Season.WINTER, 27, current.year()));
         assertEquals(CalendarDate.of(27, Season.WINTER, 5),
                 CalendarCommands.resolveUpdatedDate(current, Season.WINTER, 27, 5));
+
+        CalendarDate sixty = CalendarDate.of(10, Season.SPRING, 2, 60);
+        assertEquals(CalendarDate.of(45, Season.SPRING, 2, 60),
+                CalendarCommands.resolveUpdatedDate(sixty, Season.SPRING, 45, 2));
+        assertEquals(CalendarDate.of(60, Season.SUMMER, 2, 60),
+                CalendarCommands.resolveUpdatedDate(sixty, Season.SUMMER, 99, 2));
+        assertEquals(CalendarDate.of(1, Season.SPRING, 2, 60),
+                CalendarCommands.resolveUpdatedDate(sixty, Season.SPRING, 0, 2));
+
+        CalendarDate threeHundred = CalendarDate.of(10, Season.AUTUMN, 1, 300);
+        assertEquals(CalendarDate.of(250, Season.AUTUMN, 1, 300),
+                CalendarCommands.resolveUpdatedDate(threeHundred, Season.AUTUMN, 250, 1));
+        assertEquals(CalendarDate.of(300, Season.AUTUMN, 1, 300),
+                CalendarCommands.resolveUpdatedDate(threeHundred, Season.AUTUMN, 400, 1));
     }
 
     @Test

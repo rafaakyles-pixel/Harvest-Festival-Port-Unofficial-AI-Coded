@@ -85,6 +85,25 @@ class FestivalRegistryTest {
         assertEquals(Optional.empty(), FestivalRegistry.findByDate(loaded, CalendarDate.of(25, Season.WINTER, 1)));
         assertTrue(enUs.has("harvestfestival.festival.today"));
         assertTrue(ptBr.has("harvestfestival.festival.today"));
+
+        // Proportional scaling across variable season lengths.
+        FestivalDefinition newYears = loaded.get(Identifier.parse("harvestfestival:new_years"));
+        FestivalDefinition cow = loaded.get(Identifier.parse("harvestfestival:cow"));
+        FestivalDefinition newYearsEve = loaded.get(Identifier.parse("harvestfestival:new_years_eve"));
+        for (int dps : new int[]{30, 60, 300, 3000}) {
+            assertEquals(1, newYears.dayFor(dps));
+            assertTrue(newYears.matches(CalendarDate.of(1, Season.SPRING, 1, dps)));
+            assertEquals(dps, newYearsEve.dayFor(dps));
+            assertTrue(newYearsEve.matches(CalendarDate.of(dps, Season.WINTER, 1, dps)));
+            if (dps > 30) {
+                assertFalse(newYearsEve.matches(CalendarDate.of(30, Season.WINTER, 1, dps)));
+                assertFalse(cow.matches(CalendarDate.of(20, Season.SUMMER, 1, dps)));
+            }
+            int cowDay = cow.dayFor(dps);
+            assertEquals(Optional.of(cow), FestivalRegistry.findByDate(loaded, CalendarDate.of(cowDay, Season.SUMMER, 1, dps)));
+        }
+        assertEquals(40, cow.dayFor(60));
+        assertEquals(197, cow.dayFor(300));
     }
 
     @Test

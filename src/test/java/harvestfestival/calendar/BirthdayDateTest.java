@@ -32,6 +32,14 @@ class BirthdayDateTest {
         assertTrue(birthday.matches(CalendarDate.of(12, Season.AUTUMN, 7)));
         assertFalse(birthday.matches(CalendarDate.of(13, Season.AUTUMN, 7)));
         assertFalse(birthday.matches(CalendarDate.of(12, Season.SPRING, 7)));
+
+        var endOfWinter = new BirthdayDate(Season.WINTER, 30);
+        assertEquals(30, endOfWinter.dayFor(30));
+        assertEquals(60, endOfWinter.dayFor(60));
+        assertEquals(300, endOfWinter.dayFor(300));
+        assertTrue(endOfWinter.matches(CalendarDate.of(60, Season.WINTER, 2, 60)));
+        assertFalse(endOfWinter.matches(CalendarDate.of(30, Season.WINTER, 2, 60)));
+        assertTrue(endOfWinter.matches(CalendarDate.of(300, Season.WINTER, 1, 300)));
     }
 
     @Test

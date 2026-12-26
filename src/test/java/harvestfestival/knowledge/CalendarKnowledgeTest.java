@@ -374,6 +374,50 @@ class CalendarKnowledgeTest {
         assertEquals(22, springEvents.get(4).day());
         assertEquals(MarkerKind.FESTIVAL, springEvents.get(4).marker().kind());
 
+        // Variable days_per_season (60 and 300) propagate through snapshot codec and grid model.
+        for (int dps : new int[]{60, 300}) {
+            CalendarDate varToday = CalendarDate.of(dps - 5, Season.SPRING, 1L, dps);
+            CalendarSnapshot varSnapshot = CalendarSnapshot.build(
+                    varToday,
+                    Optional.of(new BirthdayDate(Season.SPRING, 14)),
+                    List.of(new FestivalDefinition(Identifier.parse("harvestfestival:new_years"),
+                            Season.SPRING, 1, "harvestfestival.festival.new_years")),
+                    Map.of(),
+                    id -> false);
+            ByteBuf buf = Unpooled.buffer();
+            try {
+                CalendarSnapshot.STREAM_CODEC.encode(buf, varSnapshot);
+                CalendarSnapshot decoded = CalendarSnapshot.STREAM_CODEC.decode(buf);
+                assertEquals(varSnapshot, decoded);
+                assertEquals(dps, decoded.currentDate().daysPerSeason());
+                assertEquals(0, buf.readableBytes());
+            } finally {
+                buf.release();
+            }
+            List<DayCell> varCells = CalendarGridModel.buildMonth(new SeasonView(Season.SPRING, 1L), varSnapshot);
+            assertEquals(dps, varCells.size());
+            assertEquals(dps, varCells.getLast().day());
+            assertEquals(CalendarGridModel.rowCount(Season.SPRING, 1L, dps), varCells.getLast().row() + 1);
+            assertEquals(1, varCells.stream().filter(DayCell::isToday).count());
+            assertTrue(varCells.get(dps - 6).isToday());
+
+            CalendarSnapshot winterSnapshot = CalendarSnapshot.build(
+                    CalendarDate.of(1, Season.WINTER, 1L, dps),
+                    Optional.of(new BirthdayDate(Season.WINTER, 30)),
+                    List.of(new FestivalDefinition(Identifier.parse("harvestfestival:new_years_eve"),
+                            Season.WINTER, 30, "harvestfestival.festival.new_years_eve")),
+                    Map.of(Identifier.parse("harvestfestival:jade"), new BirthdayDate(Season.WINTER, 14)),
+                    id -> true);
+            List<DayCell> winterCells = CalendarGridModel.buildMonth(new SeasonView(Season.WINTER, 1L), winterSnapshot);
+            assertEquals(List.of(MarkerKind.PLAYER_BIRTHDAY, MarkerKind.FESTIVAL),
+                    winterCells.get(dps - 1).markers().stream().map(CalendarMarker::kind).toList());
+            assertEquals(MarkerKind.FESTIVAL, CalendarGridModel.primaryMarker(winterCells.get(dps - 1)).orElseThrow().kind());
+            assertTrue(winterCells.get(29).markers().isEmpty());
+            int jadeDay = CalendarDate.scaleDay(14, dps);
+            assertEquals(List.of(MarkerKind.NPC_BIRTHDAY),
+                    winterCells.get(jadeDay - 1).markers().stream().map(CalendarMarker::kind).toList());
+        }
+
         // Validate modular structural sprites + nine_slice mcmeta files.
         String base = "assets/harvestfestival/textures/gui/sprites/calendar/";
         for (String name : List.of("panel_frame", "title_plaque", "season_pill", "calendar_box",

@@ -2,13 +2,17 @@ package harvestfestival.tools;
 
 import harvestfestival.core.HfCore;
 import harvestfestival.core.SickleContract;
+import harvestfestival.core.SmashableContract;
 import java.util.function.Supplier;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.SoundType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -17,6 +21,20 @@ public final class ToolContent {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HfCore.MOD_ID);
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS =
             DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, HfCore.MOD_ID);
+    private static final DeferredRegister<SoundEvent> SOUNDS =
+            DeferredRegister.create(Registries.SOUND_EVENT, HfCore.MOD_ID);
+    public static final DeferredHolder<SoundEvent, SoundEvent> SMASH_WOOD_SOUND = SOUNDS.register(
+            "smash_wood", () -> SoundEvent.createVariableRangeEvent(
+                    Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "smash_wood")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> SMASH_ROCK_SOUND = SOUNDS.register(
+            "smash_rock", () -> SoundEvent.createVariableRangeEvent(
+                    Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "smash_rock")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> TREE_CHOP_SOUND = SOUNDS.register(
+            "tree_chop", () -> SoundEvent.createVariableRangeEvent(
+                    Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "tree_chop")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> TREE_FALL_SOUND = SOUNDS.register(
+            "tree_fall", () -> SoundEvent.createVariableRangeEvent(
+                    Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "tree_fall")));
     public static final Supplier<DataComponentType<WateringCanState>> WATER_STATE = COMPONENTS.register(
             "watering_can_state", () -> DataComponentType.<WateringCanState>builder()
                     .persistent(WateringCanState.CODEC)
@@ -27,6 +45,9 @@ public final class ToolContent {
     public static final Supplier<DataComponentType<FarmToolState>> FARM_TOOL_STATE = COMPONENTS.register(
             "farm_tool_state", () -> DataComponentType.<FarmToolState>builder().persistent(FarmToolState.CODEC)
                     .networkSynchronized(ByteBufCodecs.fromCodec(FarmToolState.CODEC)).build());
+    public static final Supplier<DataComponentType<AxeChopState>> AXE_CHOP_STATE = COMPONENTS.register(
+            "axe_chop_state", () -> DataComponentType.<AxeChopState>builder().persistent(AxeChopState.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(AxeChopState.CODEC)).build());
     public static final DeferredItem<SickleItem> SICKLE = ITEMS.registerItem("sickle", SickleItem::new,
             props -> props.durability(SickleItem.MAX_DAMAGE));
     public static final DeferredItem<SickleItem> SICKLE_COPPER = ITEMS.registerItem("sickle_copper",
@@ -61,16 +82,39 @@ public final class ToolContent {
 
     public static final DeferredItem<SickleItem> SICKLE_MYSTRIL = ITEMS.registerItem("sickle_mystril", props -> new SickleItem(props, ToolTier.MYSTRIL), props -> props.durability(ToolTier.MYSTRIL.durability()));
 
+    public static final DeferredItem<AxeItem> AXE = axe("axe", ToolTier.BASIC);
+    public static final DeferredItem<AxeItem> AXE_COPPER = axe("axe_copper", ToolTier.COPPER);
+    public static final DeferredItem<AxeItem> AXE_SILVER = axe("axe_silver", ToolTier.SILVER);
+    public static final DeferredItem<AxeItem> AXE_GOLD = axe("axe_gold", ToolTier.GOLD);
+    public static final DeferredItem<AxeItem> AXE_MYSTRIL = axe("axe_mystril", ToolTier.MYSTRIL);
+
+    public static final DeferredItem<HammerItem> HAMMER = hammer("hammer", ToolTier.BASIC);
+    public static final DeferredItem<HammerItem> HAMMER_COPPER = hammer("hammer_copper", ToolTier.COPPER);
+    public static final DeferredItem<HammerItem> HAMMER_SILVER = hammer("hammer_silver", ToolTier.SILVER);
+    public static final DeferredItem<HammerItem> HAMMER_GOLD = hammer("hammer_gold", ToolTier.GOLD);
+    public static final DeferredItem<HammerItem> HAMMER_MYSTRIL = hammer("hammer_mystril", ToolTier.MYSTRIL);
+
+    private static DeferredItem<AxeItem> axe(String id, ToolTier tier) {
+        return ITEMS.registerItem(id, properties -> new AxeItem(properties, tier), props -> props.durability(tier.durability()));
+    }
+    private static DeferredItem<HammerItem> hammer(String id, ToolTier tier) {
+        return ITEMS.registerItem(id, properties -> new HammerItem(properties, tier), props -> props.durability(tier.durability()));
+    }
+
     private ToolContent() {}
 
     public static void register(IEventBus bus) {
         FarmlandSoil.registerContract();
         SickleContract.setCreativeBreakHandler(SickleArea::creativeBreak);
+        SmashableContract.registerToolResolver(SmashingToolItem::resolve);
         bus.addListener(WateringCanItem::registerTooltips);
         bus.addListener(HoeItem::registerTooltips);
         bus.addListener(SickleItem::registerTooltips);
+        bus.addListener(AxeItem::registerTooltips);
+        bus.addListener(HammerItem::registerTooltips);
         ToolActionSync.register(bus);
         COMPONENTS.register(bus);
+        SOUNDS.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
     }

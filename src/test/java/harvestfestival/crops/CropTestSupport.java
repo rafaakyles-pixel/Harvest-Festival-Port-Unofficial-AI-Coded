@@ -146,9 +146,23 @@ public final class CropTestSupport implements AutoCloseable {
         }
         files.add("harvestfestival/tags/item/leaf_shears.json");
         files.add("harvestfestival/tags/block/tree_soils.json");
+        files.add("harvestfestival/tags/block/greenhouse_glass.json");
         files.add("harvestfestival/tags/block/tree_leaf_supports.json");
         files.add("harvestfestival/tags/block/tree_leaves.json");
         files.add("minecraft/tags/block/leaves.json");
+        files.add("minecraft/tags/item/leaves.json");
+        files.add("harvestfestival/tags/item/axes.json");
+        files.add("harvestfestival/tags/item/hammers.json");
+        files.add("harvestfestival/tags/block/smashable/axe.json");
+        files.add("harvestfestival/tags/block/smashable/hammer.json");
+        files.add("harvestfestival/tags/block/hammer_mineable_stone.json");
+        files.add("minecraft/tags/item/axes.json");
+        files.add("minecraft/tags/item/pickaxes.json");
+        files.add("minecraft/tags/block/mineable/axe.json");
+        files.add("minecraft/tags/block/mineable/pickaxe.json");
+        files.add("minecraft/tags/block/needs_stone_tool.json");
+        files.add("minecraft/tags/block/needs_iron_tool.json");
+        files.add("minecraft/tags/block/needs_diamond_tool.json");
         for (String species : OrchardContent.TREES.keySet()) {
             for (String suffix : List.of("fruit_trees/", "tags/item/seeds/")) files.add("harvestfestival/" + suffix + species + ".json");
             files.add("c/tags/item/crops/" + species + ".json");
@@ -234,6 +248,59 @@ public final class CropTestSupport implements AutoCloseable {
                 harvestfestival.tools.ToolContent.HOE_SILVER.get(), harvestfestival.tools.ToolContent.HOE_GOLD.get(), harvestfestival.tools.ToolContent.HOE_MYSTRIL.get())) {
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1)
                     .set(DataComponents.MAX_DAMAGE, item.tier().durability()).set(DataComponents.DAMAGE, 0).build());
+        }
+        for (var item : List.of(
+                harvestfestival.tools.ToolContent.AXE.get(), harvestfestival.tools.ToolContent.AXE_COPPER.get(),
+                harvestfestival.tools.ToolContent.AXE_SILVER.get(), harvestfestival.tools.ToolContent.AXE_GOLD.get(),
+                harvestfestival.tools.ToolContent.AXE_MYSTRIL.get())) {
+            var modifiers = net.minecraft.world.item.component.ItemAttributeModifiers.builder()
+                    .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
+                            new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                                    net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID, item.tier().axeDamage(),
+                                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+                    .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
+                            new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                                    net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID, item.tier().axeSpeed(),
+                                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+                    .build();
+            item.builtInRegistryHolder().bindComponents(DataComponentMap.builder()
+                    .set(DataComponents.MAX_STACK_SIZE, 1)
+                    .set(DataComponents.MAX_DAMAGE, item.tier().durability())
+                    .set(DataComponents.DAMAGE, 0)
+                    .set(DataComponents.ATTRIBUTE_MODIFIERS, modifiers)
+                    .build());
+        }
+        for (var item : List.of(
+                harvestfestival.tools.ToolContent.HAMMER.get(), harvestfestival.tools.ToolContent.HAMMER_COPPER.get(),
+                harvestfestival.tools.ToolContent.HAMMER_SILVER.get(), harvestfestival.tools.ToolContent.HAMMER_GOLD.get(),
+                harvestfestival.tools.ToolContent.HAMMER_MYSTRIL.get())) {
+            var modifiers = net.minecraft.world.item.component.ItemAttributeModifiers.builder()
+                    .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
+                            new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                                    net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID, item.tier().hammerDamage(),
+                                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+                    .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
+                            new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                                    net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID, item.tier().hammerSpeed(),
+                                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+                    .build();
+            item.builtInRegistryHolder().bindComponents(DataComponentMap.builder()
+                    .set(DataComponents.MAX_STACK_SIZE, 1)
+                    .set(DataComponents.MAX_DAMAGE, item.tier().durability())
+                    .set(DataComponents.DAMAGE, 0)
+                    .set(DataComponents.ATTRIBUTE_MODIFIERS, modifiers)
+                    .build());
+        }
+        for (var item : List.of(
+                net.minecraft.world.item.Items.OAK_LOG, net.minecraft.world.item.Items.STONE,
+                net.minecraft.world.item.Items.WOODEN_AXE, net.minecraft.world.item.Items.STONE_AXE,
+                net.minecraft.world.item.Items.IRON_AXE, net.minecraft.world.item.Items.GOLDEN_AXE,
+                net.minecraft.world.item.Items.DIAMOND_AXE, net.minecraft.world.item.Items.IRON_PICKAXE)) {
+            item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
         }
         for (var item : List.of(harvestfestival.tools.ToolContent.WATERING_CAN.get(), harvestfestival.tools.ToolContent.WATERING_CAN_COPPER.get(),
                 harvestfestival.tools.ToolContent.WATERING_CAN_SILVER.get(), harvestfestival.tools.ToolContent.WATERING_CAN_GOLD.get(), harvestfestival.tools.ToolContent.WATERING_CAN_MYSTRIL.get(),

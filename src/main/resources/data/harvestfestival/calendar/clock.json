@@ -1,3 +1,4 @@
 {
-  "stop_when_empty": false
+  "stop_when_empty": false,
+  "days_per_season": 30
 }

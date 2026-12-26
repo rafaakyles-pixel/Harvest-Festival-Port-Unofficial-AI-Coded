@@ -20,17 +20,20 @@ public final class OrchardSync {
                 Codec.INT.fieldOf("maturity").forGetter(Info::maturity), Codec.INT.fieldOf("maximum").forGetter(Info::maximum),
                 Codec.INT.fieldOf("radius").forGetter(Info::radius), Codec.STRING.fieldOf("season").forGetter(Info::season)).apply(i, Info::new));
     }
-    public record Snapshot(Map<String, Info> trees, boolean bonemeal) implements CustomPacketPayload {
+    public record Snapshot(Map<String, Info> trees, boolean bonemeal, boolean seasonalBonemeal) implements CustomPacketPayload {
         public static final Type<Snapshot> TYPE = new Type<>(Identifier.parse("harvestfestival:orchard"));
         public static final Codec<Snapshot> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.unboundedMap(Codec.STRING, Info.CODEC).fieldOf("trees").forGetter(Snapshot::trees),
-                Codec.BOOL.fieldOf("bonemeal").forGetter(Snapshot::bonemeal)).apply(i, Snapshot::new));
+                Codec.BOOL.fieldOf("bonemeal").forGetter(Snapshot::bonemeal),
+                Codec.BOOL.optionalFieldOf("seasonal_bonemeal", true).forGetter(Snapshot::seasonalBonemeal)).apply(i, Snapshot::new));
+        public Snapshot(Map<String, Info> trees, boolean bonemeal) { this(trees, bonemeal, true); }
         public Snapshot { trees = Map.copyOf(trees); }
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    private static volatile Snapshot client = new Snapshot(Map.of(), false);
+    private static volatile Snapshot client = new Snapshot(Map.of(), false, true);
     public static Snapshot client() { return client; }
-    public static void clearClient() { client = new Snapshot(Map.of(), false); }
+    public static void setClientForTests(Snapshot snapshot) { client = snapshot == null ? new Snapshot(Map.of(), false, true) : snapshot; }
+    public static void clearClient() { client = new Snapshot(Map.of(), false, true); }
     public static void register(IEventBus bus) { bus.addListener(OrchardSync::payload); NeoForge.EVENT_BUS.addListener(OrchardSync::sync); }
     private static void payload(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToClient(Snapshot.TYPE, ByteBufCodecs.fromCodec(Snapshot.CODEC),
@@ -41,7 +44,7 @@ public final class OrchardSync {
         var trees = OrchardContent.TREES.keySet().stream().filter(s -> definitions.get(s) != null).collect(Collectors.toMap(s -> s, s -> {
             var d = definitions.get(s); return new Info(d.maturity(), d.maximum(), d.radius(), d.season());
         }));
-        var snapshot = new Snapshot(trees, definitions.settings().bonemeal());
+        var snapshot = new Snapshot(trees, definitions.settings().bonemeal(), definitions.settings().seasonalBonemeal());
         event.getRelevantPlayers().forEach(player -> PacketDistributor.sendToPlayer(player, snapshot));
     }
     private OrchardSync() {}

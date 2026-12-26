@@ -11,14 +11,18 @@ public final class TreeLifecycle {
         void fruit();
     }
     public static int advance(int stage, TreeDefinition definition, Season season, Space space) {
-        if (season == Season.WINTER) return stage;
+        return advance(stage, definition, season, space, false);
+    }
+    public static int advance(int stage, TreeDefinition definition, Season season, Space space, boolean greenhouse) {
+        boolean protectedSeason = greenhouse && season != null;
+        if (season == Season.WINTER && !protectedSeason) return stage;
         if (space.area() && stage < definition.maximum()) {
             int next = stage + 1;
             if (next == definition.juvenile() && !space.juvenile()) return stage;
             if (next == definition.maturity() && !space.mature()) return stage;
             stage = next;
         }
-        if (stage >= definition.maximum() && definition.fruitsIn(season)) {
+        if (stage >= definition.maximum() && (definition.fruitsIn(season) || protectedSeason)) {
             space.fruit();
             return definition.regrow();
         }

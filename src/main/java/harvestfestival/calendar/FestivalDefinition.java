@@ -47,7 +47,11 @@ public record FestivalDefinition(
         }
     }
 
+    public int dayFor(int daysPerSeason) {
+        return CalendarDate.scaleDay(day, daysPerSeason);
+    }
+
     public boolean matches(CalendarDate date) {
-        return date != null && date.season() == season && date.day() == day;
+        return date != null && date.season() == season && dayFor(date.daysPerSeason()) == date.day();
     }
 }

@@ -1,9 +1,11 @@
 package harvestfestival.calendar;
 
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 
 /** Replaceable Level 2 service bridge for season queries (e.g. Serene Seasons adapter). */
 public interface SeasonService {
@@ -20,6 +22,10 @@ public interface SeasonService {
 
     default Optional<Season> getAgriculturalSeason(Level level) {
         return getAgriculturalSeason(level.dimension(), getSeason(level));
+    }
+
+    default boolean isGreenhouse(LevelReader level, BlockPos pos) {
+        return false;
     }
 
     static SeasonService get() {

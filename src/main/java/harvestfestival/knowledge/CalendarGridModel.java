@@ -38,18 +38,23 @@ public final class CalendarGridModel {
     }
 
     public static int rowCount(Season season, long year) {
-        CalendarDate firstDay = CalendarDate.of(1, season, year);
-        return firstDay.weekday() == DayOfWeek.SATURDAY ? 6 : 5;
+        return rowCount(season, year, CalendarDate.DAYS_PER_SEASON);
+    }
+
+    public static int rowCount(Season season, long year, int daysPerSeason) {
+        CalendarDate firstDay = CalendarDate.of(1, season, year, daysPerSeason);
+        return (columnIndex(firstDay.weekday()) + daysPerSeason + 6) / 7;
     }
 
     public static List<DayCell> buildMonth(SeasonView view, CalendarSnapshot snapshot) {
         Objects.requireNonNull(view, "view");
         Objects.requireNonNull(snapshot, "snapshot");
 
-        List<DayCell> cells = new ArrayList<>(CalendarDate.DAYS_PER_SEASON);
+        int daysPerSeason = snapshot.currentDate().daysPerSeason();
+        List<DayCell> cells = new ArrayList<>(daysPerSeason);
         int currentRow = 0;
-        for (int day = 1; day <= CalendarDate.DAYS_PER_SEASON; day++) {
-            CalendarDate date = CalendarDate.of(day, view.season(), view.year());
+        for (int day = 1; day <= daysPerSeason; day++) {
+            CalendarDate date = CalendarDate.of(day, view.season(), view.year(), daysPerSeason);
             int column = columnIndex(date.weekday());
             boolean isToday = date.equals(snapshot.currentDate());
             List<CalendarMarker> markers = collectMarkers(view.season(), day, snapshot);
@@ -188,9 +193,10 @@ public final class CalendarGridModel {
     }
 
     private static List<CalendarMarker> collectMarkers(Season season, int day, CalendarSnapshot snapshot) {
+        int daysPerSeason = snapshot.currentDate().daysPerSeason();
         List<CalendarMarker> markers = new ArrayList<>();
         snapshot.playerBirthday().ifPresent(birthday -> {
-            if (birthday.season() == season && birthday.day() == day) {
+            if (birthday.season() == season && birthday.dayFor(daysPerSeason) == day) {
                 markers.add(new CalendarMarker(
                         MarkerKind.PLAYER_BIRTHDAY,
                         null,
@@ -198,12 +204,12 @@ public final class CalendarGridModel {
             }
         });
         for (CalendarSnapshot.FestivalEntry festival : snapshot.festivals()) {
-            if (festival.season() == season && festival.day() == day) {
+            if (festival.season() == season && CalendarDate.scaleDay(festival.day(), daysPerSeason) == day) {
                 markers.add(new CalendarMarker(MarkerKind.FESTIVAL, festival.id(), festival.nameKey()));
             }
         }
         for (CalendarSnapshot.NpcBirthdayEntry npcBirthday : snapshot.npcBirthdays()) {
-            if (npcBirthday.date().season() == season && npcBirthday.date().day() == day) {
+            if (npcBirthday.date().season() == season && npcBirthday.date().dayFor(daysPerSeason) == day) {
                 markers.add(new CalendarMarker(
                         MarkerKind.NPC_BIRTHDAY,
                         npcBirthday.npcId(),
@@ -280,7 +286,7 @@ public final class CalendarGridModel {
             String iconName
     ) {
         public SeasonEvent {
-            if (day < 1 || day > CalendarDate.DAYS_PER_SEASON) {
+            if (day < 1 || day > CalendarDate.MAX_DAYS_PER_SEASON) {
                 throw new IllegalArgumentException("Day out of range: " + day);
             }
             Objects.requireNonNull(marker, "marker");

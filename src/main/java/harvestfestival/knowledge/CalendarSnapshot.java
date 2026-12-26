@@ -32,8 +32,15 @@ public record CalendarSnapshot(
 ) {
     private static final Season[] SEASONS = Season.values();
 
+    private static final StreamCodec<ByteBuf, CalendarDate> DATE_STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_LONG,
+            CalendarDate::elapsedDays,
+            ByteBufCodecs.VAR_INT,
+            CalendarDate::daysPerSeason,
+            CalendarDate::new);
+
     public static final StreamCodec<ByteBuf, CalendarSnapshot> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_LONG.map(CalendarDate::new, CalendarDate::elapsedDays),
+            DATE_STREAM_CODEC,
             CalendarSnapshot::currentDate,
             PlayerBirthday.STREAM_CODEC,
             CalendarSnapshot::playerBirthday,

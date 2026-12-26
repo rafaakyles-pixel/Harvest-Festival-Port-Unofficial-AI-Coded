@@ -31,18 +31,22 @@ class CreativeTabsTest {
                     "carrot_seeds", "beetroot_seeds", "potato_seeds", "strawberry_seeds", "tomato_seeds", "eggplant_seeds", "cabbage_seeds", "pineapple_seeds", "corn_seeds", "sweet_potato_seeds", "green_pepper_seeds", "watermelon_seeds", "pumpkin_seeds", "grass_seeds", "tutorial_turnip_seeds", "peach_seeds", "orange_seeds", "banana_seeds", "apple_seeds", "grape_seeds"), ids(visible));
             visible.clear();
             CreativeTabs.toolsAndBlocks(output);
-            assertEquals(List.of("hoe", "hoe_copper", "hoe_silver", "hoe_gold", "hoe_mystril", "watering_can", "watering_can_copper", "watering_can_silver", "watering_can_gold", "watering_can_mystril", "sickle", "sickle_copper", "sickle_silver", "sickle_gold", "sickle_mystril", "shipping_box", "old_sprinkler", "iron_sprinkler", "branch_small", "branch_medium", "branch_large", "stump_small", "stump_medium", "stump_large", "stone_small", "stone_medium", "stone_large", "boulder_small", "boulder_medium", "boulder_large", "weed", "blue_feather", "calendar", "stats_book", "blueprint", "goddess_flower", "moondrop_flower", "toy_flower", "pinkcat_flower", "blue_magic_flower", "red_magic_flower"), ids(visible));
+            assertEquals(List.of("hoe", "hoe_copper", "hoe_silver", "hoe_gold", "hoe_mystril", "watering_can", "watering_can_copper", "watering_can_silver", "watering_can_gold", "watering_can_mystril", "sickle", "sickle_copper", "sickle_silver", "sickle_gold", "sickle_mystril", "axe", "axe_copper", "axe_silver", "axe_gold", "axe_mystril", "hammer", "hammer_copper", "hammer_silver", "hammer_gold", "hammer_mystril", "shipping_box", "old_sprinkler", "iron_sprinkler", "branch_small", "branch_medium", "branch_large", "stump_small", "stump_medium", "stump_large", "stone_small", "stone_medium", "stone_large", "boulder_small", "boulder_medium", "boulder_large", "weed", "blue_feather", "calendar", "stats_book", "blueprint", "goddess_flower", "moondrop_flower", "toy_flower", "pinkcat_flower", "blue_magic_flower", "red_magic_flower"), ids(visible));
             assertEquals(List.of("turnip", "cucumber", "onion", "spinach", "strawberry", "tomato", "eggplant", "cabbage", "pineapple", "corn", "sweet_potato", "green_pepper", "grass", "tutorial_turnip", "peach", "peach_leaves", "orange", "orange_leaves", "banana", "banana_leaves", "apple_leaves", "grape", "grape_leaves"), ids(searchOnly));
             for (var stack : visible) if (stack.getItem() instanceof harvestfestival.tools.WateringCanItem) assertEquals(0, WateringCanState.get(stack).water());
             for (int i=0;i<visible.size();i++) if (visible.get(i).getItem() instanceof harvestfestival.tools.SickleItem) {
                 assertEquals(0, visible.get(i).getDamageValue());
                 assertEquals(SickleState.NEW, SickleState.get(visible.get(i)));
             }
+            for (var stack : visible) if (stack.getItem() instanceof harvestfestival.tools.SmashingToolItem) {
+                assertEquals(0, stack.getDamageValue());
+                assertEquals(harvestfestival.tools.FarmToolState.NEW, harvestfestival.tools.FarmToolState.get(stack));
+            }
             WateringCanState.fill(visible.stream().filter(stack -> stack.getItem() instanceof harvestfestival.tools.WateringCanItem).findFirst().orElseThrow());
             visible.clear();
             CreativeTabs.toolsAndBlocks(output);
             assertEquals(0, WateringCanState.get(visible.stream().filter(stack -> stack.getItem() instanceof harvestfestival.tools.WateringCanItem).findFirst().orElseThrow()).water());
-            assertEquals(41, ids(visible).stream().distinct().count());
+            assertEquals(51, ids(visible).stream().distinct().count());
         }
     }
     @Test void registeredTabsHaveExistingIconsAndTranslatedTitles() {

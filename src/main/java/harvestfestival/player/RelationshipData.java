@@ -206,7 +206,8 @@ public record RelationshipData(Map<Identifier, Integer> points, Map<Identifier, 
     }
 
     public static boolean isChristmas(CalendarDate date) {
-        return date != null && date.season() == Season.WINTER && date.day() == CHRISTMAS_DAY;
+        return date != null && date.season() == Season.WINTER
+                && date.day() == CalendarDate.scaleDay(CHRISTMAS_DAY, date.daysPerSeason());
     }
 
     /** Applies an accepted (non-blacklisted) gift; no-op when already GIFTED today. */

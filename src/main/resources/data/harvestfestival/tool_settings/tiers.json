@@ -7,7 +7,17 @@
     "water_front": 0,
     "water_sides": 0,
     "sickle_front": 0,
-    "sickle_sides": 0
+    "sickle_sides": 0,
+    "smashing_effort": 3.0,
+    "smash_front": 0,
+    "efficiency": 1.5,
+    "hammer_width_height": 0,
+    "hammer_depth": 0,
+    "axe_damage": 6.0,
+    "axe_speed": -3.2,
+    "hammer_damage": 3.0,
+    "hammer_speed": -3.0,
+    "axe_tree_hits": 7
   },
   "copper": {
     "durability": 256,
@@ -17,7 +27,17 @@
     "water_front": 0,
     "water_sides": 1,
     "sickle_front": 0,
-    "sickle_sides": 1
+    "sickle_sides": 1,
+    "smashing_effort": 1.25,
+    "smash_front": 1,
+    "efficiency": 2.5,
+    "hammer_width_height": 0,
+    "hammer_depth": 0,
+    "axe_damage": 8.0,
+    "axe_speed": -3.1,
+    "hammer_damage": 3.5,
+    "hammer_speed": -3.0,
+    "axe_tree_hits": 6
   },
   "silver": {
     "durability": 768,
@@ -27,7 +47,17 @@
     "water_front": 2,
     "water_sides": 1,
     "sickle_front": 1,
-    "sickle_sides": 1
+    "sickle_sides": 1,
+    "smashing_effort": 0.333,
+    "smash_front": 2,
+    "efficiency": 4.0,
+    "hammer_width_height": 0,
+    "hammer_depth": 2,
+    "axe_damage": 8.0,
+    "axe_speed": -3.1,
+    "hammer_damage": 4.0,
+    "hammer_speed": -3.0,
+    "axe_tree_hits": 5
   },
   "gold": {
     "durability": 1152,
@@ -37,7 +67,17 @@
     "water_front": 2,
     "water_sides": 2,
     "sickle_front": 2,
-    "sickle_sides": 1
+    "sickle_sides": 1,
+    "smashing_effort": 0.222,
+    "smash_front": 3,
+    "efficiency": 7.0,
+    "hammer_width_height": 1,
+    "hammer_depth": 0,
+    "axe_damage": 8.0,
+    "axe_speed": -3.0,
+    "hammer_damage": 4.5,
+    "hammer_speed": -3.0,
+    "axe_tree_hits": 4
   },
   "mystril": {
     "durability": 3456,
@@ -47,6 +87,16 @@
     "water_front": 2,
     "water_sides": 3,
     "sickle_front": 4,
-    "sickle_sides": 2
+    "sickle_sides": 2,
+    "smashing_effort": 0.055,
+    "smash_front": 5,
+    "efficiency": 10.0,
+    "hammer_width_height": 1,
+    "hammer_depth": 2,
+    "axe_damage": 8.0,
+    "axe_speed": -3.0,
+    "hammer_damage": 5.0,
+    "hammer_speed": -3.0,
+    "axe_tree_hits": 3
   }
 }

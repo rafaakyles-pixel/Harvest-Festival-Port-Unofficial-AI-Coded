@@ -59,7 +59,10 @@ public final class TreeGrowth {
             plan.put(pos, cell.state().rotate(level, pos, rotation));
         }
         plan.replaceAll((pos, state) -> state.getBlock() instanceof FruitLeavesBlock
-                ? state.setValue(FruitLeavesBlock.BLOOM, harvestfestival.calendar.SeasonService.get().getSeason(level.getServer()) == Season.SPRING) : state);
+                ? state.setValue(FruitLeavesBlock.BLOOM, harvestfestival.calendar.SeasonService.get().getSeason(level.getServer()) == Season.SPRING)
+                        .setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, 1)
+                        .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, false)
+                : state);
         var entity = level.getBlockEntity(base) instanceof TreeBlockEntity tree ? tree : null;
         var saved = entity == null ? null : entity.getUpdateTag(level.registryAccess());
         if (producer != null) {
@@ -165,8 +168,12 @@ public final class TreeGrowth {
         if (producer != null) data.grow(level, producer, season);
     }
     static void growYoung(ServerLevel level, TreeBlockEntity tree, TreeProducers.Producer producer, Season season) {
+        growYoung(level, tree, producer, season, false);
+    }
+    static void growYoung(ServerLevel level, TreeBlockEntity tree, TreeProducers.Producer producer, Season season, boolean greenhouse) {
         var definition = TreeDefinitions.INSTANCE.get(tree.species());
-        if (!tree.valid() || definition == null || season == Season.WINTER || tree.isRemoved()) return;
+        boolean protectedSeason = greenhouse && season != null;
+        if (!tree.valid() || definition == null || (season == Season.WINTER && !protectedSeason) || tree.isRemoved()) return;
         var pos = tree.getBlockPos();
         int stage = TreeLifecycle.advance(producer.stage, definition, season, new TreeLifecycle.Space() {
             public boolean area() { return TreeGrowth.area(level, pos, definition.radius()); }
@@ -177,8 +184,8 @@ public final class TreeGrowth {
                         .setValue(TreeBlock.APPEARANCE, 2), Block.UPDATE_CLIENTS);
             }
             public boolean mature() { return placeTemplate(level, pos, definition, Rotation.values()[level.getRandom().nextInt(4)], producer); }
-            public void fruit() { TreeGrowth.fruit(level, tree.species(), pos); }
-        });
+            public void fruit() { TreeGrowth.fruit(level, tree.species(), pos, season, greenhouse); }
+        }, greenhouse);
         producer.stage = stage;
         TreeProducers.get(level).setDirty();
         if (!producer.mature) {
@@ -187,9 +194,15 @@ public final class TreeGrowth {
         }
     }
     public static void fruit(ServerLevel level, String species, BlockPos base) {
+        fruit(level, species, base, null, false);
+    }
+    static void fruit(ServerLevel level, String species, BlockPos base, Season season, boolean greenhouse) {
         var leaves = OrchardContent.blockTag(species + "_fruit_leaves");
+        var definition = TreeDefinitions.INSTANCE.get(species);
+        boolean requireGreenhouse = greenhouse && season != null && definition != null && !definition.fruitsIn(season);
         findFruitPosition(base, level.getRandom(), pos -> available(level, pos) && available(level, pos.above())
-                && level.isEmptyBlock(pos) && level.getBlockState(pos.above()).is(leaves))
+                && level.isEmptyBlock(pos) && level.getBlockState(pos.above()).is(leaves)
+                && (!requireGreenhouse || Greenhouse.isTreeProtected(level, pos, season)))
                 .ifPresent(pos -> level.setBlock(pos, OrchardContent.TREES.get(species).fruit().get().defaultBlockState(), Block.UPDATE_ALL));
     }
     public static java.util.Optional<BlockPos> findFruitPosition(BlockPos base, net.minecraft.util.RandomSource random,

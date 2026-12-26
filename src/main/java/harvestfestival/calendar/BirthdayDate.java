@@ -27,7 +27,11 @@ public record BirthdayDate(Season season, int day) {
         CalendarDate.of(day, season, 1);
     }
 
+    public int dayFor(int daysPerSeason) {
+        return CalendarDate.scaleDay(day, daysPerSeason);
+    }
+
     public boolean matches(CalendarDate date) {
-        return season == date.season() && day == date.day();
+        return date != null && season == date.season() && dayFor(date.daysPerSeason()) == date.day();
     }
 }

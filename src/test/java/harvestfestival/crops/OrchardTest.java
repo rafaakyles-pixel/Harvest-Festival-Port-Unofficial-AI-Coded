@@ -224,10 +224,19 @@ class OrchardTest {
     @Test void leafSpeciesSurvivesBothFlagsAndInvalidTreeSaveFreezes() throws Exception {
         try(var fixture=new CropTestSupport(directory)) {
             var registry=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-            for(var tree:OrchardContent.TREES.values())for(boolean decay:List.of(false,true))for(boolean bloom:List.of(false,true)) {
-                var state=tree.leaves().get().defaultBlockState().setValue(FruitLeavesBlock.CHECK_DECAY,decay).setValue(FruitLeavesBlock.BLOOM,bloom);
-                var encoded=net.minecraft.world.level.block.state.BlockState.CODEC.encodeStart(JsonOps.INSTANCE,state).getOrThrow();
-                assertEquals(state,net.minecraft.world.level.block.state.BlockState.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow());
+            for(var tree:OrchardContent.TREES.values()) {
+                assertInstanceOf(net.minecraft.world.level.block.LeavesBlock.class, tree.leaves().get());
+                assertTrue(tree.leaves().get().defaultBlockState().is(net.minecraft.tags.BlockTags.LEAVES));
+                for(int dist:List.of(1,7))for(boolean persistent:List.of(false,true))for(boolean bloom:List.of(false,true)) {
+                    var state=tree.leaves().get().defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE,dist)
+                            .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,persistent)
+                            .setValue(net.minecraft.world.level.block.LeavesBlock.WATERLOGGED,false)
+                            .setValue(FruitLeavesBlock.BLOOM,bloom);
+                    var encoded=net.minecraft.world.level.block.state.BlockState.CODEC.encodeStart(JsonOps.INSTANCE,state).getOrThrow();
+                    assertEquals(state,net.minecraft.world.level.block.state.BlockState.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow());
+                    assertEquals(dist==7&&!persistent,state.isRandomlyTicking());
+                }
             }
             var tree=new TreeBlockEntity(BlockPos.ZERO,OrchardContent.TREES.get("peach").base().get().defaultBlockState());
             var saved=tree.getUpdateTag(registry);saved.putString("species","apple");

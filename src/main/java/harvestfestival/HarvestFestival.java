@@ -42,6 +42,7 @@ public final class HarvestFestival {
         harvestfestival.crops.VanillaCropEvents.register();
         harvestfestival.tools.ToolEffects.register(modBus);
         harvestfestival.tools.ToolEffortEvents.register();
+        harvestfestival.tools.SmashingEvents.register();
         CreativeTabs.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.tools.SickleRules::register);
         CropContent.register(modBus);
@@ -56,6 +57,8 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(CropDailyUpdates::stopped);
         NeoForge.EVENT_BUS.addListener(CropDailyUpdates::newDay);
         NeoForge.EVENT_BUS.addListener(CropDailyUpdates::migrateLoaded);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.crops.CropGrowth::afterTick);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.crops.CropGrowth::stopped);
         ToolContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(ToolActionRules::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.tools.MoistureRules::register);
@@ -143,6 +146,7 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(PlayerShipping::newDay);
         NeoForge.EVENT_BUS.addListener(DailyUpdates::beforeTick);
         NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.ClockRules::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.ClockRules::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(DailyUpdates::afterTick);
         NeoForge.EVENT_BUS.addListener(DailyUpdates::stopped);
         harvestfestival.calendar.CalendarNetwork.register(modBus);

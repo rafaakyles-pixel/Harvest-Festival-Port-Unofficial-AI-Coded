@@ -1,7 +1,9 @@
 # Abas criativas
 
-- **41 itens visíveis** na aba **Ferramentas e blocos** (`CreativeTabsTest` atualizado; inclui `blueprint` da Fatia 41-A e as 6 flores da Fatia 45). Sem novas abas criativas.
+- **51 itens visíveis** na aba **Ferramentas e blocos** (`CreativeTabsTest` atualizado; inclui os 5 Machados e 5 Martelos da Fatia 47-A logo após `sickle_mystril`, além de `blueprint` da Fatia 41-A e as 6 flores da Fatia 45). Sem novas abas criativas.
 - **25 sementes** na aba **Sementes** (19 hortaliças/grama + `tutorial_turnip_seeds` + 5 sementes de árvore frutífera) e **23 itens** somente na busca global (`SEARCH_TAB_ONLY`).
+
+Fatia 47-A: 5 Machados (`axe`, `axe_copper`, `axe_silver`, `axe_gold`, `axe_mystril`) e 5 Martelos (`hammer`, `hammer_copper`, `hammer_silver`, `hammer_gold`, `hammer_mystril`) adicionados logo após `sickle_mystril` (`51` itens visíveis), com dano `0` e `FarmToolState.NEW`.
 
 Fatia 45: 6 flores (`goddess_flower`, `moondrop_flower`, `toy_flower`, `pinkcat_flower`, `blue_magic_flower`, `red_magic_flower`) adicionadas após `blueprint` (`41` itens visíveis).
 

@@ -124,7 +124,7 @@ class ShopRegistryTest {
         assertTrue(carpenter.hours().isOpen(DayOfWeek.SUNDAY, 9000));
         assertTrue(carpenter.hours().isOpen(DayOfWeek.FRIDAY, 17500));
         assertFalse(carpenter.hours().isOpen(DayOfWeek.SATURDAY, 12000));
-        assertEquals(32, carpenter.listings().size());
+        assertEquals(33, carpenter.listings().size());
         assertEquals(2, carpenter.sellRules().size());
         assertTrue(carpenter.canSell());
         ShopListing superBp = carpenter.findListing("blueprint_supermarket").orElseThrow();
@@ -326,6 +326,11 @@ class ShopRegistryTest {
         assertEquals(0L, shippingBox.cost());
         assertEquals(1, shippingBox.materials().size());
         assertEquals(List.of(Identifier.parse("harvestfestival:shipping")), shippingBox.notes());
+        ShopListing basketListing = carpenter.findListing("basket").orElseThrow();
+        assertEquals(Identifier.parse("harvestfestival:basket"), basketListing.item());
+        assertEquals(5000L, basketListing.cost());
+        assertTrue(basketListing.materials().isEmpty());
+        assertEquals(List.of(Identifier.parse("harvestfestival:shipping")), basketListing.notes());
         ShopListing oldSprinkler = carpenter.findListing("old_sprinkler").orElseThrow();
         assertEquals(0L, oldSprinkler.cost());
         assertEquals(30L, oldSprinkler.minElapsedDays());
@@ -370,7 +375,48 @@ class ShopRegistryTest {
         assertEquals(Optional.of(Identifier.parse("harvestfestival:meet_jim")), barn.requiresQuest());
         assertTrue(barn.hours().isOpen(DayOfWeek.MONDAY, 10000));
         assertFalse(barn.hours().isOpen(DayOfWeek.SUNDAY, 12000));
+        assertEquals(15, barn.listings().size());
+        assertEquals("harvestfestival.crop.grass.item.tooltip",
+                barn.findListing("grass").orElseThrow().tooltipKey());
+        assertEquals(10L, barn.findListing("treat_generic").orElseThrow().cost());
+        assertEquals(30L, barn.findListing("treat_cow").orElseThrow().cost());
+        assertEquals(30L, barn.findListing("treat_sheep").orElseThrow().cost());
+        ShopListing cowListing = barn.findListing("cow").orElseThrow();
+        assertTrue(cowListing.isEntity());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:cow")), cowListing.spawnEntity());
+        assertEquals("entity.harvestfestival.cow", cowListing.displayNameKey());
+        assertEquals("harvestfestival.check.lead", cowListing.tooltipKey());
+        assertEquals(3000L, cowListing.cost());
+        assertEquals(List.of(
+                Identifier.parse("harvestfestival:care_cows"),
+                Identifier.parse("harvestfestival:care_happiness"),
+                Identifier.parse("harvestfestival:care_stress")), cowListing.notes());
+        ShopListing sheepListing = barn.findListing("sheep").orElseThrow();
+        assertTrue(sheepListing.isEntity());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:sheep")), sheepListing.spawnEntity());
+        assertEquals("entity.harvestfestival.sheep", sheepListing.displayNameKey());
+        assertEquals("harvestfestival.check.lead", sheepListing.tooltipKey());
+        assertEquals(2500L, sheepListing.cost());
+        assertEquals(List.of(
+                Identifier.parse("harvestfestival:care_sheep"),
+                Identifier.parse("harvestfestival:care_happiness"),
+                Identifier.parse("harvestfestival:care_stress")), sheepListing.notes());
+        assertEquals(500L, barn.findListing("trough").orElseThrow().cost());
+        assertEquals(1000L, barn.findListing("medicine").orElseThrow().cost());
+        assertEquals(1500L, barn.findListing("miracle_potion").orElseThrow().cost());
+        assertEquals(250L, barn.findListing("name_tag").orElseThrow().cost());
+        assertEquals(150L, barn.findListing("lead").orElseThrow().cost());
+        assertEquals(1000L, barn.findListing("saddle").orElseThrow().cost());
+        assertEquals(1, barn.findListing("brush").orElseThrow().stock().orElseThrow());
+        assertEquals(1000L, barn.findListing("brush").orElseThrow().cost());
+        assertEquals(1, barn.findListing("milker").orElseThrow().stock().orElseThrow());
+        assertEquals(2000L, barn.findListing("milker").orElseThrow().cost());
         assertEquals(1, barn.findListing("shears").orElseThrow().stock().orElseThrow());
+        assertEquals(2000L, barn.findListing("shears").orElseThrow().cost());
+        for (String key : List.of("harvestfestival.crop.grass.item.tooltip", "harvestfestival.check.lead", "harvestfestival.check.head")) {
+            assertTrue(enUs.has(key), "Missing en_us key: " + key);
+            assertTrue(ptBr.has(key), "Missing pt_br key: " + key);
+        }
 
         ShopDefinition poultry = table.byId().get(Identifier.parse("harvestfestival:poultry"));
         assertEquals(Identifier.parse("harvestfestival:ashlee"), poultry.npcId());
@@ -378,6 +424,25 @@ class ShopRegistryTest {
         assertTrue(poultry.hours().isOpen(DayOfWeek.MONDAY, 6000));
         assertTrue(poultry.hours().isOpen(DayOfWeek.SATURDAY, 12000));
         assertFalse(poultry.hours().isOpen(DayOfWeek.SUNDAY, 8000));
+        assertEquals(9, poultry.listings().size());
+        assertEquals(50L, poultry.findListing("chicken_feed").orElseThrow().cost());
+        assertEquals(10L, poultry.findListing("treat_generic").orElseThrow().cost());
+        assertEquals(30L, poultry.findListing("treat_chicken").orElseThrow().cost());
+        ShopListing chickenListing = poultry.findListing("chicken").orElseThrow();
+        assertTrue(chickenListing.isEntity());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:chicken")), chickenListing.spawnEntity());
+        assertEquals("entity.harvestfestival.chicken", chickenListing.displayNameKey());
+        assertEquals("harvestfestival.check.head", chickenListing.tooltipKey());
+        assertEquals(1500L, chickenListing.cost());
+        assertEquals(List.of(
+                Identifier.parse("harvestfestival:care_chickens"),
+                Identifier.parse("harvestfestival:care_happiness"),
+                Identifier.parse("harvestfestival:care_stress")), chickenListing.notes());
+        assertEquals(1000L, poultry.findListing("medicine").orElseThrow().cost());
+        assertEquals(250L, poultry.findListing("name_tag").orElseThrow().cost());
+        assertEquals(500L, poultry.findListing("feeding_tray").orElseThrow().cost());
+        assertEquals(1000L, poultry.findListing("nest").orElseThrow().cost());
+        assertEquals(5000L, poultry.findListing("incubator").orElseThrow().cost());
     }
 
     @Test
@@ -523,6 +588,32 @@ class ShopRegistryTest {
                   ]
                 }
                 """;
+        String entityWithBuilding = """
+                {
+                  "id": "harvestfestival:bad_entity_build",
+                  "npc": "harvestfestival:jim",
+                  "hours": [{ "weekday": "monday", "open": 9000, "close": 17000 }],
+                  "listings": [{
+                    "id": "x", "item": "harvestfestival:cow_spawner",
+                    "spawn_entity": "harvestfestival:cow",
+                    "building_id": "harvestfestival:barn",
+                    "cost": 100
+                  }]
+                }
+                """;
+        String entityWithDemolish = """
+                {
+                  "id": "harvestfestival:bad_entity_demo",
+                  "npc": "harvestfestival:jim",
+                  "hours": [{ "weekday": "monday", "open": 9000, "close": 17000 }],
+                  "listings": [{
+                    "id": "x", "item": "harvestfestival:cow_spawner",
+                    "spawn_entity": "harvestfestival:cow",
+                    "demolish_building": "harvestfestival:barn",
+                    "cost": 100
+                  }]
+                }
+                """;
 
         Map<Identifier, Resource> resources = new LinkedHashMap<>();
         resources.put(Identifier.parse("harvestfestival:shops/01_ok.json"), resource(validMaterialsJson));
@@ -530,11 +621,13 @@ class ShopRegistryTest {
         resources.put(Identifier.parse("harvestfestival:shops/03_bad_build.json"), resource(bothBuildAndDemolish));
         resources.put(Identifier.parse("harvestfestival:shops/04_bad_refund.json"), resource(badRefund));
         resources.put(Identifier.parse("harvestfestival:shops/05_dup_sell.json"), resource(dupSellRule));
+        resources.put(Identifier.parse("harvestfestival:shops/06_bad_entity_build.json"), resource(entityWithBuilding));
+        resources.put(Identifier.parse("harvestfestival:shops/07_bad_entity_demo.json"), resource(entityWithDemolish));
 
         var warnings = new ArrayList<String>();
         ShopRegistry.Table table = ShopRegistry.read(resources, warnings::add);
         assertEquals(1, table.byId().size());
-        assertEquals(4, warnings.size());
+        assertEquals(6, warnings.size());
         ShopDefinition ok = table.byId().get(Identifier.parse("harvestfestival:mat_shop"));
         assertNotNull(ok);
         assertEquals(2, ok.findListing("custom_item").orElseThrow().materials().size());

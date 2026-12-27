@@ -3,10 +3,15 @@ package harvestfestival.knowledge;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import harvestfestival.animals.AnimalSpecies;
+import harvestfestival.animals.AnimalStats;
+import harvestfestival.core.SizeableSize;
 import harvestfestival.knowledge.StatsBookModel.CollectionSummary;
 import harvestfestival.knowledge.StatsBookModel.PageSlice;
 import harvestfestival.knowledge.StatsBookModel.QuestSubTab;
+import harvestfestival.knowledge.StatsBookModel.RelationsSubTab;
 import harvestfestival.knowledge.StatsBookSnapshot.ActiveQuestEntry;
+import harvestfestival.knowledge.StatsBookSnapshot.AnimalRelationEntry;
 import harvestfestival.knowledge.StatsBookSnapshot.CollectionCategorySnapshot;
 import harvestfestival.knowledge.StatsBookSnapshot.CollectionItemEntry;
 import harvestfestival.knowledge.StatsBookSnapshot.NoteEntry;
@@ -456,6 +461,114 @@ class StatsBookTest {
         for (String langFile : List.of("assets/harvestfestival/lang/en_us.json", "assets/harvestfestival/lang/pt_br.json")) {
             JsonObject lang = readJson(cl, langFile);
             for (String key : requiredKeys) {
+                assertTrue(lang.has(key), "Missing translation key " + key + " in " + langFile);
+                assertFalse(lang.get(key).getAsString().isBlank(), "Blank translation key " + key + " in " + langFile);
+            }
+        }
+    }
+
+    @Test
+    void animalRelationsModelSortingPaginationCodecAndTranslationsWork() throws Exception {
+        assertEquals(List.of(RelationsSubTab.NPCS, RelationsSubTab.ANIMALS), List.of(RelationsSubTab.values()));
+
+        // Hearts & highestUnlockedSize thresholds
+        assertEquals(0, AnimalRelationEntry.computeHearts(0));
+        assertEquals(3, AnimalRelationEntry.computeHearts(9_000));
+        assertEquals(6, AnimalRelationEntry.computeHearts(18_000));
+        assertEquals(10, AnimalRelationEntry.computeHearts(AnimalStats.MAX_HAPPINESS));
+
+        AnimalStats cowStats = AnimalStats.createDefault(AnimalSpecies.COW, null)
+                .affectHappiness(18_500).stats()
+                .feed().stats()
+                .pet().stats();
+        AnimalRelationEntry cowEntry = AnimalRelationEntry.fromStats(12, "Bessie", false, false, cowStats);
+        assertEquals(SizeableSize.LARGE, cowEntry.highestUnlockedSize());
+        assertTrue(cowEntry.needsCleaning());
+        assertFalse(cowEntry.hasCollectedAllProducts());
+        assertEquals("Bessie", StatsBookModel.animalDisplayName(cowEntry, k -> "Fallback"));
+
+        AnimalStats medStats = AnimalStats.createDefault(AnimalSpecies.SHEEP, null).affectHappiness(9_000).stats();
+        AnimalRelationEntry sheepEntry = AnimalRelationEntry.fromStats(5, "", false, true, medStats);
+        assertEquals(SizeableSize.MEDIUM, sheepEntry.highestUnlockedSize());
+        assertEquals("Sheep", StatsBookModel.animalDisplayName(sheepEntry, k -> k.endsWith(".sheep") ? "Sheep" : k));
+
+        AnimalStats babyChickenStats = AnimalStats.createDefault(AnimalSpecies.CHICKEN, null);
+        AnimalRelationEntry chickEntry = AnimalRelationEntry.fromStats(2, "Pip", true, false, babyChickenStats);
+        assertEquals(SizeableSize.SMALL, chickEntry.highestUnlockedSize());
+        assertFalse(chickEntry.needsCleaning());
+        assertFalse(chickEntry.hasCollectedAllProducts());
+
+        // Sorting: species ordinal (COW < SHEEP < CHICKEN), then customName case-insensitive, then entityId
+        List<AnimalRelationEntry> sorted = StatsBookSnapshot.buildAnimalRelations(List.of(
+                chickEntry,
+                sheepEntry,
+                AnimalRelationEntry.fromStats(99, "alpha", false, false, AnimalStats.createDefault(AnimalSpecies.COW, null)),
+                cowEntry));
+        assertEquals(List.of("alpha", "Bessie", "", "Pip"), sorted.stream().map(AnimalRelationEntry::customName).toList());
+
+        // Pagination by 14
+        List<AnimalRelationEntry> many = new ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            many.add(AnimalRelationEntry.fromStats(i + 1, "Cow " + i, false, false, cowStats));
+        }
+        PageSlice<AnimalRelationEntry> page0 = StatsBookModel.paginate(many, 0, StatsBookModel.RELATIONS_PAGE_SIZE);
+        assertEquals(14, page0.items().size());
+        assertEquals(2, page0.totalPages());
+        assertTrue(page0.hasNext());
+        PageSlice<AnimalRelationEntry> page1 = StatsBookModel.paginate(many, 1, StatsBookModel.RELATIONS_PAGE_SIZE);
+        assertEquals(2, page1.items().size());
+        assertFalse(page1.hasNext());
+
+        // OpenStatsBookPayload round-trip & withNoteMarkedRead preserves animals
+        Identifier noteId = Identifier.parse("harvestfestival:care_cows");
+        StatsBookSnapshot snap = new StatsBookSnapshot(
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(new NoteEntry(noteId, NoteCategory.FARMING, "t", "d", NoteIcon.PAPER, false, true, false)),
+                List.of(),
+                sorted);
+        StatsBookSnapshot marked = snap.withNoteMarkedRead(noteId);
+        assertEquals(sorted, marked.animals());
+        assertTrue(marked.notes().getFirst().read());
+
+        ByteBuf buf = Unpooled.buffer();
+        try {
+            OpenStatsBookPayload original = new OpenStatsBookPayload(marked);
+            OpenStatsBookPayload.STREAM_CODEC.encode(buf, original);
+            OpenStatsBookPayload decoded = OpenStatsBookPayload.STREAM_CODEC.decode(buf);
+            assertEquals(original, decoded);
+            assertEquals(0, buf.readableBytes());
+        } finally {
+            buf.release();
+        }
+
+        // Translation parity for PageAnimals keys
+        ClassLoader cl = StatsBookTest.class.getClassLoader();
+        List<String> animalKeys = List.of(
+                "harvestfestival.stats.relations.tab.npcs",
+                "harvestfestival.stats.relations.tab.animals",
+                "harvestfestival.stats.relations.animals.empty",
+                "harvestfestival.stats.relations.animals.empty_hint",
+                "harvestfestival.stats.relations.animals.baby",
+                "harvestfestival.stats.relations.animals.ranch_tag",
+                "harvestfestival.stats.relations.animals.happiness",
+                "harvestfestival.stats.relations.animals.max_size",
+                "harvestfestival.stats.relations.animals.fed",
+                "harvestfestival.stats.relations.animals.loved",
+                "harvestfestival.stats.relations.animals.cleaned",
+                "harvestfestival.stats.relations.animals.treated",
+                "harvestfestival.stats.relations.animals.yes",
+                "harvestfestival.stats.relations.animals.no",
+                "harvestfestival.stats.relations.animals.treat_progress",
+                "harvestfestival.stats.relations.animals.products",
+                "harvestfestival.stats.relations.animals.products_baby",
+                "harvestfestival.stats.relations.animals.products_sick",
+                "harvestfestival.stats.relations.animals.sick_warning",
+                "harvestfestival.stats.relations.animals.pregnant");
+        for (String langFile : List.of("assets/harvestfestival/lang/en_us.json", "assets/harvestfestival/lang/pt_br.json")) {
+            JsonObject lang = readJson(cl, langFile);
+            for (String key : animalKeys) {
                 assertTrue(lang.has(key), "Missing translation key " + key + " in " + langFile);
                 assertFalse(lang.get(key).getAsString().isBlank(), "Blank translation key " + key + " in " + langFile);
             }

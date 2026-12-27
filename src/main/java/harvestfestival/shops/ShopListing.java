@@ -28,8 +28,25 @@ public record ShopListing(
         List<Identifier> requiresBuildings,
         Optional<Identifier> demolishBuilding,
         long refund,
-        DateGate dateGate
+        DateGate dateGate,
+        Presentation presentation
 ) {
+    public record Presentation(Optional<Identifier> spawnEntity, String displayNameKey, String tooltipKey) {
+        public static final Presentation NONE = new Presentation(Optional.empty(), "", "");
+
+        public static final MapCodec<Presentation> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Identifier.CODEC.optionalFieldOf("spawn_entity").forGetter(Presentation::spawnEntity),
+                Codec.STRING.optionalFieldOf("display_name_key", "").forGetter(Presentation::displayNameKey),
+                Codec.STRING.optionalFieldOf("tooltip_key", "").forGetter(Presentation::tooltipKey)
+        ).apply(i, Presentation::new));
+
+        public Presentation {
+            spawnEntity = spawnEntity == null ? Optional.empty() : spawnEntity;
+            displayNameKey = displayNameKey == null ? "" : displayNameKey;
+            tooltipKey = tooltipKey == null ? "" : tooltipKey;
+        }
+    }
+
     public record DateGate(int minYear, long minElapsedDays) {
         public static final DateGate NONE = new DateGate(1, 0L);
 
@@ -129,7 +146,27 @@ public record ShopListing(
             Optional<Identifier> demolishBuilding,
             long refund) {
         this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, notes,
-                materials, buildingId, requiresBuildings, demolishBuilding, refund, DateGate.NONE);
+                materials, buildingId, requiresBuildings, demolishBuilding, refund, DateGate.NONE, Presentation.NONE);
+    }
+
+    public ShopListing(
+            String id,
+            Identifier item,
+            int count,
+            long cost,
+            List<Season> seasons,
+            Optional<Integer> stock,
+            Optional<Identifier> requiresQuest,
+            boolean requiresMarriageEligible,
+            List<Identifier> notes,
+            List<ShopMaterialRequirement> materials,
+            Optional<Identifier> buildingId,
+            List<Identifier> requiresBuildings,
+            Optional<Identifier> demolishBuilding,
+            long refund,
+            DateGate dateGate) {
+        this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, notes,
+                materials, buildingId, requiresBuildings, demolishBuilding, refund, dateGate, Presentation.NONE);
     }
 
     public static final Codec<ShopListing> CODEC = RecordCodecBuilder.<RawListing>create(i -> i.group(
@@ -156,13 +193,18 @@ public record ShopListing(
                     ? DataResult.success(v)
                     : DataResult.error(() -> "Shop listing refund cannot be negative: " + v))
                     .optionalFieldOf("refund", 0L).forGetter(RawListing::refund),
-            DateGate.MAP_CODEC.forGetter(RawListing::dateGate)
+            DateGate.MAP_CODEC.forGetter(RawListing::dateGate),
+            Presentation.MAP_CODEC.forGetter(RawListing::presentation)
     ).apply(i, RawListing::new)).flatXmap(
             raw -> {
                 boolean hasBuilding = raw.buildingId().isPresent();
                 boolean hasDemolish = raw.demolishBuilding().isPresent();
+                boolean hasEntity = raw.presentation().spawnEntity().isPresent();
                 if (hasBuilding && hasDemolish) {
                     return DataResult.error(() -> "Shop listing cannot specify both 'building_id' and 'demolish_building': " + raw.id());
+                }
+                if (hasEntity && (hasBuilding || hasDemolish)) {
+                    return DataResult.error(() -> "Shop listing cannot combine 'spawn_entity' with 'building_id' or 'demolish_building': " + raw.id());
                 }
                 if (raw.refund() > 0L && !hasDemolish) {
                     return DataResult.error(() -> "Shop listing 'refund' requires 'demolish_building': " + raw.id());
@@ -190,7 +232,8 @@ public record ShopListing(
                         raw.requiresBuildings(),
                         raw.demolishBuilding(),
                         raw.refund(),
-                        raw.dateGate()));
+                        raw.dateGate(),
+                        raw.presentation()));
             },
             listing -> DataResult.success(new RawListing(
                     listing.id(),
@@ -207,7 +250,8 @@ public record ShopListing(
                     listing.requiresBuildings(),
                     listing.demolishBuilding(),
                     listing.refund(),
-                    listing.dateGate()))
+                    listing.dateGate(),
+                    listing.presentation()))
     );
 
     public ShopListing {
@@ -237,6 +281,10 @@ public record ShopListing(
         if (buildingId.isPresent() && demolishBuilding.isPresent()) {
             throw new IllegalArgumentException("Shop listing cannot specify both buildingId and demolishBuilding: " + id);
         }
+        presentation = presentation == null ? Presentation.NONE : presentation;
+        if (presentation.spawnEntity().isPresent() && (buildingId.isPresent() || demolishBuilding.isPresent())) {
+            throw new IllegalArgumentException("Shop listing cannot combine spawnEntity with buildingId or demolishBuilding: " + id);
+        }
         if (refund < 0L) {
             throw new IllegalArgumentException("Shop listing refund cannot be negative: " + refund);
         }
@@ -264,6 +312,22 @@ public record ShopListing(
 
     public boolean isDemolition() {
         return demolishBuilding.isPresent();
+    }
+
+    public boolean isEntity() {
+        return presentation.spawnEntity().isPresent();
+    }
+
+    public Optional<Identifier> spawnEntity() {
+        return presentation.spawnEntity();
+    }
+
+    public String displayNameKey() {
+        return presentation.displayNameKey();
+    }
+
+    public String tooltipKey() {
+        return presentation.tooltipKey();
     }
 
     public boolean hasMaterials() {
@@ -319,6 +383,7 @@ public record ShopListing(
             List<Identifier> requiresBuildings,
             Optional<Identifier> demolishBuilding,
             long refund,
-            DateGate dateGate
+            DateGate dateGate,
+            Presentation presentation
     ) {}
 }

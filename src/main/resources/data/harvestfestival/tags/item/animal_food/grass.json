@@ -1,0 +1,10 @@
+{
+  "values": [
+    "harvestfestival:grass",
+    "minecraft:wheat",
+    {
+      "id": "#c:crops/wheat",
+      "required": false
+    }
+  ]
+}

@@ -52,6 +52,14 @@
                    "#harvestfestival:axes",
                    "#harvestfestival:hammers",
                    "harvestfestival:stats_book",
-                   "harvestfestival:blueprint"
+                   "harvestfestival:blueprint",
+                   "harvestfestival:cow_spawner",
+                   "harvestfestival:sheep_spawner",
+                   "harvestfestival:chicken_spawner",
+                   "harvestfestival:ranch_tag",
+                   "harvestfestival:milker",
+                   "harvestfestival:brush",
+                   "harvestfestival:medicine",
+                   "harvestfestival:miracle_potion"
                ]
 }

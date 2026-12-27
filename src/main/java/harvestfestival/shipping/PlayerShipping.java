@@ -2,6 +2,8 @@ package harvestfestival.shipping;
 
 import harvestfestival.calendar.NewDayEvent;
 import harvestfestival.core.HfCore;
+import harvestfestival.core.SizeableContract;
+import harvestfestival.core.SizeableSize;
 import harvestfestival.economy.EconomyService;
 import harvestfestival.economy.PlayerGold;
 import java.util.ArrayList;
@@ -122,10 +124,13 @@ public final class PlayerShipping {
         if (queue.entries().isEmpty()) {
             return Optional.empty();
         }
-        Map<Identifier, long[]> aggregated = new LinkedHashMap<>();
+        Map<Identifier, Long> trackedAggregated = new LinkedHashMap<>();
+        Map<SummaryKey, long[]> summaryAggregated = new LinkedHashMap<>();
         for (var entry : queue.entries()) {
             itemIdOf(entry.stack()).ifPresent(itemId -> {
-                long[] acc = aggregated.computeIfAbsent(itemId, ignored -> new long[2]);
+                trackedAggregated.merge(itemId, 1L, Long::sum);
+                Optional<SizeableSize> size = SizeableContract.getOptionalSize(entry.stack());
+                long[] acc = summaryAggregated.computeIfAbsent(new SummaryKey(itemId, size), ignored -> new long[2]);
                 acc[0] += 1L;
                 acc[1] += entry.value();
             });
@@ -139,27 +144,28 @@ public final class PlayerShipping {
         } else {
             PlayerGold.addTo(holder, totalGold);
         }
-        if (aggregated.isEmpty()) {
+        if (summaryAggregated.isEmpty()) {
             return Optional.empty();
         }
-        Map<Identifier, Long> shippedCounts = new LinkedHashMap<>(aggregated.size());
-        List<MorningShippingSummaryPayload.Entry> summaryEntries = new ArrayList<>(aggregated.size());
-        for (var entry : aggregated.entrySet()) {
+        List<MorningShippingSummaryPayload.Entry> summaryEntries = new ArrayList<>(summaryAggregated.size());
+        for (var entry : summaryAggregated.entrySet()) {
             long count = entry.getValue()[0];
             long gold = entry.getValue()[1];
-            shippedCounts.put(entry.getKey(), count);
             summaryEntries.add(new MorningShippingSummaryPayload.Entry(
-                    entry.getKey(),
+                    entry.getKey().itemId(),
+                    entry.getKey().size(),
                     (int) Math.min(Integer.MAX_VALUE, count),
                     gold
             ));
         }
-        Map<Identifier, Long> immutableCounts = Collections.unmodifiableMap(shippedCounts);
+        Map<Identifier, Long> immutableCounts = Collections.unmodifiableMap(trackedAggregated);
         for (ShippedBatchListener listener : SHIPPED_LISTENERS) {
             listener.onShipped(holder, immutableCounts, totalGold);
         }
         return Optional.of(new MorningShippingSummaryPayload(summaryEntries, totalGold));
     }
+
+    private record SummaryKey(Identifier itemId, Optional<SizeableSize> size) {}
 
     private static Optional<Identifier> itemIdOf(ItemStack stack) {
         if (stack == null || stack.isEmpty() || stack.is(Items.AIR)) {

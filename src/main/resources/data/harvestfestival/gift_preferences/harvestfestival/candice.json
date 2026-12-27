@@ -1,33 +1,37 @@
 {
-    "categories":  {
-                       "milk":  "good",
-                       "flower":  "decent",
-                       "fruit":  "bad"
-                   },
-    "items":  [
-                  {
-                      "item":  "#c:crops/strawberry",
-                      "quality":  "decent"
-                  },
-                  {
-                      "item":  "#c:crops/tomato",
-                      "quality":  "decent"
-                  },
-                  {
-                      "item":  "minecraft:golden_apple",
-                      "quality":  "terrible"
-                  },
-                  {
-                      "item":  "minecraft:enchanted_golden_apple",
-                      "quality":  "terrible"
-                  },
-                  {
-                      "item":  "#c:crops/apple",
-                      "quality":  "terrible"
-                  },
-                  {
-                      "item":  "#c:crops/melon_slices",
-                      "quality":  "terrible"
-                  }
-              ]
+  "categories": {
+    "milk": "good",
+    "flower": "decent",
+    "fruit": "bad"
+  },
+  "items": [
+    {
+      "item": "#c:crops/strawberry",
+      "quality": "decent"
+    },
+    {
+      "item": "#c:crops/tomato",
+      "quality": "decent"
+    },
+    {
+      "item": "minecraft:golden_apple",
+      "quality": "terrible"
+    },
+    {
+      "item": "minecraft:enchanted_golden_apple",
+      "quality": "terrible"
+    },
+    {
+      "item": "#c:crops/apple",
+      "quality": "terrible"
+    },
+    {
+      "item": "#c:crops/melon_slices",
+      "quality": "terrible"
+    },
+    {
+      "item": "harvestfestival:lavender",
+      "quality": "dislike"
+    }
+  ]
 }

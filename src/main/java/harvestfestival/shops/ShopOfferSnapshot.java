@@ -25,7 +25,8 @@ public record ShopOfferSnapshot(
     public enum OfferKind {
         ITEM,
         BLUEPRINT,
-        DEMOLISH;
+        DEMOLISH,
+        ENTITY;
 
         private static final OfferKind[] VALUES = values();
 
@@ -108,6 +109,10 @@ public record ShopOfferSnapshot(
 
     public boolean isBlueprint() {
         return kind == OfferKind.BLUEPRINT;
+    }
+
+    public boolean isEntity() {
+        return kind == OfferKind.ENTITY;
     }
 
     public static final StreamCodec<ByteBuf, ShopOfferSnapshot> STREAM_CODEC = StreamCodec.of(

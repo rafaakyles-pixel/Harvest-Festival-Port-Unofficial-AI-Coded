@@ -158,6 +158,13 @@ class NpcShopModelTest {
         assertEquals(0, NpcShopModel.computePurchaseQuantity(matMissing, 10_000L, true));
         assertEquals(1, NpcShopModel.computePurchaseQuantity(blueprintOffer, 20_000L, true)); // always 1
 
+        ShopOfferSnapshot entityOffer = new ShopOfferSnapshot(
+                "cow", Identifier.parse("harvestfestival:cow_spawner"),
+                1, 3000L, -1, OfferKind.ENTITY, Optional.empty(),
+                "entity.harvestfestival.cow", "harvestfestival.check.lead", List.of(), 0L);
+        assertTrue(entityOffer.isEntity());
+        assertEquals(1, NpcShopModel.computePurchaseQuantity(entityOffer, 50_000L, true)); // always 1
+
         assertEquals(Availability.AVAILABLE, NpcShopModel.sellAvailability(coalSell));
         assertEquals(Availability.INSUFFICIENT_ITEMS, NpcShopModel.sellAvailability(emptySell));
         assertEquals(1, NpcShopModel.computeSellQuantity(coalSell, false));

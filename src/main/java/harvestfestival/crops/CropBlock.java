@@ -106,6 +106,17 @@ public final class CropBlock extends BaseEntityBlock implements BonemealableBloc
         return info.maturity() <= 0 || crop.stage() >= info.maturity();
     }
 
+    public static List<BlockPos> harvestPositions(BlockPos center, Direction playerFacing, boolean hasBasket) {
+        if (!hasBasket || playerFacing == null) {
+            return List.of(center);
+        }
+        return switch (playerFacing.getAxis()) {
+            case Z -> List.of(center, center.west(), center.east());
+            case X -> List.of(center, center.north(), center.south());
+            default -> List.of(center);
+        };
+    }
+
     private InteractionResult harvest(BlockState state, Level level, BlockPos pos, Player player, ItemStack held, BlockHitResult hit) {
         if (player.isShiftKeyDown() || !level.mayInteract(player, pos)
                 || !player.mayUseItemAt(pos, hit.getDirection(), held)) return InteractionResult.PASS;
@@ -114,13 +125,35 @@ public final class CropBlock extends BaseEntityBlock implements BonemealableBloc
             return canClientHarvest(state, crop.crop(), CropTooltipSync.clientById(crop.crop().crop()))
                     ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
-        var expected = crop.crop();
-        boolean harvested = harvestOnce(expected, CropDefinitions.INSTANCE.get(expected.crop()),
-                () -> Block.getDrops(state, server, pos, crop),
-                next -> server.getBlockEntity(pos) == crop && crop.commitHarvest(expected, next,
-                        () -> server.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL)),
-                stack -> Block.popResource(server, pos, stack));
-        return harvested ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        boolean hasBasket = harvestfestival.core.BasketContract.hasBasket(player);
+        boolean anyHarvested = false;
+        for (BlockPos targetPos : harvestPositions(pos, player.getDirection(), hasBasket)) {
+            if (!level.mayInteract(player, targetPos) || !player.mayUseItemAt(targetPos, hit.getDirection(), held)) {
+                continue;
+            }
+            BlockState targetState = server.getBlockState(targetPos);
+            if (!(targetState.getBlock() instanceof CropBlock)) {
+                continue;
+            }
+            if (!(server.getBlockEntity(targetPos) instanceof CropBlockEntity targetCrop)) {
+                continue;
+            }
+            var expected = targetCrop.crop();
+            boolean harvested = harvestOnce(expected, CropDefinitions.INSTANCE.get(expected.crop()),
+                    () -> Block.getDrops(targetState, server, targetPos, targetCrop),
+                    next -> server.getBlockEntity(targetPos) == targetCrop && targetCrop.commitHarvest(expected, next,
+                            () -> server.setBlock(targetPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL)),
+                    stack -> {
+                        ItemStack remainder = harvestfestival.core.BasketContract.tryAutoStore(player, stack);
+                        if (!remainder.isEmpty()) {
+                            Block.popResource(server, targetPos, remainder);
+                        }
+                    });
+            if (harvested) {
+                anyHarvested = true;
+            }
+        }
+        return anyHarvested ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
     public static boolean harvestOnce(CropState crop, CropDefinition definition, Supplier<List<ItemStack>> drops,
             Predicate<CropState> commit, Consumer<ItemStack> output) {

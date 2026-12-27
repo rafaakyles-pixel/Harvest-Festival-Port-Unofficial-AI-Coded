@@ -33,6 +33,7 @@ public final class HarvestFestival {
 
     public HarvestFestival(IEventBus modBus, ModContainer container) {
         OwnerAttachmentSync.register();
+        harvestfestival.core.SizeableContract.register(modBus);
         container.registerConfig(ModConfig.Type.CLIENT, harvestfestival.core.HfClientConfig.SPEC);
         harvestfestival.crops.FieldResources.register(modBus);
         harvestfestival.crops.OrchardContent.register(modBus);
@@ -85,7 +86,15 @@ public final class HarvestFestival {
         var shippingNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "shipping");
         var goddessNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "goddess");
         harvestfestival.gathering.GatheringContent.register(modBus);
+        harvestfestival.animals.AnimalContent.register(modBus);
+        harvestfestival.animals.AnimalNetwork.register(modBus);
+        harvestfestival.animals.AnimalEvents.register();
+        harvestfestival.animals.AnimalDailyUpdates.register();
+        harvestfestival.shops.ShopTransactions.setEntityPurchaseHandler(
+                harvestfestival.animals.AnimalEvents::spawnPurchasedAnimal);
         harvestfestival.gathering.GoddessRitualHandler.register();
+        NeoForge.EVENT_BUS.addListener(harvestfestival.gathering.GatheringRegistry::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.gathering.GatheringDaily::onNewDay);
         harvestfestival.core.GoddessContract.registerNpcBridge(harvestfestival.npcs.GoddessSummoner.INSTANCE);
         harvestfestival.core.GoddessContract.registerGatheringBridge(harvestfestival.gathering.GatheringContent.goddessBridge());
         harvestfestival.gathering.GoddessRitualHandler.addRitualSuccessListener(
@@ -139,6 +148,7 @@ public final class HarvestFestival {
         });
         ShippingNetwork.register(modBus);
         ShippingContent.register(modBus);
+        harvestfestival.shipping.BasketHandler.register();
         NeoForge.EVENT_BUS.addListener(ShippingPrices::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.shipping.WorldShippingPrices::onServerStarted);
         NeoForge.EVENT_BUS.addListener(harvestfestival.shipping.WorldShippingPrices::onServerStopped);

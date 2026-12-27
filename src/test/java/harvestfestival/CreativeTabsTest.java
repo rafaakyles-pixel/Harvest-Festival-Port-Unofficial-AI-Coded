@@ -1,10 +1,13 @@
 package harvestfestival;
 
+import harvestfestival.animals.AnimalContent;
+import harvestfestival.core.SizeableContract;
+import harvestfestival.core.SizeableSize;
 import harvestfestival.crops.CropContent;
 import harvestfestival.crops.CropTestSupport;
+import harvestfestival.tools.SickleState;
 import harvestfestival.tools.ToolContent;
 import harvestfestival.tools.WateringCanState;
-import harvestfestival.tools.SickleState;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,45 +20,130 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CreativeTabsTest {
     @TempDir Path directory;
-    @Test void exactContentsOrderAndSearchOnlyProductsUseOrdinaryStacks() throws Exception {
+
+    @Test
+    void exactContentsOrderAcrossAllFourTabsUseOrdinaryStacks() throws Exception {
         try (var resources = new CropTestSupport(directory)) {
             var visible = new ArrayList<ItemStack>();
             var searchOnly = new ArrayList<ItemStack>();
             CreativeModeTab.Output output = (stack, visibility) -> {
                 assertEquals(1, stack.getCount());
-                if (visibility == CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY) searchOnly.add(stack);
-                else visible.add(stack);
+                if (visibility == CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY) {
+                    searchOnly.add(stack);
+                } else {
+                    visible.add(stack);
+                }
             };
+
+            // 1. Seeds (25 items)
             CreativeTabs.seeds(output);
-            assertEquals(List.of("turnip_seeds", "cucumber_seeds", "wheat_seeds", "onion_seeds", "spinach_seeds",
-                    "carrot_seeds", "beetroot_seeds", "potato_seeds", "strawberry_seeds", "tomato_seeds", "eggplant_seeds", "cabbage_seeds", "pineapple_seeds", "corn_seeds", "sweet_potato_seeds", "green_pepper_seeds", "watermelon_seeds", "pumpkin_seeds", "grass_seeds", "tutorial_turnip_seeds", "peach_seeds", "orange_seeds", "banana_seeds", "apple_seeds", "grape_seeds"), ids(visible));
+            assertEquals(List.of(
+                    "turnip_seeds", "cucumber_seeds", "wheat_seeds", "onion_seeds", "spinach_seeds",
+                    "carrot_seeds", "beetroot_seeds", "potato_seeds", "strawberry_seeds", "tomato_seeds",
+                    "eggplant_seeds", "cabbage_seeds", "pineapple_seeds", "corn_seeds", "sweet_potato_seeds",
+                    "green_pepper_seeds", "watermelon_seeds", "pumpkin_seeds", "grass_seeds", "tutorial_turnip_seeds",
+                    "peach_seeds", "orange_seeds", "banana_seeds", "apple_seeds", "grape_seeds"), ids(visible));
+            assertTrue(searchOnly.isEmpty());
+
+            // 2. Tools & Blocks (33 items)
             visible.clear();
             CreativeTabs.toolsAndBlocks(output);
-            assertEquals(List.of("hoe", "hoe_copper", "hoe_silver", "hoe_gold", "hoe_mystril", "watering_can", "watering_can_copper", "watering_can_silver", "watering_can_gold", "watering_can_mystril", "sickle", "sickle_copper", "sickle_silver", "sickle_gold", "sickle_mystril", "axe", "axe_copper", "axe_silver", "axe_gold", "axe_mystril", "hammer", "hammer_copper", "hammer_silver", "hammer_gold", "hammer_mystril", "shipping_box", "old_sprinkler", "iron_sprinkler", "branch_small", "branch_medium", "branch_large", "stump_small", "stump_medium", "stump_large", "stone_small", "stone_medium", "stone_large", "boulder_small", "boulder_medium", "boulder_large", "weed", "blue_feather", "calendar", "stats_book", "blueprint", "goddess_flower", "moondrop_flower", "toy_flower", "pinkcat_flower", "blue_magic_flower", "red_magic_flower"), ids(visible));
-            assertEquals(List.of("turnip", "cucumber", "onion", "spinach", "strawberry", "tomato", "eggplant", "cabbage", "pineapple", "corn", "sweet_potato", "green_pepper", "grass", "tutorial_turnip", "peach", "peach_leaves", "orange", "orange_leaves", "banana", "banana_leaves", "apple_leaves", "grape", "grape_leaves"), ids(searchOnly));
-            for (var stack : visible) if (stack.getItem() instanceof harvestfestival.tools.WateringCanItem) assertEquals(0, WateringCanState.get(stack).water());
-            for (int i=0;i<visible.size();i++) if (visible.get(i).getItem() instanceof harvestfestival.tools.SickleItem) {
-                assertEquals(0, visible.get(i).getDamageValue());
-                assertEquals(SickleState.NEW, SickleState.get(visible.get(i)));
+            assertEquals(List.of(
+                    "hoe", "hoe_copper", "hoe_silver", "hoe_gold", "hoe_mystril",
+                    "watering_can", "watering_can_copper", "watering_can_silver", "watering_can_gold", "watering_can_mystril",
+                    "sickle", "sickle_copper", "sickle_silver", "sickle_gold", "sickle_mystril",
+                    "axe", "axe_copper", "axe_silver", "axe_gold", "axe_mystril",
+                    "hammer", "hammer_copper", "hammer_silver", "hammer_gold", "hammer_mystril",
+                    "shipping_box", "basket", "old_sprinkler", "iron_sprinkler",
+                    "blue_feather", "calendar", "stats_book", "blueprint"), ids(visible));
+            assertEquals(33, ids(visible).stream().distinct().count());
+            assertTrue(searchOnly.isEmpty());
+
+            for (var stack : visible) {
+                if (stack.getItem() instanceof harvestfestival.tools.WateringCanItem) {
+                    assertEquals(0, WateringCanState.get(stack).water());
+                }
+                if (stack.getItem() instanceof harvestfestival.tools.SickleItem) {
+                    assertEquals(0, stack.getDamageValue());
+                    assertEquals(SickleState.NEW, SickleState.get(stack));
+                }
+                if (stack.getItem() instanceof harvestfestival.tools.SmashingToolItem) {
+                    assertEquals(0, stack.getDamageValue());
+                    assertEquals(harvestfestival.tools.FarmToolState.NEW, harvestfestival.tools.FarmToolState.get(stack));
+                }
             }
-            for (var stack : visible) if (stack.getItem() instanceof harvestfestival.tools.SmashingToolItem) {
-                assertEquals(0, stack.getDamageValue());
-                assertEquals(harvestfestival.tools.FarmToolState.NEW, harvestfestival.tools.FarmToolState.get(stack));
-            }
-            WateringCanState.fill(visible.stream().filter(stack -> stack.getItem() instanceof harvestfestival.tools.WateringCanItem).findFirst().orElseThrow());
+            WateringCanState.fill(visible.stream()
+                    .filter(stack -> stack.getItem() instanceof harvestfestival.tools.WateringCanItem)
+                    .findFirst().orElseThrow());
             visible.clear();
             CreativeTabs.toolsAndBlocks(output);
-            assertEquals(0, WateringCanState.get(visible.stream().filter(stack -> stack.getItem() instanceof harvestfestival.tools.WateringCanItem).findFirst().orElseThrow()).water());
-            assertEquals(51, ids(visible).stream().distinct().count());
+            assertEquals(0, WateringCanState.get(visible.stream()
+                    .filter(stack -> stack.getItem() instanceof harvestfestival.tools.WateringCanItem)
+                    .findFirst().orElseThrow()).water());
+
+            // 3. Farming & Gathering (47 items)
+            visible.clear();
+            CreativeTabs.farming(output);
+            assertEquals(List.of(
+                    "turnip", "cucumber", "onion", "spinach", "strawberry", "tomato", "eggplant",
+                    "cabbage", "pineapple", "corn", "sweet_potato", "green_pepper", "grass", "tutorial_turnip",
+                    "peach", "peach_leaves", "orange", "orange_leaves", "banana", "banana_leaves",
+                    "apple_leaves", "grape", "grape_leaves",
+                    "goddess_flower", "moondrop_flower", "toy_flower", "pinkcat_flower",
+                    "blue_magic_flower", "red_magic_flower",
+                    "matsutake", "bamboo", "mint", "chamomile", "lavender",
+                    "branch_small", "branch_medium", "branch_large",
+                    "stump_small", "stump_medium", "stump_large",
+                    "stone_small", "stone_medium", "stone_large",
+                    "boulder_small", "boulder_medium", "boulder_large",
+                    "weed"), ids(visible));
+            assertEquals(47, ids(visible).stream().distinct().count());
+            assertTrue(searchOnly.isEmpty());
+
+            // 4. Animals (26 entries: 3 spawners + ranch_tag + egg/milk/wool S/M/L + 9 tools/treats + 4 blocks)
+            visible.clear();
+            CreativeTabs.animals(output);
+            assertEquals(List.of(
+                    "cow_spawner", "sheep_spawner", "chicken_spawner", "ranch_tag",
+                    "egg", "egg", "egg",
+                    "milk", "milk", "milk",
+                    "wool", "wool", "wool",
+                    "milker", "brush", "medicine", "miracle_potion", "chicken_feed",
+                    "treat_generic", "treat_cow", "treat_sheep", "treat_chicken",
+                    "trough", "feeding_tray", "nest", "incubator"), ids(visible));
+            assertEquals(SizeableSize.SMALL, SizeableContract.getSize(visible.get(4)));
+            assertEquals(SizeableSize.MEDIUM, SizeableContract.getSize(visible.get(5)));
+            assertEquals(SizeableSize.LARGE, SizeableContract.getSize(visible.get(6)));
+            assertEquals(SizeableSize.SMALL, SizeableContract.getSize(visible.get(7)));
+            assertEquals(SizeableSize.MEDIUM, SizeableContract.getSize(visible.get(8)));
+            assertEquals(SizeableSize.LARGE, SizeableContract.getSize(visible.get(9)));
+            assertEquals(SizeableSize.SMALL, SizeableContract.getSize(visible.get(10)));
+            assertEquals(SizeableSize.MEDIUM, SizeableContract.getSize(visible.get(11)));
+            assertEquals(SizeableSize.LARGE, SizeableContract.getSize(visible.get(12)));
+            assertTrue(searchOnly.isEmpty());
         }
     }
-    @Test void registeredTabsHaveExistingIconsAndTranslatedTitles() {
+
+    @Test
+    void registeredTabsHaveExistingIconsAndDistinctTitles() {
         assertTrue(CreativeTabs.SEEDS.get().getIconItem().is(CropContent.TURNIP_SEEDS.get()));
         assertTrue(CreativeTabs.TOOLS_AND_BLOCKS.get().getIconItem().is(ToolContent.HOE.get()));
-        assertNotEquals(CreativeTabs.SEEDS.get().getDisplayName(), CreativeTabs.TOOLS_AND_BLOCKS.get().getDisplayName());
+        assertTrue(CreativeTabs.FARMING.get().getIconItem().is(CropContent.STRAWBERRY.get()));
+        assertTrue(CreativeTabs.ANIMALS.get().getIconItem().is(AnimalContent.EGG.get()));
+        assertEquals(SizeableSize.SMALL, SizeableContract.getSize(CreativeTabs.ANIMALS.get().getIconItem()));
+
+        var titles = List.of(
+                CreativeTabs.SEEDS.get().getDisplayName(),
+                CreativeTabs.TOOLS_AND_BLOCKS.get().getDisplayName(),
+                CreativeTabs.FARMING.get().getDisplayName(),
+                CreativeTabs.ANIMALS.get().getDisplayName());
+        assertEquals(4, titles.stream().distinct().count());
         assertEquals("seeds", CreativeTabs.SEEDS.getId().getPath());
         assertEquals("tools_and_blocks", CreativeTabs.TOOLS_AND_BLOCKS.getId().getPath());
+        assertEquals("farming", CreativeTabs.FARMING.getId().getPath());
+        assertEquals("animals", CreativeTabs.ANIMALS.getId().getPath());
     }
+
     private static List<String> ids(List<ItemStack> stacks) {
         return stacks.stream().map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).toList();
     }

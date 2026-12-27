@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:care_chickens",
+  "category": "farming",
+  "icon": "harvestfestival:chicken_spawner",
+  "secret": false,
+  "order": 32
+}

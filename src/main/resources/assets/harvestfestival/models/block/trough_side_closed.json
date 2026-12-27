@@ -1,0 +1,21 @@
+{
+  "textures": {
+    "particle": "minecraft:block/dark_oak_planks",
+    "texture": "harvestfestival:block/trough"
+  },
+  "elements": [
+    {
+      "__comment": "SideNorthClosed",
+      "from": [2, 4, 1],
+      "to": [14, 12, 2],
+      "faces": {
+        "down":  { "uv": [1, 0.5, 9, 1], "texture": "#texture" },
+        "up":    { "uv": [1, 0.5, 9, 1], "texture": "#texture" },
+        "north": { "uv": [1, 0, 9, 6], "texture": "#texture" },
+        "south": { "uv": [1, 0, 9, 6], "texture": "#texture" },
+        "west":  { "uv": [0, 0, 0.5, 6], "texture": "#texture" },
+        "east":  { "uv": [0, 0, 0.5, 6], "texture": "#texture" }
+      }
+    }
+  ]
+}

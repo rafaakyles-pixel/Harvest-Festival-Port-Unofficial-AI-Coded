@@ -12,6 +12,26 @@
     { "weekday": "saturday", "open": 6000, "close": 12000 }
   ],
   "listings": [
-    { "id": "name_tag", "item": "minecraft:name_tag", "cost": 250 }
+    { "id": "chicken_feed", "item": "harvestfestival:chicken_feed", "cost": 50 },
+    { "id": "treat_generic", "item": "harvestfestival:treat_generic", "cost": 10 },
+    { "id": "treat_chicken", "item": "harvestfestival:treat_chicken", "cost": 30 },
+    {
+      "id": "chicken",
+      "item": "harvestfestival:chicken_spawner",
+      "spawn_entity": "harvestfestival:chicken",
+      "display_name_key": "entity.harvestfestival.chicken",
+      "tooltip_key": "harvestfestival.check.head",
+      "cost": 1500,
+      "notes": [
+        "harvestfestival:care_chickens",
+        "harvestfestival:care_happiness",
+        "harvestfestival:care_stress"
+      ]
+    },
+    { "id": "medicine", "item": "harvestfestival:medicine", "cost": 1000 },
+    { "id": "name_tag", "item": "minecraft:name_tag", "cost": 250 },
+    { "id": "feeding_tray", "item": "harvestfestival:feeding_tray", "cost": 500 },
+    { "id": "nest", "item": "harvestfestival:nest", "cost": 1000 },
+    { "id": "incubator", "item": "harvestfestival:incubator", "cost": 5000 }
   ]
 }

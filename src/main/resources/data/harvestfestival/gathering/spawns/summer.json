@@ -1,0 +1,9 @@
+{
+  "seasons": ["summer"],
+  "entries": [
+    { "block": "harvestfestival:weed", "weight": 20.0 },
+    { "block": "harvestfestival:pinkcat_flower", "weight": 5.0 },
+    { "block": "harvestfestival:chamomile", "weight": 19.0 },
+    { "block": "harvestfestival:mint", "weight": 20.0 }
+  ]
+}

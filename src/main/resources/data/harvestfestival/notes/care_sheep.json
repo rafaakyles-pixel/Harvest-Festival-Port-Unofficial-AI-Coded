@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:care_sheep",
+  "category": "farming",
+  "icon": "harvestfestival:sheep_spawner",
+  "secret": false,
+  "order": 31
+}

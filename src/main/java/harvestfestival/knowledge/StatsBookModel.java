@@ -1,6 +1,7 @@
 package harvestfestival.knowledge;
 
 import harvestfestival.knowledge.StatsBookSnapshot.ActiveQuestEntry;
+import harvestfestival.knowledge.StatsBookSnapshot.AnimalRelationEntry;
 import harvestfestival.knowledge.StatsBookSnapshot.CollectionCategorySnapshot;
 import harvestfestival.knowledge.StatsBookSnapshot.CollectionItemEntry;
 import harvestfestival.knowledge.StatsBookSnapshot.NoteEntry;
@@ -14,6 +15,7 @@ import java.util.function.Function;
 public final class StatsBookModel {
     public static final int COLLECTION_PAGE_SIZE = 112;
     public static final int RELATIONS_PAGE_SIZE = 14;
+    public static final int ANIMAL_MAX_HEARTS = 10;
     public static final int NOTES_GRID_PAGE_SIZE = 56;
     public static final int NOTE_TEXT_LINES_PER_PAGE = 14;
     public static final int QUESTS_PAGE_SIZE = 12;
@@ -27,6 +29,11 @@ public final class StatsBookModel {
         RELATIONS,
         NOTES,
         QUESTS
+    }
+
+    public enum RelationsSubTab {
+        NPCS,
+        ANIMALS
     }
 
     public enum QuestSubTab {
@@ -134,6 +141,15 @@ public final class StatsBookModel {
         Objects.requireNonNull(entry, "entry");
         Objects.requireNonNull(translator, "translator");
         return entry.met() ? translator.apply(entry.nameKey()) : UNKNOWN_NPC_TEXT;
+    }
+
+    public static String animalDisplayName(AnimalRelationEntry entry, Function<String, String> translator) {
+        Objects.requireNonNull(entry, "entry");
+        Objects.requireNonNull(translator, "translator");
+        if (!entry.customName().isBlank()) {
+            return entry.customName();
+        }
+        return translator.apply("entity.harvestfestival." + entry.species().getSerializedName());
     }
 
     public static List<NoteCategory> noteCategories() {

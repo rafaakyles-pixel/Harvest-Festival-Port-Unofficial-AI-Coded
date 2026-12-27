@@ -1,0 +1,22 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "harvestfestival:size",
+    "cases": [
+      {
+        "when": "small",
+        "model": { "type": "minecraft:model", "model": "harvestfestival:item/egg_small" }
+      },
+      {
+        "when": "medium",
+        "model": { "type": "minecraft:model", "model": "harvestfestival:item/egg_medium" }
+      },
+      {
+        "when": "large",
+        "model": { "type": "minecraft:model", "model": "harvestfestival:item/egg_large" }
+      }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "harvestfestival:item/egg_small" }
+  }
+}

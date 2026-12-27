@@ -1,0 +1,11 @@
+{
+  "seasons": ["spring"],
+  "entries": [
+    { "block": "harvestfestival:weed", "weight": 18.0 },
+    { "block": "harvestfestival:moondrop_flower", "weight": 5.0 },
+    { "block": "harvestfestival:toy_flower", "weight": 3.0 },
+    { "block": "harvestfestival:bamboo", "weight": 11.0 },
+    { "block": "harvestfestival:chamomile", "weight": 13.0 },
+    { "block": "harvestfestival:mint", "weight": 14.0 }
+  ]
+}

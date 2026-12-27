@@ -1,0 +1,17 @@
+{
+  "seasons": [],
+  "entries": [
+    { "block": "harvestfestival:branch_small", "weight": 28.0 },
+    { "block": "harvestfestival:branch_medium", "weight": 18.0 },
+    { "block": "harvestfestival:branch_large", "weight": 12.0 },
+    { "block": "harvestfestival:stone_small", "weight": 28.0 },
+    { "block": "harvestfestival:stone_medium", "weight": 13.0 },
+    { "block": "harvestfestival:stone_large", "weight": 8.0 },
+    { "block": "harvestfestival:stump_small", "weight": 25.0 },
+    { "block": "harvestfestival:stump_medium", "weight": 10.0 },
+    { "block": "harvestfestival:stump_large", "weight": 5.0 },
+    { "block": "harvestfestival:boulder_small", "weight": 28.0 },
+    { "block": "harvestfestival:boulder_medium", "weight": 12.0 },
+    { "block": "harvestfestival:boulder_large", "weight": 5.0 }
+  ]
+}

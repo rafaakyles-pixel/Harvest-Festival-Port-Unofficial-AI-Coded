@@ -1,0 +1,6 @@
+{
+  "seasons": ["winter"],
+  "entries": [
+    { "block": "harvestfestival:lavender", "weight": 64.0 }
+  ]
+}

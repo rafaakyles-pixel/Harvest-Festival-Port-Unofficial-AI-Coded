@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "filled=false": { "model": "harvestfestival:block/feeding_tray_empty" },
+    "filled=true": { "model": "harvestfestival:block/feeding_tray" }
+  }
+}

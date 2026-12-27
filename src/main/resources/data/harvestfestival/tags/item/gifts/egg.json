@@ -1,9 +1,10 @@
 {
-    "values":  [
-                   "minecraft:egg",
-                   {
-                       "id":  "#c:eggs",
-                       "required":  false
-                   }
-               ]
+  "values": [
+    "minecraft:egg",
+    "harvestfestival:egg",
+    {
+      "id": "#c:eggs",
+      "required": false
+    }
+  ]
 }

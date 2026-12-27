@@ -4,44 +4,69 @@ Controle curto de fase, pacotes aprovados, estado por sistema, pendências reais
 
 ## Fase Atual e Fatia Ativa
 - **Fase atual:** **Fase 3: Sistemas** (Fases 0, 1 e 2 concluídas).
-- **Última fatia concluída:** **Fatia 47-A** (aceita em 25/12/2026) + complemento **`TreeTasks`** no Machado HF (`7/6/5/4/3` golpes em árvores vanilla e frutíferas maduras, `AxeChopState`, sons `tree1/2/3.ogg` e `tree_fall.ogg`, tooltips e testes) — aguardando validação manual apenas do complemento `TreeTasks` (25/12/2026).
-- **Próxima fatia planejada:** **`47-B`** → `48-A/B/C` → `49-A/B` → `50-A/B/C` → **`51` (UI geral, com `UI.0.x` pausada até lá)** → **Fase 4 (Integrações)**.
+- **Última fatia concluída:** **Fatia 48-C** (Lojas `barn`/`poultry` completas com compra de animais vivos via `OfferKind.ENTITY`, integração de tosquia com a Cesta, 5 notas de cuidados animais e `PageAnimals` no Livro de Estatísticas — entregue em 27/12/2026, aguardando validação manual). **Fatia 48-B** (ferramentas/petiscos, 4 blocos de manejo, gestação/incubação/partos, IA avançada, `CarriedPoultry`, ciclo diário 3 fases e partículas exatas da textura exibida) **aceita pelo responsável em 27/12/2026**. **Fatia 48-A** **aceita em 26/12/2026**. **Fatia 47-B** **aceita em 26/12/2026**.
+- **Próxima fatia planejada:** **`49-A/B` (Minérios no mundo, Ferreiro e Padre)** → `50-A/B/C` → **`51` (UI geral, com `UI.0.x` pausada até lá)** → **Fase 4 (Integrações)**.
 
 ## Pacotes Aprovados (Produção e Testes)
-`harvestfestival` (raiz bootstrap), `core`, `calendar` (+ `.client`, `.command`, `.mixin`), `economy` (+ `.command`), `shipping` (+ `.client`), `player` (+ `.command`, `.mixin`), `tools` (+ `.mixin`), `crops` (+ `.mixin`), `town`, `npcs` (+ `.client`), `quests`, `shops` (+ `.client`), `knowledge` (+ `.client`), `buildings` (+ `.client`), `gathering`.
-Aprovados para criação futura (Marco 5): `animals` (+ `.client`), `minerals`.
+`harvestfestival` (raiz bootstrap), `core`, `calendar` (+ `.client`, `.command`, `.mixin`), `economy` (+ `.command`), `shipping` (+ `.client`), `player` (+ `.command`, `.mixin`), `tools` (+ `.mixin`), `crops` (+ `.mixin`), `town`, `npcs` (+ `.client`), `quests`, `shops` (+ `.client`), `knowledge` (+ `.client`), `buildings` (+ `.client`), `gathering`, `animals` (+ `.client`).
+Aprovados para criação futura (Marco 5): `minerals`.
 
 ## Índice Compacto: Sistema → Referência 1.12.2 → Port → Estado
 
 | Sistema | Referência (`reference/original-1.12.2/.../joshie/harvest/`) | Port (`src/main/java/harvestfestival/`) | Estado |
 | --- | --- | --- | --- |
-| **Core / Raiz** | `HarvestFestival`, `core/` (161), `api/` (100) | `HarvestFestival`, `CreativeTabs`, `core/` (9) | **Parcial** (`SmashableContract` e novas tags na 47-A; DAG OK; faltam Basket, Mailbox, Stand/Plate/Pot, Sizeable, 28 Advancements) |
+| **Core / Raiz** | `HarvestFestival`, `core/` (161), `api/` (100) | `HarvestFestival`, `CreativeTabs`, `core/` (12) | **Parcial** (`SizeableSize`/`SizeableContract` + tags animais na 48-A; 4 abas criativas; DAG OK; faltam Mailbox, Stand/Plate/Pot, 28 Advancements) |
 | **Economy** | `player/stats/Stats*`, `player/command/HFCommandGold` | `economy/` (4) | **Concluído** (ouro + `EconomyService` + `/hf gold`) |
-| **Shipping** | `core/block/BlockStorage(SHIPPING)`, `TileShipping`, `ShippingRegistry`, `TrackingRenderer` | `shipping/` (17) | **Quase concluído** (`hay_block` 900G incluso; faltam modelo original da caixa, som `SHIPPED`, Basket) |
+| **Shipping** | `core/block/BlockStorage(SHIPPING/BASKET)`, `TileShipping`, `TileBasket`, `ShippingRegistry`, `TrackingRenderer` | `shipping/` (25) | **Quase concluído** (`SizedPrice`/`sized_prices` na 48-A + Cesta aceita na 47-B; faltam modelo original da caixa de remessas e som `SHIPPED`) |
 | **Calendar** | `calendar/` (27), `NewDay`/`OfflineTickHandler`, `EntityRendererMixin` | `calendar/` (41) | **Parcial** (`days_per_season` 30..3000 + sync S→C concluídos na 46-B; faltam `ticks_per_day` configurável, cores sazonais/céu, festivais multi-dia) |
 | **Player** | `player/` (36) | `player/` (10) | **Quase concluído** (faltam `/hf note`, gatilhos de avanços) |
 | **Tools** | `tools/` (13), `core/base/item/ItemTool*`, `SleepHandler` | `tools/` (37) | **Parcial** (47-A aceita + `TreeTasks` no Machado HF com sons `tree_chop`/`tree_fall` e `AxeChopState`; faltam Cursed/Blessed/Mythic, `/hf tool`, serviços) |
 | **Crops** | `crops/` (42) | `crops/` (54) | **Parcial** (Marco 4 concluído: 46-A alimentação + 46-B `randomTick`/bonemeal + 46-C estufa `#harvestfestival:greenhouse_glass` para cultivos/árvores; 19-B e milho 2 camadas adiados) |
-| **Town** | `town/` (19) | `town/` (5) | **Parcial** (faltam estado por cidade de quadro diário, coleta, correio e festivais) |
+| **Town** | `town/` (19) | `town/` (5) | **Parcial** (coleta diária vinculada por `townId` em `gathering` na 47-B; faltam quadro diário, correio e festivais) |
 | **NPCs** | `npcs/` (82) | `npcs/` (36) | **Quase concluído** (`GoddessSummoner` fiel ao original; faltam `GreetingBefore*`, `ItemNPCSpawner`/`NPC_KILLER`, convites) |
-| **Shops** | `shops/` (51) | `shops/` (18) | **Parcial** (Jenni só vende, `calendar` no Clockmaker e travas ativas; faltam `TRADER`/`BLOODMAGE`/festivais e travas de missões futuras) |
+| **Shops** | `shops/` (51) | `shops/` (18) | **Quase concluído** (`barn` 15 e `poultry` 9 com `OfferKind.ENTITY` na 48-C + `basket` 5000G no Yulif na 47-B; faltam `TRADER`/`BLOODMAGE`/festivais e travas de missões futuras) |
 | **Quests** | `quests/` (184) | `quests/` (9 + 12 JSONs) | **Parcial** (`deliver_*` removidas, `meet_yulif`/`meet_jade` unificadas sem `+250 RP`, `trade_seeds` fiel; faltam Quadro, missões restantes e 100% dos festivais) |
 | **Buildings** | `buildings/` (50) | `buildings/` (36 + 14 JSONs + 9 overlays) | **Quase concluído** (faltam trocar placeholders de `quest_block`/`trough`/`stand` e configs `CHEAT_BUILDINGS`/`BUILDING_SPEED`) |
-| **Knowledge** | `knowledge/` (56), `core/tile/TileMailbox` | `knowledge/` (26) | **Parcial** (`UI.0.x` pausada até 51; faltam Mailbox/Cartas, `PageAnimals`, `mining` collection, 24 notas ativas, 3 `NoteRender*`) |
-| **Gathering** | `gathering/` (8), `core/{BlockFlower,BlockGoddessWater,GoddessHandler}` | `gathering/` (7) + `crops/FieldResources*` (3) | **Parcial** (6 flores + água/ritual + `ISmashable` nos 12 `FieldResourceBlock` concluídos; faltam `BlockNature`, spawn diário e Basket na 47-B) |
-| **Animals** | `animals/` (47), `core/*Sizeable*` | *(inexistente)* | **Não iniciada (0%)** |
+| **Knowledge** | `knowledge/` (56), `core/tile/TileMailbox` | `knowledge/` (26) | **Parcial** (`PageAnimals` e 5 notas de animais na 48-C; 13 notas ativas; `UI.0.x` pausada até 51; faltam Mailbox/Cartas, `mining` collection, 19 notas ativas, 3 `NoteRender*`) |
+| **Gathering** | `gathering/` (8), `core/{BlockFlower,BlockGoddessWater,GoddessHandler}` | `gathering/` (13) + `crops/FieldResources*` (3) | **Concluído** (6 flores + água/ritual + 12 `FieldResourceBlock` + 5 `BlockNature` + Coleta Diária Sazonal data-driven concluídos na 47-B) |
+| **Animals** | `animals/` (47), `core/*Sizeable*` | `animals/` (35 + `.client` 10) | **Concluído** (**48-A aceita 26/12/2026; 48-B aceita 27/12/2026; 48-C entregue 27/12/2026 aguardando validação manual** — `Sizeable`, 3 entidades HF + modelos 3D MIT, `ranch_tag`, ferramentas/petiscos, 4 blocos com partículas exatas, gestação/incubação, IA, `CarriedPoultry`, ciclo diário 3 fases, lojas `barn`/`poultry`, Cesta na tosquia, notas e `PageAnimals`) |
 | **Minerals** | `mining/` (`BlockOre`, `ItemMaterial`) | *(inexistente)* | **Não iniciada (0%)** *(dimensão descartada)* |
 | **Fishing / Cooking** | `fishing/` (19), `cooking/` (45) | *(descartados)* | **Descartados do núcleo (06/12/2026) → Fase 4** |
 
 ## Pendências Abertas Reais
 - **Cenário 8 (espelho cliente de ouro e aniversário):** **HUD de ouro e aniversário validado manualmente pelo responsável em 23/12/2026 sem vazamento.** A prova técnica via JDB sem HUD ocorreu na 21-E ([registro](archive/fatia-21-e-validacao-integrada.md)). Mantém-se atenção a menus/telas futuros que exibam esses dados e ainda não tenham sido validados em 2 clientes simultâneos.
-- **Validações manuais pendentes:** Fatia 24.5, ajuste de rodapé pós-30, reteste pós-revisão de recompensas/falas da Fatia 31, complemento pós-35 (`shop_festival_closed`) e complemento `TreeTasks` da **47-A**. *(Fatias 25, 45.1, 46-A, 46-B, 46-C e base da **47-A** confirmadas aprovadas pelo responsável em 23–25/12/2026.)*
+- **Validações manuais pendentes:** Fatia 24.5, ajuste de rodapé pós-30, reteste pós-revisão de recompensas/falas da Fatia 31, complemento pós-35 (`shop_festival_closed`) e **Fatia 48-C** (junto da conferência rápida das partículas exatas de quebra final da 48-B). *(Fatias 25, 45.1, 46-A, 46-B, 46-C, 47-A completa com `TreeTasks`, 47-B, **48-A** e **48-B** confirmadas aprovadas pelo responsável em 23–27/12/2026.)*
 - **`UI.0.x` pausada até a Fatia 51:** alterações de `UI.0.1–UI.0.1.3` em `CalendarScreen` permanecem aguardando validação/conclusão na Fatia 51; sprites de rascunho foram movidos para `ui-staging/` (fora do JAR); `edge_{left,right,bottom}` seguem preservados até revisão na Fatia 51.
 - **Conferência de paridade planejada:** revisar item-a-item os 20 JSONs de `gift_preferences/*.json` contra os `Gifts*.java` originais em tarefa futura.
 - **Ideia registrada (NÃO implementada):** textura extra `cabbage_5.png` adicionada manualmente pelo responsável (ideia de plantas deixarem base morta ao morrer — não aprovada nem em escopo).
 - **Referência externa:** `reference/piscary-1.16.5-pirate-treasure/` fora de escopo até autorização explícita.
 
 ## Decisões Vigentes do Responsável
+- **27/12/2026 (Fechamento 48-B + Entrega Fatia 48-C):**
+  - **Aceite da Fatia 48-B** registrado em 27/12/2026, após ajuste final das partículas de quebra dos 4 blocos de manejo (`BlockContentBreakParticle` amostrando a região UV opaca exata exibida no bloco; vazios emitem somente madeira).
+  - **Fatia 48-C entregue em 27/12/2026:** lojas `barn.json` (`15`) e `poultry.json` (`9`) com compra de animais vivos via `OfferKind.ENTITY` + `ShopTransactions.EntityPurchaseHandler` (sem nova aresta no DAG); integração `BasketContract.tryAutoStore` na tosquia (`HfSheepEntity` e ovelha vanilla domesticada); 5 notas de animais (`care_cows`, `care_sheep`, `care_chickens`, `care_happiness`, `care_stress`); e `PageAnimals` como sub-aba em `Relações` no `StatsBookScreen`.
+- **27/12/2026 (Revisão pós-teste de vacas da Fatia 48-B):**
+  - Bloquear reprodução vanilla em animais vanilla domesticados (reprodução apenas via Poção Milagrosa / Incubadora; selvagens continuam normais).
+  - `TroughBlock` reestruturado em `multipart` (`NORTH`/`EAST`/`SOUTH`/`WEST`/`FILL_LEVEL`, `13` modelos modulares sem sobreposição e `11` legados removidos, `VoxelShape` de `16` estados) com suporte a **conexão em L** (até `3` blocos, ponte entre duas pontas e split BFS seguro ao quebrar master/meio/quina — aprovado em 27/12/2026).
+  - Hitbox da vaca HF ajustada de `1.4×1.4` para **`0.9×1.4`** adulto / **`0.45×0.7`** bezerro (`AnimalContent.COW` + `HfCowEntity`).
+  - Auditoria complementar (27/12/2026): sync S→C (`getUpdateTag`/`getUpdatePacket`/`sendBlockUpdated` + `canFill`/`canInsertEgg`) nos 4 `BlockEntity`s, split de cocho ao quebrar o bloco central, drop do ovo ao quebrar ninho, `getPickResult()` nas 3 entidades HF, `ChickenLayEggGoal`, `MilkerItem.releaseUsing` e novo `CarriedPoultry`/`CarriedPoultryPayload` sem mixin (contornando `EntityTypes.PLAYER.noSave()` no MC 26.2).
+  - Nova tag `#harvestfestival:animal_edible_grass` incluindo gramas verdes e secas vanilla (`short_grass`, `tall_grass`, `short_dry_grass`, `tall_dry_grass`), excluindo `harvestfestival:grass` plantada.
+  - Restaurados corações de exposição ao sol apenas para animais saudáveis e feedback direto (corações + `GENERIC_EAT` / partículas de quebra) ao comer em cocho/comedouro/pasto.
+- **26/12/2026 (Fatia 48-B — Ferramentas, Petiscos, Blocos, Gestação/Incubação e IA + aceite da 48-A):**
+  - Aceite da **Fatia 48-A** registrado em 26/12/2026 (após correções do crash ao posicionar ovelha HF, tosquia da ovelha vanilla domesticada, corações espontâneos em animais sem comida/doentes e altura de bebês/galinhas).
+  - Mecânicas da 48-B aplicam-se uniformemente a animais HF e vanilla domesticados (`ranch_tag`).
+  - `daysPregnant` incrementado 1×/dia (duração exata de `7` dias); `TroughBlock` usa `FILL_LEVEL` `0..3` com modelos baked sem `SpecialRenderer`; `AnimalDailyUpdates` usa `ChunkEvent.Load`/`Unload` sem force-load em 3 fases (`PRE` → `MAIN` → `POST`); `chicken_feed` `1G`; aba `ANIMALS` com **26 entradas**.
+- **26/12/2026 (Fatia 48-A — Base de Animais, `Sizeable`, `ranch_tag` e 4 Abas Criativas + aceite da 47-B):**
+  - Aceite da **Fatia 47-B** (5 `BlockNature`, Coleta Diária Sazonal Modo A e Cesta `harvestfestival:basket`) registrado em 26/12/2026.
+  - **A1 + A3 (HF + Vanilla):** coexistência normal de animais vanilla (`CAN_SPAWN = true`); entidades HF (`cow`, `sheep`, `chicken`) com **3 modelos 3D customizados MIT + 7 texturas originais**; novo item `harvestfestival:ranch_tag` (receita `paper` + `string`) domestica animais vanilla elegíveis (`#harvestfestival:domesticatable/{cow,sheep,chicken}`) para participarem de `AnimalStats`, carinho, alimentação e ciclo diário.
+  - **A2 + A4 (`Sizeable`):** **3 itens únicos** (`egg`, `milk`, `wool`) usando `DataComponent` `harvestfestival:size` (`SizeableSize`: `SMALL`/`MEDIUM`/`LARGE`, padrão `SMALL`); `mayonnaise` omitido (Fase 4 / culinária); `egg` (`3/4/5`, sat. `0.8F`) e `milk` (`2/3/4`, sat. `0.6F`) comestíveis; `wool` não comestível.
+  - **A5 (Abas Criativas):** reorganização em **4 abas** (`seeds` 25, `tools_and_blocks` 33, `farming` 47, `animals` 13), removendo a ocultação em `SEARCH_TAB_ONLY`.
+- **26/12/2026 (Fatia 47-B — Coleta Diária Sazonal, `BlockNature` e Cesta + aceite de `TreeTasks`):**
+  - Aceite da **Fatia 47-A completa** (incluindo o complemento `TreeTasks` exclusivo do Machado HF) registrado em 26/12/2026.
+  - **Cesta (`harvestfestival:basket`):** solução moderna idiomática em `harvestfestival.shipping` (+ `BasketScreen` em `.client`) sem `EntityBasket` sobre a cabeça: item/bloco (`DataComponents.CONTAINER` + `BaseContainerBlockEntity`), GUI 27 slots com textura MIT `basket.png`, coleta automática de itens enviáveis (inclusive parcial), colheita 1×3 de cultivos via `BasketContract` em `core`, e clique direito com a Cesta na Caixa de Remessas para descarregar tudo.
+  - **Aquisição da Cesta:** adicionada na loja do Yulif (`carpenter.json`) por `5000G` (com nota `harvestfestival:shipping`), compensando o descarte de culinária para a Fase 4 (no original só existia na barraca do Festival de Culinária).
+  - **`BlockNature`:** 5 variantes (`matsutake` `350G`, `bamboo` `50G`, `mint` `20G`, `chamomile` `30G`, `lavender` `40G`) **não comestíveis diretamente** (fiel ao original), com preços JSON, tags/preferências de presente e texturas MIT.
+  - **Coleta Diária Sazonal (Modo A aprovado em 26/12/2026) e Aba Criativa:** `GatheringRegistry` + `GatheringSavedData` + `GatheringDaily` em `harvestfestival.gathering` com população persistente (sem force-load, raio `48..256`, `max_active=256`, `daily_spawns=24`, `max_per_chunk=4`, `seasonal_max_age_days=10` só para flora sazonal, madeira/pedra permanentes até coleta, limpeza fora de estação na troca de estação e idempotente por ciclo); `basket` após `shipping_box` e 5 `BlockNature` após as 6 flores em `TOOLS_AND_BLOCKS` (**57 itens visíveis**). Cesta validada manualmente pelo responsável em 26/12/2026.
 - **25/12/2026 (Fatia 47-A — Machado, Martelo, `ISmashable` e folhas):**
   - Aceite da Fatia **46-C** registrado pelo responsável em 25/12/2026.
   - 5 tiers atuais (`basic`..`mystril`) sem carga/descarga (fiel a `ItemToolSmashing`), IDs `axe`/`hammer` + `_copper.._mystril`; `cursed`/`blessed`/`mythic` fora de escopo até a Fatia 49-B.

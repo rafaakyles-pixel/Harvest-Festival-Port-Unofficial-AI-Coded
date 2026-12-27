@@ -1,5 +1,7 @@
 {
-    "values":  [
-
-               ]
+  "values": [
+    "harvestfestival:chamomile",
+    "harvestfestival:mint",
+    "harvestfestival:lavender"
+  ]
 }

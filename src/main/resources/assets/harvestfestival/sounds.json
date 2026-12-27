@@ -30,5 +30,13 @@
     "sounds": [
       "harvestfestival:tree_fall"
     ]
+  },
+  "brush": {
+    "subtitle": "subtitles.harvestfestival.brush",
+    "sounds": [
+      "harvestfestival:brush1",
+      "harvestfestival:brush2",
+      "harvestfestival:brush3"
+    ]
   }
 }

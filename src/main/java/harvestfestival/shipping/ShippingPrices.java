@@ -6,13 +6,16 @@ import com.google.gson.JsonObject;
 import com.google.gson.Strictness;
 import com.mojang.logging.LogUtils;
 import harvestfestival.core.HfCore;
+import harvestfestival.core.SizeableContract;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -63,7 +66,7 @@ public final class ShippingPrices extends SimplePreparableReloadListener<Shippin
     }
 
     static Table read(Map<Identifier, Resource> resources, Consumer<String> warn) {
-        Map<Item, Long> items = new HashMap<>();
+        Map<Item, PriceRule> items = new HashMap<>();
         Map<TagKey<Item>, TagPrice> tags = new HashMap<>();
         for (var entry : resources.entrySet()) {
             var path = entry.getKey().getPath();
@@ -72,16 +75,15 @@ public final class ShippingPrices extends SimplePreparableReloadListener<Shippin
                 if (parts.length != 3) throw new IllegalArgumentException("expected kind/namespace/path");
                 var target = Identifier.fromNamespaceAndPath(parts[1], parts[2]);
                 var rule = JSON.fromJson(reader, JsonObject.class);
-                long price = Long.parseLong(integer(rule, "price"));
-                if (price <= 0) throw new IllegalArgumentException("price must be positive");
+                PriceRule priceRule = parseRule(rule);
                 switch (parts[0]) {
                     case "items" -> {
                         var item = BuiltInRegistries.ITEM.getOptional(target)
                                 .orElseThrow(() -> new IllegalArgumentException("unknown item " + target));
-                        items.put(item, price);
+                        items.put(item, priceRule);
                     }
                     case "tags" -> tags.put(TagKey.create(Registries.ITEM, target),
-                            new TagPrice(price, Integer.parseInt(integer(rule, "priority"))));
+                            new TagPrice(priceRule, Integer.parseInt(integer(rule, "priority"))));
                     default -> throw new IllegalArgumentException("expected items or tags");
                 }
             } catch (IOException | RuntimeException ex) {
@@ -89,6 +91,33 @@ public final class ShippingPrices extends SimplePreparableReloadListener<Shippin
             }
         }
         return new Table(Map.copyOf(items), Map.copyOf(tags));
+    }
+
+    private static PriceRule parseRule(JsonObject rule) {
+        if (rule == null) {
+            throw new IllegalArgumentException("empty rule object");
+        }
+        var sizedNode = rule.get("sized_prices");
+        if (sizedNode != null) {
+            if (!sizedNode.isJsonObject()) {
+                throw new IllegalArgumentException("expected object sized_prices");
+            }
+            var sized = sizedNode.getAsJsonObject();
+            long small = positiveLong(sized, "small");
+            long medium = positiveLong(sized, "medium");
+            long large = positiveLong(sized, "large");
+            return new PriceRule(small, new SizedPrice(small, medium, large));
+        }
+        long price = positiveLong(rule, "price");
+        return new PriceRule(price, null);
+    }
+
+    private static long positiveLong(JsonObject obj, String field) {
+        long value = Long.parseLong(integer(obj, field));
+        if (value <= 0L) {
+            throw new IllegalArgumentException(field + " must be positive");
+        }
+        return value;
     }
 
     private static String integer(JsonObject rule, String field) {
@@ -120,22 +149,62 @@ public final class ShippingPrices extends SimplePreparableReloadListener<Shippin
         return active.price(stack, WARN);
     }
 
-    private record TagPrice(long price, int priority) {}
+    public Optional<SizedPrice> sizedPriceOf(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return Optional.empty();
+        }
+        if (!worldOverrides.isEmpty()) {
+            Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            Long override = worldOverrides.get(itemId);
+            if (override != null && override > 0L) {
+                return Optional.empty();
+            }
+        }
+        return active.sizedPriceOf(stack);
+    }
+
+    private record PriceRule(long fixedPrice, @Nullable SizedPrice sizedPrice) {
+        long resolve(ItemStack stack) {
+            return sizedPrice != null ? sizedPrice.forSize(SizeableContract.getSize(stack)) : fixedPrice;
+        }
+
+        long tieBreakValue() {
+            return sizedPrice != null ? sizedPrice.large() : fixedPrice;
+        }
+    }
+
+    private record TagPrice(PriceRule rule, int priority) {}
 
     static final class Table {
-        private final Map<Item, Long> items;
+        private final Map<Item, PriceRule> items;
         private final Map<TagKey<Item>, TagPrice> tags;
         private final Set<Item> warned = new HashSet<>();
 
-        private Table(Map<Item, Long> items, Map<TagKey<Item>, TagPrice> tags) {
+        private Table(Map<Item, PriceRule> items, Map<TagKey<Item>, TagPrice> tags) {
             this.items = items;
             this.tags = tags;
+        }
+
+        Optional<SizedPrice> sizedPriceOf(ItemStack stack) {
+            var specific = items.get(stack.getItem());
+            if (specific != null) {
+                return Optional.ofNullable(specific.sizedPrice());
+            }
+            TagPrice best = bestTag(stack, null);
+            return best == null ? Optional.empty() : Optional.ofNullable(best.rule().sizedPrice());
         }
 
         long price(ItemStack stack, Consumer<String> warn) {
             if (stack.isEmpty()) return 0;
             var specific = items.get(stack.getItem());
-            if (specific != null) return specific;
+            if (specific != null) return specific.resolve(stack);
+            TagPrice best = bestTag(stack, warn);
+            if (best == null) return PlayerShipping.testPrice(stack);
+            return best.rule().resolve(stack);
+        }
+
+        @Nullable
+        private TagPrice bestTag(ItemStack stack, @Nullable Consumer<String> warn) {
             TagPrice best = null;
             var winners = new TreeSet<Identifier>();
             for (var entry : tags.entrySet()) {
@@ -147,14 +216,13 @@ public final class ShippingPrices extends SimplePreparableReloadListener<Shippin
                     best = candidate;
                 }
                 winners.add(entry.getKey().location());
-                if (candidate.price > best.price) best = candidate;
+                if (candidate.rule().tieBreakValue() > best.rule().tieBreakValue()) best = candidate;
             }
-            if (best == null) return PlayerShipping.testPrice(stack);
-            if (winners.size() > 1 && warned.add(stack.getItem())) {
+            if (best != null && warn != null && winners.size() > 1 && warned.add(stack.getItem())) {
                 warn.accept("Tied shipping tags " + winners + " for " + stack.typeHolder()
-                        + " at priority " + best.priority + "; using " + best.price);
+                        + " at priority " + best.priority + "; using " + best.rule().tieBreakValue());
             }
-            return best.price;
+            return best;
         }
     }
 }

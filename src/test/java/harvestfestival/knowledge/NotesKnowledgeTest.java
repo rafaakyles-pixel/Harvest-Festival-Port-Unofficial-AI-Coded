@@ -43,11 +43,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NotesKnowledgeTest {
     private static final List<String> NOTE_FILES = List.of(
-            "goddess", "farming", "sickle", "blueprints", "trees", "shops", "shipping", "supermarket"
+            "goddess", "farming", "sickle", "blueprints", "trees", "shops", "shipping", "supermarket",
+            "care_cows", "care_sheep", "care_chickens", "care_happiness", "care_stress"
     );
 
     @Test
-    void loadsAllEightRealNotesAndRejectsInvalidOrDuplicateDefinitions() throws Exception {
+    void loadsAllThirteenRealNotesAndRejectsInvalidOrDuplicateDefinitions() throws Exception {
         Map<Identifier, Resource> entries = new LinkedHashMap<>();
         for (String name : NOTE_FILES) {
             byte[] bytes = readBytes("data/harvestfestival/notes/" + name + ".json");
@@ -59,8 +60,8 @@ class NotesKnowledgeTest {
         List<String> warnings = new ArrayList<>();
         NoteRegistry.Table table = NoteRegistry.read(entries, warnings::add);
         assertTrue(warnings.isEmpty(), () -> "Unexpected note warnings: " + warnings);
-        assertEquals(8, table.ordered().size());
-        assertEquals(8, table.byId().size());
+        assertEquals(13, table.ordered().size());
+        assertEquals(13, table.byId().size());
 
         NoteDefinition goddess = table.byId().get(Identifier.parse("harvestfestival:goddess"));
         assertNotNull(goddess);
@@ -111,6 +112,30 @@ class NotesKnowledgeTest {
         assertNotNull(supermarket);
         assertEquals(NoteCategory.TOWNSHIP, supermarket.category());
         assertEquals(Identifier.parse("harvestfestival:cucumber_seeds"), supermarket.icon().itemId());
+
+        NoteDefinition careCows = table.byId().get(Identifier.parse("harvestfestival:care_cows"));
+        assertNotNull(careCows);
+        assertEquals(NoteCategory.FARMING, careCows.category());
+        assertEquals(Identifier.parse("harvestfestival:cow_spawner"), careCows.icon().itemId());
+        assertFalse(careCows.secret());
+
+        NoteDefinition careSheep = table.byId().get(Identifier.parse("harvestfestival:care_sheep"));
+        assertNotNull(careSheep);
+        assertEquals(NoteCategory.FARMING, careSheep.category());
+        assertEquals(Identifier.parse("harvestfestival:sheep_spawner"), careSheep.icon().itemId());
+
+        NoteDefinition careChickens = table.byId().get(Identifier.parse("harvestfestival:care_chickens"));
+        assertNotNull(careChickens);
+        assertEquals(NoteCategory.FARMING, careChickens.category());
+        assertEquals(Identifier.parse("harvestfestival:chicken_spawner"), careChickens.icon().itemId());
+
+        for (String paperNoteId : List.of("care_happiness", "care_stress")) {
+            NoteDefinition note = table.byId().get(Identifier.parse("harvestfestival:" + paperNoteId));
+            assertNotNull(note);
+            assertEquals(NoteCategory.FARMING, note.category());
+            assertEquals(NoteIcon.PAPER, note.icon());
+            assertFalse(note.secret());
+        }
 
         // Invalid / duplicate isolation
         Map<Identifier, Resource> mixed = new LinkedHashMap<>();
@@ -198,6 +223,29 @@ class NotesKnowledgeTest {
         assertTrue(ShopTransactions.recordPurchasedNotes(holder, carpenter.findListing("shipping_box").orElseThrow()));
         assertFalse(ShopTransactions.recordPurchasedNotes(holder, carpenter.findListing("shipping_box").orElseThrow()));
         assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:shipping")));
+
+        // 7. Buying cow, sheep, or chicken teaches species + happiness + stress notes
+        ShopDefinition barn = ShopDefinition.CODEC.parse(
+                JsonOps.INSTANCE, readJson("data/harvestfestival/shops/barn.json")).getOrThrow();
+        var cowHolder = new AttachmentHolder() {};
+        assertTrue(ShopTransactions.recordPurchasedNotes(cowHolder, barn.findListing("cow").orElseThrow()));
+        assertTrue(cowHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_cows")));
+        assertTrue(cowHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_happiness")));
+        assertTrue(cowHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_stress")));
+
+        var sheepHolder = new AttachmentHolder() {};
+        assertTrue(ShopTransactions.recordPurchasedNotes(sheepHolder, barn.findListing("sheep").orElseThrow()));
+        assertTrue(sheepHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_sheep")));
+        assertTrue(sheepHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_happiness")));
+        assertTrue(sheepHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_stress")));
+
+        ShopDefinition poultry = ShopDefinition.CODEC.parse(
+                JsonOps.INSTANCE, readJson("data/harvestfestival/shops/poultry.json")).getOrThrow();
+        var chickenHolder = new AttachmentHolder() {};
+        assertTrue(ShopTransactions.recordPurchasedNotes(chickenHolder, poultry.findListing("chicken").orElseThrow()));
+        assertTrue(chickenHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_chickens")));
+        assertTrue(chickenHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_happiness")));
+        assertTrue(chickenHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_stress")));
 
         // Verify chat notification formatting for normal vs secret note
         Component normalMsg = NoteDefinition.buildLearnedMessage(

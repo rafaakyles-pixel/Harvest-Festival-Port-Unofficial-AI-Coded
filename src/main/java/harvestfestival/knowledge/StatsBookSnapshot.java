@@ -1,5 +1,9 @@
 package harvestfestival.knowledge;
 
+import harvestfestival.animals.AnimalContent;
+import harvestfestival.animals.AnimalSpecies;
+import harvestfestival.animals.AnimalStats;
+import harvestfestival.core.SizeableSize;
 import harvestfestival.npcs.NpcDefinition;
 import harvestfestival.npcs.NpcRegistry;
 import harvestfestival.player.PlayerRelationships;
@@ -29,6 +33,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,8 +44,10 @@ public record StatsBookSnapshot(
         List<NpcRelationEntry> relations,
         List<ActiveQuestEntry> quests,
         List<NoteEntry> notes,
-        List<ActiveQuestEntry> completedQuests
+        List<ActiveQuestEntry> completedQuests,
+        List<AnimalRelationEntry> animals
 ) {
+    public static final double ANIMAL_SCAN_RADIUS = 128.0D;
     private static final Identifier FEATHER_ICON = Identifier.withDefaultNamespace("feather");
 
     public static final StreamCodec<ByteBuf, StatsBookSnapshot> STREAM_CODEC = StreamCodec.composite(
@@ -54,13 +61,15 @@ public record StatsBookSnapshot(
             StatsBookSnapshot::notes,
             ActiveQuestEntry.STREAM_CODEC.apply(ByteBufCodecs.list()),
             StatsBookSnapshot::completedQuests,
+            AnimalRelationEntry.STREAM_CODEC.apply(ByteBufCodecs.list()),
+            StatsBookSnapshot::animals,
             StatsBookSnapshot::new);
 
     public StatsBookSnapshot(
             List<CollectionCategorySnapshot> categories,
             List<NpcRelationEntry> relations,
             List<ActiveQuestEntry> quests) {
-        this(categories, relations, quests, List.of(), List.of());
+        this(categories, relations, quests, List.of(), List.of(), List.of());
     }
 
     public StatsBookSnapshot(
@@ -68,7 +77,16 @@ public record StatsBookSnapshot(
             List<NpcRelationEntry> relations,
             List<ActiveQuestEntry> quests,
             List<NoteEntry> notes) {
-        this(categories, relations, quests, notes, List.of());
+        this(categories, relations, quests, notes, List.of(), List.of());
+    }
+
+    public StatsBookSnapshot(
+            List<CollectionCategorySnapshot> categories,
+            List<NpcRelationEntry> relations,
+            List<ActiveQuestEntry> quests,
+            List<NoteEntry> notes,
+            List<ActiveQuestEntry> completedQuests) {
+        this(categories, relations, quests, notes, completedQuests, List.of());
     }
 
     public StatsBookSnapshot {
@@ -77,6 +95,7 @@ public record StatsBookSnapshot(
         quests = List.copyOf(Objects.requireNonNull(quests, "quests"));
         notes = List.copyOf(Objects.requireNonNull(notes, "notes"));
         completedQuests = List.copyOf(Objects.requireNonNull(completedQuests, "completedQuests"));
+        animals = List.copyOf(Objects.requireNonNull(animals, "animals"));
     }
 
     public StatsBookSnapshot withNoteMarkedRead(Identifier noteId) {
@@ -93,7 +112,7 @@ public record StatsBookSnapshot(
                 updated.add(entry);
             }
         }
-        return changed ? new StatsBookSnapshot(categories, relations, quests, updated, completedQuests) : this;
+        return changed ? new StatsBookSnapshot(categories, relations, quests, updated, completedQuests, animals) : this;
     }
 
     public static StatsBookSnapshot capture(ServerPlayer player) {
@@ -148,7 +167,22 @@ public record StatsBookSnapshot(
 
         List<NoteEntry> notes = buildNotes(NoteRegistry.INSTANCE.all(), tracking);
 
-        return new StatsBookSnapshot(categories, relations, quests, notes, completedQuests);
+        List<AnimalRelationEntry> rawAnimals = player.level()
+                .getEntitiesOfClass(
+                        Animal.class,
+                        player.getBoundingBox().inflate(ANIMAL_SCAN_RADIUS),
+                        animal -> animal.isAlive() && AnimalContent.isManaged(animal))
+                .stream()
+                .map(animal -> AnimalRelationEntry.fromStats(
+                        animal.getId(),
+                        animal.hasCustomName() ? animal.getCustomName().getString() : "",
+                        animal.isBaby(),
+                        !AnimalSpecies.isHfEntity(animal),
+                        AnimalContent.getStats(animal)))
+                .toList();
+        List<AnimalRelationEntry> animals = buildAnimalRelations(rawAnimals);
+
+        return new StatsBookSnapshot(categories, relations, quests, notes, completedQuests, animals);
     }
 
     public static <T> List<CollectionCategorySnapshot> buildCategories(
@@ -258,6 +292,15 @@ public record StatsBookSnapshot(
                         def.titleKey(),
                         completed ? def.dialogues().completeKey() : def.dialogues().reminderOrFallback(),
                         iconResolver.apply(def)))
+                .toList();
+    }
+
+    public static List<AnimalRelationEntry> buildAnimalRelations(Collection<AnimalRelationEntry> entries) {
+        Objects.requireNonNull(entries, "entries");
+        return entries.stream()
+                .sorted(Comparator.comparing(AnimalRelationEntry::species)
+                        .thenComparing(e -> e.customName().toLowerCase(java.util.Locale.ROOT))
+                        .thenComparingInt(AnimalRelationEntry::entityId))
                 .toList();
     }
 
@@ -482,6 +525,139 @@ public record StatsBookSnapshot(
                 return this;
             }
             return new NoteEntry(id, category, titleKey, textKey, icon, secret, true, true);
+        }
+    }
+
+    public record AnimalRelationEntry(
+            int entityId,
+            AnimalSpecies species,
+            String customName,
+            boolean baby,
+            boolean vanillaDomesticated,
+            int happiness,
+            int hearts,
+            boolean hasEaten,
+            boolean beenLoved,
+            boolean needsCleaning,
+            boolean isClean,
+            boolean treated,
+            boolean isSick,
+            boolean pregnant,
+            int daysPregnant,
+            int productsPerDay,
+            int producedProducts,
+            int genericTreats,
+            int typeTreats
+    ) {
+        public static final StreamCodec<ByteBuf, AnimalRelationEntry> STREAM_CODEC = StreamCodec.of(
+                (buf, entry) -> {
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.entityId);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.species.ordinal());
+                    ByteBufCodecs.STRING_UTF8.encode(buf, entry.customName);
+                    ByteBufCodecs.BOOL.encode(buf, entry.baby);
+                    ByteBufCodecs.BOOL.encode(buf, entry.vanillaDomesticated);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.happiness);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.hearts);
+                    ByteBufCodecs.BOOL.encode(buf, entry.hasEaten);
+                    ByteBufCodecs.BOOL.encode(buf, entry.beenLoved);
+                    ByteBufCodecs.BOOL.encode(buf, entry.needsCleaning);
+                    ByteBufCodecs.BOOL.encode(buf, entry.isClean);
+                    ByteBufCodecs.BOOL.encode(buf, entry.treated);
+                    ByteBufCodecs.BOOL.encode(buf, entry.isSick);
+                    ByteBufCodecs.BOOL.encode(buf, entry.pregnant);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.daysPregnant);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.productsPerDay);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.producedProducts);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.genericTreats);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.typeTreats);
+                },
+                buf -> {
+                    int entityId = ByteBufCodecs.VAR_INT.decode(buf);
+                    int speciesOrd = ByteBufCodecs.VAR_INT.decode(buf);
+                    AnimalSpecies[] speciesValues = AnimalSpecies.values();
+                    AnimalSpecies species = speciesValues[Math.max(0, Math.min(speciesOrd, speciesValues.length - 1))];
+                    return new AnimalRelationEntry(
+                            entityId,
+                            species,
+                            ByteBufCodecs.STRING_UTF8.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.VAR_INT.decode(buf),
+                            ByteBufCodecs.VAR_INT.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.VAR_INT.decode(buf),
+                            ByteBufCodecs.VAR_INT.decode(buf),
+                            ByteBufCodecs.VAR_INT.decode(buf),
+                            ByteBufCodecs.VAR_INT.decode(buf),
+                            ByteBufCodecs.VAR_INT.decode(buf));
+                });
+
+        public AnimalRelationEntry {
+            species = species == null ? AnimalSpecies.CHICKEN : species;
+            customName = customName == null ? "" : customName;
+            happiness = Math.max(0, Math.min(AnimalStats.MAX_HAPPINESS, happiness));
+            hearts = Math.max(0, Math.min(StatsBookModel.ANIMAL_MAX_HEARTS, hearts));
+            daysPregnant = Math.max(0, daysPregnant);
+            productsPerDay = Math.max(1, Math.min(AnimalStats.MAX_PRODUCTS_PER_DAY, productsPerDay));
+            producedProducts = Math.max(0, producedProducts);
+            genericTreats = Math.max(0, genericTreats);
+            typeTreats = Math.max(0, typeTreats);
+        }
+
+        public static int computeHearts(int happiness) {
+            int clamped = Math.max(0, Math.min(AnimalStats.MAX_HAPPINESS, happiness));
+            return Math.max(0, Math.min(
+                    StatsBookModel.ANIMAL_MAX_HEARTS,
+                    (int) Math.floor((clamped / (double) AnimalStats.MAX_HAPPINESS) * StatsBookModel.ANIMAL_MAX_HEARTS)));
+        }
+
+        public SizeableSize highestUnlockedSize() {
+            if (this.happiness >= SizeableSize.LARGE.relationshipRequirement()) {
+                return SizeableSize.LARGE;
+            }
+            if (this.happiness >= SizeableSize.MEDIUM.relationshipRequirement()) {
+                return SizeableSize.MEDIUM;
+            }
+            return SizeableSize.SMALL;
+        }
+
+        public boolean hasCollectedAllProducts() {
+            return !this.baby && !this.isSick && this.producedProducts >= this.productsPerDay;
+        }
+
+        public static AnimalRelationEntry fromStats(
+                int entityId,
+                String customName,
+                boolean baby,
+                boolean vanillaDomesticated,
+                AnimalStats stats) {
+            Objects.requireNonNull(stats, "stats");
+            return new AnimalRelationEntry(
+                    entityId,
+                    stats.species(),
+                    customName == null ? "" : customName,
+                    baby,
+                    vanillaDomesticated,
+                    stats.happiness(),
+                    computeHearts(stats.happiness()),
+                    stats.hasEaten(),
+                    stats.beenLoved(),
+                    stats.species().isLivestock(),
+                    stats.isClean(),
+                    stats.treated(),
+                    stats.isSick(),
+                    stats.pregnant(),
+                    stats.daysPregnant(),
+                    stats.productsPerDay(),
+                    stats.producedProducts(),
+                    stats.genericTreats(),
+                    stats.typeTreats());
         }
     }
 }

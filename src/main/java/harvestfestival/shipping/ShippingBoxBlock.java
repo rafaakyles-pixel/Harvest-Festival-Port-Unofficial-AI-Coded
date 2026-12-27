@@ -56,6 +56,10 @@ public final class ShippingBoxBlock extends Block implements EntityBlock {
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.isShiftKeyDown()) return InteractionResult.PASS;
+        if (stack.getItem() instanceof BasketBlockItem) {
+            BasketBlockItem.unloadToShippingBox(player, stack, level, pos);
+            return InteractionResult.SUCCESS;
+        }
         if (player instanceof ServerPlayer serverPlayer) {
             PlayerShipping.deposit(serverPlayer, stack);
         }

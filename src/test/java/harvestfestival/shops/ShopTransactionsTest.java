@@ -186,14 +186,14 @@ class ShopTransactionsTest {
                 general, strawberrySeeds, CalendarDate.of(3, Season.SPRING, 3), 12000L, 0, 1000L, 1,
                 q -> meetJenni.equals(q) || openWednesdays.equals(q)).isAllowed());
 
-        assertEquals(17, carpenter.listingsFor(Season.SPRING, q -> false).size());
-        assertEquals(18, carpenter.listingsFor(Season.SPRING, sellSprinkler::equals).size());
+        assertEquals(18, carpenter.listingsFor(Season.SPRING, q -> false).size());
+        assertEquals(19, carpenter.listingsFor(Season.SPRING, sellSprinkler::equals).size());
         // Demolition listings are excluded from buy catalog and exposed separately.
         assertEquals(13, carpenter.buyListingsFor(Season.SPRING, q -> false, false).stream()
                 .filter(ShopListing::isBlueprint).count());
         assertEquals(14, carpenter.demolishListingsFor(Season.SPRING, q -> false, false).size());
-        assertEquals(17, carpenter.buyListingsFor(Season.SPRING, q -> false, false).size());
-        assertEquals(18, carpenter.buyListingsFor(Season.SPRING, sellSprinkler::equals, false).size());
+        assertEquals(18, carpenter.buyListingsFor(Season.SPRING, q -> false, false).size());
+        assertEquals(19, carpenter.buyListingsFor(Season.SPRING, sellSprinkler::equals, false).size());
         ShopListing oldSprinkler = carpenter.findListing("old_sprinkler").orElseThrow();
         ShopListing ironSprinkler = carpenter.findListing("iron_sprinkler").orElseThrow();
         CalendarDate mondaySpring = CalendarDate.of(1, Season.SPRING, 1);
@@ -248,6 +248,18 @@ class ShopTransactionsTest {
                                 "harvestfestival.structures.supermarket",
                                 "harvestfestival.structures.supermarket.tooltip",
                                 List.of(new MaterialCost(Identifier.parse("minecraft:oak_log"), "tag.item.minecraft.logs", 96, 128)),
+                                0L),
+                        new ShopOfferSnapshot(
+                                "cow",
+                                Identifier.parse("harvestfestival:cow_spawner"),
+                                1,
+                                3000L,
+                                -1,
+                                OfferKind.ENTITY,
+                                Optional.empty(),
+                                "entity.harvestfestival.cow",
+                                "harvestfestival.check.lead",
+                                List.of(),
                                 0L)
                 ),
                 List.of(
@@ -486,5 +498,19 @@ class ShopTransactionsTest {
         assertTrue(ShopTransactions.validatePurchase(
                 general, turnipSeeds, springMonday, 12000L, 0, 1000L, 1,
                 meetJenni::equals, false, Optional.of(openFestival)).isAllowed());
+    }
+
+    @Test
+    void entityListingRequiresSingleQuantity() throws Exception {
+        ShopDefinition barn = loadRealShop("barn");
+        ShopListing cow = barn.findListing("cow").orElseThrow();
+        CalendarDate springMonday = CalendarDate.of(1, Season.SPRING, 1);
+        Identifier meetJim = Identifier.parse("harvestfestival:meet_jim");
+        assertTrue(cow.isEntity());
+        assertEquals(ShopTransactions.RejectionReason.INVALID_QUANTITY,
+                ShopTransactions.validatePurchase(barn, cow, springMonday, 12000L, 0, 10_000L, 2, meetJim::equals).reason());
+        var ok = ShopTransactions.validatePurchase(barn, cow, springMonday, 12000L, 0, 10_000L, 1, meetJim::equals);
+        assertTrue(ok.isAllowed());
+        assertEquals(3000L, ok.totalCost());
     }
 }

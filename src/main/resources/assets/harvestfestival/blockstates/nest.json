@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "egg=empty": { "model": "harvestfestival:block/nest" },
+    "egg=small": { "model": "harvestfestival:block/nest_small" },
+    "egg=medium": { "model": "harvestfestival:block/nest_medium" },
+    "egg=large": { "model": "harvestfestival:block/nest_large" }
+  }
+}

@@ -36,6 +36,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -51,7 +54,18 @@ public final class ShopTransactions {
     public static final double MAX_INTERACT_DISTANCE_SQR = 64.0D;
     public static final int MAX_PURCHASE_QUANTITY = 64;
 
+    @FunctionalInterface
+    public interface EntityPurchaseHandler {
+        boolean spawnPurchasedEntity(ServerPlayer player, Identifier entityId);
+    }
+
+    private static volatile EntityPurchaseHandler entityPurchaseHandler;
+
     private ShopTransactions() {}
+
+    public static void setEntityPurchaseHandler(EntityPurchaseHandler handler) {
+        entityPurchaseHandler = handler;
+    }
 
     public enum RejectionReason {
         OK,
@@ -75,7 +89,8 @@ public final class ShopTransactions {
         INSUFFICIENT_ITEMS,
         OVERFLOW,
         UNKNOWN_LISTING,
-        UNKNOWN_ITEM
+        UNKNOWN_ITEM,
+        UNKNOWN_ENTITY
     }
 
     public record PurchaseCheck(RejectionReason reason, long totalCost) {
@@ -142,7 +157,7 @@ public final class ShopTransactions {
         if (quantity < 1 || quantity > MAX_PURCHASE_QUANTITY) {
             return new PurchaseCheck(RejectionReason.INVALID_QUANTITY, 0L);
         }
-        if ((listing.isBlueprint() || listing.isDemolition()) && quantity != 1) {
+        if ((listing.isBlueprint() || listing.isDemolition() || listing.isEntity()) && quantity != 1) {
             return new PurchaseCheck(RejectionReason.INVALID_QUANTITY, 0L);
         }
         if (!ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
@@ -480,6 +495,49 @@ public final class ShopTransactions {
             return;
         }
 
+        if (listing.isEntity()) {
+            Optional<Town> townOpt = TownSavedData.get(serverLevel).findClosest(player.blockPosition());
+            if (checkRequiredBuildings(listing.requiresBuildings(), townOpt) != RejectionReason.OK) {
+                sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, false);
+                return;
+            }
+            Identifier entityId = listing.spawnEntity().orElseThrow();
+            if (BuiltInRegistries.ENTITY_TYPE.getOptional(entityId).isEmpty()) {
+                sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, false);
+                return;
+            }
+            Inventory inventory = player.getInventory();
+            List<ItemStack> inventoryStacks = collectInventoryStacks(inventory);
+            if (!canAffordMaterials(inventoryStacks, listing.materials(), payload.quantity(), (stack, req) -> req.matches(stack))) {
+                sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, false);
+                return;
+            }
+            EntityPurchaseHandler handler = entityPurchaseHandler;
+            boolean spawned = handler != null
+                    ? handler.spawnPurchasedEntity(player, entityId)
+                    : spawnFallbackEntity(player, serverLevel, entityId);
+            if (!spawned) {
+                sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, false);
+                return;
+            }
+            if (listing.hasMaterials()) {
+                consumeMaterialsAtomically(inventoryStacks, listing.materials(), payload.quantity(), (stack, req) -> req.matches(stack));
+                inventory.setChanged();
+                player.inventoryMenu.broadcastChanges();
+            }
+            if (listing.hasStockLimit()) {
+                stockData.recordPurchase(shop.id(), listing.id(), payload.quantity());
+            }
+            if (check.totalCost() > 0L) {
+                EconomyService.get().addGold(player, -check.totalCost());
+            }
+            if (!listing.notes().isEmpty()) {
+                PlayerTracking.learnNotes(player, listing.notes());
+            }
+            sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, false);
+            return;
+        }
+
         ItemStack deliveredStack;
         if (listing.isBlueprint()) {
             Identifier buildingId = listing.buildingId().orElseThrow();
@@ -686,6 +744,25 @@ public final class ShopTransactions {
         return stacks;
     }
 
+    private static boolean spawnFallbackEntity(ServerPlayer player, ServerLevel serverLevel, Identifier entityId) {
+        Optional<EntityType<?>> typeOpt = BuiltInRegistries.ENTITY_TYPE.getOptional(entityId);
+        if (typeOpt.isEmpty()) {
+            return false;
+        }
+        Entity entity = typeOpt.get().create(serverLevel, EntitySpawnReason.EVENT);
+        if (entity == null) {
+            return false;
+        }
+        entity.setPos(player.getX(), player.getY(), player.getZ());
+        if (!serverLevel.addFreshEntity(entity)) {
+            return false;
+        }
+        if (entity instanceof Leashable leashable && leashable.canBeLeashed()) {
+            leashable.setLeashedTo(player, true);
+        }
+        return true;
+    }
+
     private static boolean isBuildingQueued(ServerLevel level, java.util.UUID townId, Identifier buildingId) {
         List<BuildingConstructionJob> jobs = TownBuildingService.get().getConstructionQueue(level, townId);
         for (BuildingConstructionJob job : jobs) {
@@ -785,6 +862,31 @@ public final class ShopTransactions {
                         def.tooltipKey(),
                         materials,
                         0L));
+            } else if (listing.isEntity()) {
+                if (checkRequiredBuildings(listing.requiresBuildings(), townOpt) != RejectionReason.OK) {
+                    continue;
+                }
+                Identifier entityId = listing.spawnEntity().orElseThrow();
+                if (BuiltInRegistries.ENTITY_TYPE.getOptional(entityId).isEmpty()) {
+                    continue;
+                }
+                Item item = BuiltInRegistries.ITEM.getOptional(listing.item()).orElse(Items.AIR);
+                if (item == Items.AIR) {
+                    continue;
+                }
+                Identifier itemId = BuiltInRegistries.ITEM.getKey(item);
+                offers.add(new ShopOfferSnapshot(
+                        listing.id(),
+                        itemId,
+                        1,
+                        listing.cost(),
+                        stockData.remainingStock(shop.id(), listing),
+                        OfferKind.ENTITY,
+                        Optional.empty(),
+                        listing.displayNameKey(),
+                        listing.tooltipKey(),
+                        materials,
+                        0L));
             } else {
                 if (checkRequiredBuildings(listing.requiresBuildings(), townOpt) != RejectionReason.OK) {
                     continue;
@@ -802,8 +904,8 @@ public final class ShopTransactions {
                         stockData.remainingStock(shop.id(), listing),
                         OfferKind.ITEM,
                         Optional.empty(),
-                        "",
-                        "",
+                        listing.displayNameKey(),
+                        listing.tooltipKey(),
                         materials,
                         0L));
             }

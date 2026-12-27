@@ -5,10 +5,10 @@
 ## 1. Visão Geral do Projeto
 Portabilidade do mod Harvest Festival com **modernização da implementação** como prioridade.
 - **Gameplay percebido:** regras, valores, progressão e interações que o jogador percebe devem corresponder ao original, conferidas nele antes de implementar. Não presumir regras vanilla ou de outros mods.
-- **Prioridade à modernização:** entre reproduzir o original literalmente e uma solução moderna e idiomática para Minecraft 26.2 / NeoForge, escolha a moderna, mesmo quando isso se afastar do original.
+- **Prioridade à modernização:** entre reproduzir o original literalmente e uma solução moderna e idiomática para Minecraft 26.2 / NeoForge, escolha a moderna, mesmo quando isso se afastar do original. Modernização > fidelidade.
 - **Liberdade com registro (sem pedir aprovação):** arquitetura, estruturas de dados, persistência, rede, uso de data components, datapacks, registros e eventos modernos, reorganização interna e pequenos ajustes de gameplay decorrentes dessas soluções. Registrar cada divergência no contrato pertinente em `docs/porting/`, com o motivo.
 - **Exige decisão do responsável:** mecânica inexistente no original, remoção ou adiamento de feature do `FEATURES.md`, mudança de escopo de fatia ou fase, e ajustes amplos de progressão ou economia.
-- **Visual:** texturas, modelos e animações não são área de criatividade. Reutilizar os do original (convertendo formato quando necessário) ou usar placeholders simples.
+- **Visual:** texturas, modelos e animações não são área de criatividade. Reutilizar os do original (convertendo formato quando necessário) ou usar placeholders elaborados.
 - **Base original:** Branch 1.12.2-0.6.X do repositório Snownee/Harvest-Festival (fork de joshiejack/Harvest-Festival, licença MIT).
 - **Alvo:** Minecraft 26.2 com NeoForge 26.2.0.93.
 - **Estrutura:** Um único mod durante o port, organizado em fronteiras desacopladas por mecânica (sem ciclos) para permitir futuro desmembramento em módulos/mods separados e pontes opcionais para mods externos após a conclusão do port.

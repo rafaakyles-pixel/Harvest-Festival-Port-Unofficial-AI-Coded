@@ -1,5 +1,8 @@
 package harvestfestival.knowledge.client;
 
+import harvestfestival.animals.AnimalContent;
+import harvestfestival.animals.AnimalSpecies;
+import harvestfestival.animals.AnimalStats;
 import harvestfestival.core.HfCore;
 import harvestfestival.knowledge.MarkNoteReadPayload;
 import harvestfestival.knowledge.NoteCategory;
@@ -9,8 +12,10 @@ import harvestfestival.knowledge.StatsBookModel.CollectionSummary;
 import harvestfestival.knowledge.StatsBookModel.MainTab;
 import harvestfestival.knowledge.StatsBookModel.PageSlice;
 import harvestfestival.knowledge.StatsBookModel.QuestSubTab;
+import harvestfestival.knowledge.StatsBookModel.RelationsSubTab;
 import harvestfestival.knowledge.StatsBookSnapshot;
 import harvestfestival.knowledge.StatsBookSnapshot.ActiveQuestEntry;
+import harvestfestival.knowledge.StatsBookSnapshot.AnimalRelationEntry;
 import harvestfestival.knowledge.StatsBookSnapshot.CollectionCategorySnapshot;
 import harvestfestival.knowledge.StatsBookSnapshot.CollectionItemEntry;
 import harvestfestival.knowledge.StatsBookSnapshot.NoteEntry;
@@ -78,10 +83,12 @@ public class StatsBookScreen extends Screen {
     private MainTab currentTab = MainTab.COLLECTIONS;
     private int selectedCategoryIndex;
     private NoteCategory selectedNoteCategory = NoteCategory.FARMING;
+    private RelationsSubTab selectedRelationsSubTab = RelationsSubTab.NPCS;
     private QuestSubTab selectedQuestSubTab = QuestSubTab.ACTIVE;
     private @Nullable Identifier selectedNoteId;
     private int collectionPage;
     private int relationsPage;
+    private int animalRelationsPage;
     private int notesGridPage;
     private int noteTextPage;
     private int questsPage;
@@ -190,6 +197,21 @@ public class StatsBookScreen extends Screen {
                 int slotY = this.guiTop + CONTENT_Y + (row * 18);
                 this.addRenderableWidget(new NoteSlotButton(slotX, slotY, entry));
             }
+        } else if (this.currentTab == MainTab.RELATIONS) {
+            this.addRenderableWidget(new RelationsSubTabButton(
+                    this.guiLeft + BOOK_WIDTH,
+                    this.guiTop + 32,
+                    RelationsSubTab.NPCS,
+                    16,
+                    16,
+                    ItemStack.EMPTY));
+            this.addRenderableWidget(new RelationsSubTabButton(
+                    this.guiLeft + BOOK_WIDTH,
+                    this.guiTop + 66,
+                    RelationsSubTab.ANIMALS,
+                    -1,
+                    -1,
+                    new ItemStack(AnimalContent.COW_SPAWNER.get())));
         } else if (this.currentTab == MainTab.QUESTS) {
             this.addRenderableWidget(new QuestSubTabButton(
                     this.guiLeft + BOOK_WIDTH,
@@ -387,6 +409,10 @@ public class StatsBookScreen extends Screen {
     }
 
     private void renderRelations(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        if (this.selectedRelationsSubTab == RelationsSubTab.ANIMALS) {
+            renderAnimalRelations(graphics, mouseX, mouseY);
+            return;
+        }
         Component header = Component.translatable("harvestfestival.stats.tab.relations").withStyle(ChatFormatting.UNDERLINE);
         drawCenteredNoShadow(graphics, header, this.guiLeft + LEFT_PAGE_CENTER, this.guiTop + HEADER_Y, INK_COLOR);
         long metCount = this.snapshot.relations().stream().filter(NpcRelationEntry::met).count();
@@ -465,6 +491,196 @@ public class StatsBookScreen extends Screen {
         }
 
         renderPageFooter(graphics, slice.page(), slice.totalPages());
+    }
+
+    private void renderAnimalRelations(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        Component header = Component.translatable("harvestfestival.stats.relations.tab.animals")
+                .withStyle(ChatFormatting.UNDERLINE);
+        drawCenteredNoShadow(graphics, header, this.guiLeft + LEFT_PAGE_CENTER, this.guiTop + HEADER_Y, INK_COLOR);
+        drawCenteredNoShadow(
+                graphics,
+                Component.literal(Integer.toString(this.snapshot.animals().size())),
+                this.guiLeft + RIGHT_PAGE_CENTER,
+                this.guiTop + HEADER_Y,
+                MUTED_INK_COLOR);
+
+        PageSlice<AnimalRelationEntry> slice = StatsBookModel.paginate(
+                this.snapshot.animals(),
+                this.animalRelationsPage,
+                StatsBookModel.RELATIONS_PAGE_SIZE);
+        this.animalRelationsPage = slice.page();
+
+        if (slice.items().isEmpty()) {
+            List<FormattedCharSequence> emptyLines = this.font.split(
+                    Component.translatable("harvestfestival.stats.relations.animals.empty")
+                            .withStyle(ChatFormatting.BOLD),
+                    112);
+            int y = this.guiTop + 44;
+            for (FormattedCharSequence line : emptyLines) {
+                drawCenteredNoShadow(graphics, line, this.guiLeft + LEFT_PAGE_CENTER, y, INK_COLOR);
+                y += 10;
+            }
+            List<FormattedCharSequence> hintLines = this.font.split(
+                    Component.translatable("harvestfestival.stats.relations.animals.empty_hint"),
+                    112);
+            y += 4;
+            for (FormattedCharSequence line : hintLines) {
+                drawCenteredNoShadow(graphics, line, this.guiLeft + LEFT_PAGE_CENTER, y, MUTED_INK_COLOR);
+                y += 10;
+            }
+        } else {
+            List<AnimalRelationEntry> rows = slice.items();
+            for (int idx = 0; idx < rows.size(); idx++) {
+                AnimalRelationEntry entry = rows.get(idx);
+                int col = idx / 7;
+                int row = idx % 7;
+                int rowX = this.guiLeft + LEFT_PAGE_X + (col * 144);
+                int rowY = this.guiTop + CONTENT_Y + (row * 21);
+                graphics.item(animalIconStack(entry.species()), rowX, rowY + 1);
+            }
+
+            graphics.nextStratum();
+
+            for (int idx = 0; idx < rows.size(); idx++) {
+                AnimalRelationEntry entry = rows.get(idx);
+                int col = idx / 7;
+                int row = idx % 7;
+                int rowX = this.guiLeft + LEFT_PAGE_X + (col * 144);
+                int rowY = this.guiTop + CONTENT_Y + (row * 21);
+
+                String displayName = StatsBookModel.animalDisplayName(
+                        entry, key -> Component.translatable(key).getString());
+                String clippedName = clipToWidth(displayName, 44);
+                graphics.text(this.font, clippedName, rowX + 18, rowY - 1, INK_COLOR, false);
+
+                // Compact daily status badges right-to-left: F (fed), ♥ (loved), T (treat), C (cleaned), ! (sick), ★ (pregnant)
+                int badgeX = rowX + 113;
+                drawStatusBadge(graphics, badgeX, rowY - 1, "F", entry.hasEaten(), 0xFF388E3C);
+                badgeX -= 10;
+                drawStatusBadge(graphics, badgeX, rowY - 1, "♥", entry.beenLoved(), 0xFFD81B60);
+                badgeX -= 10;
+                drawStatusBadge(graphics, badgeX, rowY - 1, "T", entry.treated(), 0xFFD98200);
+                badgeX -= 10;
+                if (entry.needsCleaning()) {
+                    drawStatusBadge(graphics, badgeX, rowY - 1, "C", entry.isClean(), 0xFF1976D2);
+                    badgeX -= 10;
+                }
+                if (entry.isSick()) {
+                    drawStatusBadge(graphics, badgeX, rowY - 1, "!", true, 0xFFC62828);
+                    badgeX -= 10;
+                }
+                if (entry.pregnant()) {
+                    drawStatusBadge(graphics, badgeX, rowY - 1, "★", true, 0xFF7B1FA2);
+                }
+
+                // 10 Hearts
+                for (int h = 0; h < StatsBookModel.ANIMAL_MAX_HEARTS; h++) {
+                    int hx = rowX + 18 + (h * 10);
+                    int hy = rowY + 8;
+                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER_SPRITE, hx, hy, 9, 9);
+                    if (h < entry.hearts()) {
+                        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_FULL_SPRITE, hx, hy, 9, 9);
+                    }
+                }
+
+                graphics.fill(rowX + 2, rowY + 18, rowX + 120, rowY + 19, LINE_COLOR);
+
+                if (isHovered(mouseX, mouseY, rowX, rowY - 1, 122, 19)) {
+                    graphics.setComponentTooltipForNextFrame(
+                            this.font,
+                            buildAnimalTooltip(entry),
+                            mouseX,
+                            mouseY);
+                }
+            }
+        }
+
+        renderPageFooter(graphics, slice.page(), slice.totalPages());
+    }
+
+    private static ItemStack animalIconStack(AnimalSpecies species) {
+        return switch (species) {
+            case COW -> new ItemStack(AnimalContent.COW_SPAWNER.get());
+            case SHEEP -> new ItemStack(AnimalContent.SHEEP_SPAWNER.get());
+            case CHICKEN -> new ItemStack(AnimalContent.CHICKEN_SPAWNER.get());
+        };
+    }
+
+    private List<Component> buildAnimalTooltip(AnimalRelationEntry entry) {
+        List<Component> lines = new ArrayList<>();
+        String name = StatsBookModel.animalDisplayName(entry, key -> Component.translatable(key).getString());
+        Component title = Component.literal(name).withStyle(ChatFormatting.GOLD);
+        if (entry.baby()) {
+            title = title.copy().append(" ")
+                    .append(Component.translatable("harvestfestival.stats.relations.animals.baby")
+                            .withStyle(ChatFormatting.AQUA));
+        }
+        lines.add(title);
+        if (entry.vanillaDomesticated()) {
+            lines.add(Component.translatable("harvestfestival.stats.relations.animals.ranch_tag")
+                    .withStyle(ChatFormatting.GRAY));
+        }
+        lines.add(Component.translatable(
+                        "harvestfestival.stats.relations.animals.happiness",
+                        entry.hearts(),
+                        StatsBookModel.ANIMAL_MAX_HEARTS,
+                        NUMBER_FORMAT.format(entry.happiness()))
+                .withStyle(ChatFormatting.RED));
+        lines.add(Component.translatable(
+                        "harvestfestival.stats.relations.animals.max_size",
+                        Component.translatable("harvestfestival.sizeable." + entry.highestUnlockedSize().getSerializedName()))
+                .withStyle(ChatFormatting.YELLOW));
+
+        Component yes = Component.translatable("harvestfestival.stats.relations.animals.yes");
+        Component no = Component.translatable("harvestfestival.stats.relations.animals.no");
+        lines.add(Component.translatable(
+                        "harvestfestival.stats.relations.animals.fed", entry.hasEaten() ? yes : no)
+                .withStyle(entry.hasEaten() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        lines.add(Component.translatable(
+                        "harvestfestival.stats.relations.animals.loved", entry.beenLoved() ? yes : no)
+                .withStyle(entry.beenLoved() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
+        if (entry.needsCleaning()) {
+            lines.add(Component.translatable(
+                            "harvestfestival.stats.relations.animals.cleaned", entry.isClean() ? yes : no)
+                    .withStyle(entry.isClean() ? ChatFormatting.AQUA : ChatFormatting.GRAY));
+        }
+        lines.add(Component.translatable(
+                        "harvestfestival.stats.relations.animals.treated", entry.treated() ? yes : no)
+                .withStyle(entry.treated() ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+        if (entry.productsPerDay() < AnimalStats.MAX_PRODUCTS_PER_DAY) {
+            lines.add(Component.translatable(
+                            "harvestfestival.stats.relations.animals.treat_progress",
+                            entry.genericTreats(),
+                            entry.species().genericTreatCount(),
+                            entry.typeTreats(),
+                            entry.species().typeTreatCount())
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        }
+        if (entry.baby()) {
+            lines.add(Component.translatable("harvestfestival.stats.relations.animals.products_baby")
+                    .withStyle(ChatFormatting.GRAY));
+        } else if (entry.isSick()) {
+            lines.add(Component.translatable("harvestfestival.stats.relations.animals.products_sick")
+                    .withStyle(ChatFormatting.RED));
+        } else {
+            lines.add(Component.translatable(
+                            "harvestfestival.stats.relations.animals.products",
+                            entry.producedProducts(),
+                            entry.productsPerDay())
+                    .withStyle(entry.hasCollectedAllProducts() ? ChatFormatting.GREEN : ChatFormatting.WHITE));
+        }
+        if (entry.isSick()) {
+            lines.add(Component.translatable("harvestfestival.stats.relations.animals.sick_warning")
+                    .withStyle(ChatFormatting.RED));
+        }
+        if (entry.pregnant()) {
+            lines.add(Component.translatable(
+                            "harvestfestival.stats.relations.animals.pregnant",
+                            entry.daysPregnant(),
+                            AnimalStats.DEFAULT_PREGNANCY_DAYS)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        return lines;
     }
 
     private void renderNotes(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -856,7 +1072,11 @@ public class StatsBookScreen extends Screen {
                 updatePaginationButtons();
             }
             case RELATIONS -> {
-                this.relationsPage = Math.max(0, this.relationsPage + delta);
+                if (this.selectedRelationsSubTab == RelationsSubTab.ANIMALS) {
+                    this.animalRelationsPage = Math.max(0, this.animalRelationsPage + delta);
+                } else {
+                    this.relationsPage = Math.max(0, this.relationsPage + delta);
+                }
                 updatePaginationButtons();
             }
             case NOTES -> {
@@ -910,6 +1130,14 @@ public class StatsBookScreen extends Screen {
                 yield paged;
             }
             case RELATIONS -> {
+                if (this.selectedRelationsSubTab == RelationsSubTab.ANIMALS) {
+                    PageSlice<AnimalRelationEntry> paged = StatsBookModel.paginate(
+                            this.snapshot.animals(),
+                            this.animalRelationsPage,
+                            StatsBookModel.RELATIONS_PAGE_SIZE);
+                    this.animalRelationsPage = paged.page();
+                    yield paged;
+                }
                 PageSlice<NpcRelationEntry> paged = StatsBookModel.paginate(
                         this.snapshot.relations(),
                         this.relationsPage,
@@ -1185,6 +1413,81 @@ public class StatsBookScreen extends Screen {
                 ClientPacketDistributor.sendToServer(new MarkNoteReadPayload(this.entry.id()));
             }
             StatsBookScreen.this.updatePaginationButtons();
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            this.defaultButtonNarrationText(output);
+        }
+    }
+
+    private final class RelationsSubTabButton extends AbstractButton {
+        private final RelationsSubTab subTab;
+        private final int iconU;
+        private final int iconV;
+        private final ItemStack iconStack;
+
+        RelationsSubTabButton(int x, int y, RelationsSubTab subTab, int iconU, int iconV, ItemStack iconStack) {
+            super(x, y, 26, 32, Component.translatable(subTab == RelationsSubTab.ANIMALS
+                    ? "harvestfestival.stats.relations.tab.animals"
+                    : "harvestfestival.stats.relations.tab.npcs"));
+            this.subTab = subTab;
+            this.iconU = iconU;
+            this.iconV = iconV;
+            this.iconStack = iconStack;
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            boolean selected = StatsBookScreen.this.selectedRelationsSubTab == this.subTab;
+            int state = (selected || this.isHoveredOrFocused()) ? 2 : 1;
+            graphics.blit(
+                    RenderPipelines.GUI_TEXTURED,
+                    LEFT_BOOK_TEXTURE,
+                    this.getX(),
+                    this.getY(),
+                    0.0F,
+                    state * 32.0F,
+                    this.getWidth(),
+                    this.getHeight(),
+                    TEXTURE_SIZE,
+                    TEXTURE_SIZE);
+            if (!this.iconStack.isEmpty()) {
+                graphics.item(this.iconStack, this.getX(), this.getY() + 8);
+            } else if (this.iconU >= 0 && this.iconV >= 0) {
+                graphics.blit(
+                        RenderPipelines.GUI_TEXTURED,
+                        ICONS_TEXTURE,
+                        this.getX(),
+                        this.getY() + 8,
+                        this.iconU,
+                        this.iconV,
+                        16,
+                        16,
+                        TEXTURE_SIZE,
+                        TEXTURE_SIZE);
+            }
+            if (this.isHovered()) {
+                int count = this.subTab == RelationsSubTab.ANIMALS
+                        ? StatsBookScreen.this.snapshot.animals().size()
+                        : StatsBookScreen.this.snapshot.relations().size();
+                Component label = Component.translatable(this.subTab == RelationsSubTab.ANIMALS
+                        ? "harvestfestival.stats.relations.tab.animals"
+                        : "harvestfestival.stats.relations.tab.npcs");
+                graphics.setTooltipForNextFrame(
+                        StatsBookScreen.this.font,
+                        label.copy().append(" (" + count + ")"),
+                        mouseX,
+                        mouseY);
+            }
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            if (StatsBookScreen.this.selectedRelationsSubTab != this.subTab) {
+                StatsBookScreen.this.selectedRelationsSubTab = this.subTab;
+                StatsBookScreen.this.updatePaginationButtons();
+            }
         }
 
         @Override

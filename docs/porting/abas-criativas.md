@@ -1,60 +1,19 @@
 # Abas criativas
 
-- **51 itens visíveis** na aba **Ferramentas e blocos** (`CreativeTabsTest` atualizado; inclui os 5 Machados e 5 Martelos da Fatia 47-A logo após `sickle_mystril`, além de `blueprint` da Fatia 41-A e as 6 flores da Fatia 45). Sem novas abas criativas.
-- **25 sementes** na aba **Sementes** (19 hortaliças/grama + `tutorial_turnip_seeds` + 5 sementes de árvore frutífera) e **23 itens** somente na busca global (`SEARCH_TAB_ONLY`).
+Reorganização aprovada pelo responsável na **Fatia 48-A (26/12/2026)** em **4 abas criativas**, eliminando a ocultação de produtos em `SEARCH_TAB_ONLY`:
 
-Fatia 47-A: 5 Machados (`axe`, `axe_copper`, `axe_silver`, `axe_gold`, `axe_mystril`) e 5 Martelos (`hammer`, `hammer_copper`, `hammer_silver`, `hammer_gold`, `hammer_mystril`) adicionados logo após `sickle_mystril` (`51` itens visíveis), com dano `0` e `FarmToolState.NEW`.
+- **Sementes (`harvestfestival:seeds` — 25 itens):** 19 hortaliças/grama + `tutorial_turnip_seeds` + 5 sementes de árvore frutífera. Ícone: `turnip_seeds`.
+- **Ferramentas e blocos (`harvestfestival:tools_and_blocks` — 33 itens):** 25 ferramentas (`hoe`, `watering_can`, `sickle`, `axe`, `hammer` × 5 tiers) + `shipping_box`, `basket`, `old_sprinkler`, `iron_sprinkler`, `blue_feather`, `calendar`, `stats_book`, `blueprint`. Ícone: `hoe`.
+- **Agricultura e Coleta (`harvestfestival:farming` — 47 itens):** 14 produtos de cultivo (`turnip`..`tutorial_turnip`, incl. `grass`) + 9 frutas/folhas de árvores frutíferas (`peach`, `orange`, `banana`, `grape` e 5 `*_leaves`) + 6 flores (`goddess_flower`..`red_magic_flower`) + 5 `BlockNature` (`matsutake`, `bamboo`, `mint`, `chamomile`, `lavender`) + 13 `FieldResources` (`branch_*`, `stump_*`, `stone_*`, `boulder_*`, `weed`). Ícone: `strawberry`.
+- **Animais (`harvestfestival:animals` — 26 entradas):** `cow_spawner`, `sheep_spawner`, `chicken_spawner`, `ranch_tag`, `egg` (`SMALL`/`MEDIUM`/`LARGE`), `milk` (`SMALL`/`MEDIUM`/`LARGE`), `wool` (`SMALL`/`MEDIUM`/`LARGE`) + **48-B:** `milker`, `brush`, `medicine`, `miracle_potion`, `chicken_feed`, `treat_generic`, `treat_cow`, `treat_sheep`, `treat_chicken`, `trough`, `feeding_tray`, `nest`, `incubator`. Ícone: `egg` (`SMALL`).
 
-Fatia 45: 6 flores (`goddess_flower`, `moondrop_flower`, `toy_flower`, `pinkcat_flower`, `blue_magic_flower`, `red_magic_flower`) adicionadas após `blueprint` (`41` itens visíveis).
+## Garantias e invariantes
 
-Fatia 41-A: `harvestfestival:blueprint` adicionada após `stats_book` (`35` itens visíveis).
+- Todas as pilhas criadas nas abas possuem contagem `1`; regadores saem vazios (`water = 0`), foices/machados/martelos saem com dano `0` e estado `NEW`.
+- Nenhum item usa mais `SEARCH_TAB_ONLY` (todos os itens visíveis possuem destino explícito em uma das 4 abas).
+- Títulos traduzidos em `en_us.json` e `pt_br.json` (`itemGroup.harvestfestival.{seeds,tools_and_blocks,farming,animals}`).
+- Cobertura automatizada em `CreativeTabsTest` (2 testes validando ordem exata, contagem distinta, componentes iniciais, tamanhos `SMALL`/`MEDIUM`/`LARGE` em `animals`, ícones e títulos).
 
-Fatia 39-A: `harvestfestival:stats_book` adicionada após `calendar` (`34` itens visíveis).
+## Histórico resumido
 
-Fatia 38: `harvestfestival:calendar` adicionada ao final dos itens visíveis da aba Ferramentas e blocos (após `blue_feather`), em pilha de tamanho 64 e com textura original `textures/items/calendar.png`.
-
-Fatia 33: `harvestfestival:blue_feather` adicionada ao final dos itens visíveis da aba Ferramentas e blocos (após `weed`), em pilha de tamanho 1 e com textura original `feather_blue.png` → `blue_feather.png`. `CreativeTabsTest` atualizado (32 itens visíveis distintos).
-
-Fatia 22-B: seis galhos/tocos, seis pedras/rochedos e erva daninha adicionados após os aspersores na aba Ferramentas e blocos, nessa ordem, com pilhas normais. Recursos autorizados explicitamente pelo responsável; nenhuma aba nova. Coleta normal, preços e limites no [contrato de cultivos](cultivos.md#esclarecimentos-após-o-aceite--12112026). Teste de conteúdo/ordem atualizado.
-
-Entrega autorizada da 20: 19-A recebeu aceite global do responsável, com plantio normal do Nabo Robusto, sem resultados individuais dos demais testes. 19-B permanece integralmente adiada, inclusive saco HF; decisões específicas “reavaliar se retomada”. Destinos implementados e testados na 20: sementes pêssego/laranja/banana/maçã/uva após as atuais; pêssego e aspersor velho definitivos são exemplares da 20-A, não itens fictícios de teste. Velho e ferro vazios ao final de Ferramentas e blocos; quatro produtos HF e folhas obtíveis somente busca; maçã nos destinos vanilla; bases/topos/frutos técnicos sem exposição. Destinos confirmados pelo responsável; nenhuma aba nova, receita de aquisição ou conversão automática. Detalhes e distribuição sazonal em [Árvores](arvores-frutiferas.md) e [Aspersores](aspersores.md). Cenário 8 permanece não executado.
-
-Entrega 19-A autorizada: saco Nabo Robusto após grama na aba Sementes; produto somente na busca, ao final dos produtos HF. Recursos originais, ACA262 nas duas camadas e traduções incluídos. 19-B integralmente adiada, inclusive saco HF: nether wart permanece somente nos destinos vanilla preexistentes.
-
-Em 18/11/2026, o responsável declarou a fatia 18 aprovada: aceite global de 18-A1/A2, 18-V e 18-B, sucedendo as pendências de aceite dessas entregas abaixo. Relatou ter visto a grama crescer em duas camadas; não foram informados resultados individuais dos demais testes. Nenhuma execução em jogo é atribuída ao agente. Cenário 8 não executado, dedicado/multiplayer pendentes e memória de camas por dimensão adiada permanecem explícitos.
-
-Entrega da 18 autorizada em 18/11/2026: sementes de melancia/abóbora/grama acrescentadas ao final da aba; Feno somente na busca. Frutos vanilla preservam destinos vanilla e crop_top é técnico, sem item/aba. Sacos originais e item grass.png MIT incluídos; teste de ordem/destinos atualizado e tintas/recursos verificados por arquivo, sem aceite visual.
-
-Em 17/11/2026, o responsável informou que tudo ocorreu bem e declarou a fatia 17 concluída. Aceite global de 17-A/17-B1/17-B2/17-F1/17-F2/17-F3/17-F4, sucedendo as pendências de aceite dessas entregas abaixo, sem atribuir resultados individuais ou execução de cliente ao agente. Cenário 8 não executado, dedicado/multiplayer pendentes e memória de camas por dimensão adiada permanecem explícitos.
-
-Responsável confirmou a fatia 16 finalizada ao solicitar a 17. Aceite global sucede pendências da 16 abaixo, sem inferir testes individuais de idiomas/aparência ou encerrar cenário 8/dedicado/multiplayer.
-
-Aceite global da fatia 15 informado pelo responsável em 16/11/2026, incluindo 15-F, 15-A e 15-V; sucede as pendências de aceite dessas entregas registradas abaixo. Não atribui validação individual de aparência/idiomas, tráfego ou execução ao agente. Cenário 8 e dedicado/multiplayer permanecem pendentes; indicadores do regador confirmados funcionais.
-
-Fatia 13 aprovada em 14/11/2026, com prioridade de implementação. Novos itens devem ter destino explícito nestas abas a partir desta entrega; não adicionar itens técnicos nem criar categorias adicionais silenciosamente.
-
-- Sementes: nabo, pepino, trigo HF, cebola, espinafre, cenoura, beterraba, batata, morango, tomate, berinjela, repolho, abacaxi, milho, batata-doce, pimentão verde; ícone saco de nabo.
-- Ferramentas e blocos: enxadas básica/cobre/prata/ouro/mystril, regadores básico/cobre/prata/ouro/mystril, foices básica/cobre/prata/ouro/mystril, caixa; ícone enxada básica. Ordem por família/tier aprovada na 15-F e estendida na 16-F; ordem anterior da fatia 13 era enxada, regador, foice, caixa.
-- Produtos nabo/pepino/cebola/espinafre/morango/tomate/berinjela/repolho/abacaxi/milho/batata-doce/pimentão verde: somente busca global, conforme plano aprovado; trigo/cenoura/beterraba/batata/batata venenosa mantêm abas vanilla e busca, sem registros HF duplicados.
-
-Fatia 17: cinco sementes acrescentadas após berinjela, cinco produtos após berinjela somente na busca e ouro/mystril após prata em cada família. Ferramentas novas sem carga/nível/dano; regadores vazios. Recursos originais e traduções acompanham cada recorte. Teste de ordem ampliado; sem receitas/serviços novos e sem aceite visual atribuído ao agente.
-
-Ordem estável independente de idioma; sementes antes de ferramentas/blocos. Traduções en_us/pt_br. Pilhas normais, regador vazio e foice nova. Sem aquisição survival nova.
-
-Fatia 16 aprovada e implementada: três sementes após batata, três produtos após espinafre somente na busca e foices cobre/prata após básica, novas com nível/carga/dano zero. Teste existente de conteúdo/ordem atualizado e executado na suíte de 192; build final reutilizou resultados. Texturas originais e idiomas empacotados; aparência em runClient não conferida pelo agente. Alimentação de todos os alimentos adiada em conjunto. Cenário 8 e dedicado/multiplayer permanecem pendentes.
-
-15-F: quatro itens novos com texturas originais, carga/nível zero e dano zero; regadores mantêm reserva inicial vazia. Teste de conteúdo/ordem atualizado e executado; validação manual dos novos tiers pendente. Naquela entrega não houve alteração na aba de sementes ou nos produtos; 15-A e o recorte da 15-V vieram depois.
-
-15-V não registra itens/abas nem muda seus destinos. Receitas novas produzem sementes vanilla existentes; não concedem aquisição de sacos HF. Restrições por tags não removem itens das abas ou inventários.
-
-15-A autorizada: sementes novas depois de espinafre, na ordem cenoura/beterraba/batata, pilhas normais, sacos originais e traduções pt_br/en_us. Teste de ordem ampliado; ferramentas e produtos HF anteriores preservados. Obtenção por aba/comandos não antecipa lojas, ferreiro ou receitas. Validação visual em cliente permanece pendente.
-
-Aceite posterior global da 15-A informado pelo responsável ao solicitar a 15-V; não atribui execução individual de aparência/idiomas ao agente nem encerra cenário 8.
-
-API local exata 26.2.0.93: DeferredRegister com CREATIVE_MODE_TAB; builder/title/icon/displayItems/withTabsBefore; Output.accept e SEARCH_TAB_ONLY. Original HFTab consultado, mas divisão em duas abas é decisão do responsável.
-
-Cenário 8 permanece não executado e vinculado ao complemento visual do regador. Abas e testes de componentes não comprovam sincronização de ouro/aniversário. Validação visual em runClient pendente.
-
-Em 14/11/2026 o responsável declarou a fatia 13 completa. Aceite global, sem atribuir execução individual de cenários ou testes ao agente. Cenário 8, indicadores do regador e dedicado/multiplayer permanecem pendentes; fadiga, desmaio e recuperação seguem para a fatia 14.
-
-Fatia 14: ordem anterior preservada, sementes novas após trigo e produtos novos após nabo/pepino na busca. Teste de conteúdo/ordem executado. Indicadores do regador confirmados funcionais pelo responsável; cenário 8 permanece pendente independentemente destas abas.
+- Fatias 13–47-B operavam com 2 abas (`seeds` e `tools_and_blocks`, chegando a 57 itens visíveis e 23 em `SEARCH_TAB_ONLY`). Detalhes de aceites anteriores preservados em [docs/archive/](../archive/README.md).

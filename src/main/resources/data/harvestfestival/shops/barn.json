@@ -12,10 +12,44 @@
     { "weekday": "saturday", "open": 10000, "close": 15000 }
   ],
   "listings": [
-    { "id": "grass", "item": "harvestfestival:grass", "cost": 100 },
-    { "id": "lead", "item": "minecraft:lead", "cost": 150 },
+    { "id": "grass", "item": "harvestfestival:grass", "cost": 100, "tooltip_key": "harvestfestival.crop.grass.item.tooltip" },
+    { "id": "treat_generic", "item": "harvestfestival:treat_generic", "cost": 10 },
+    { "id": "treat_cow", "item": "harvestfestival:treat_cow", "cost": 30 },
+    { "id": "treat_sheep", "item": "harvestfestival:treat_sheep", "cost": 30 },
+    {
+      "id": "cow",
+      "item": "harvestfestival:cow_spawner",
+      "spawn_entity": "harvestfestival:cow",
+      "display_name_key": "entity.harvestfestival.cow",
+      "tooltip_key": "harvestfestival.check.lead",
+      "cost": 3000,
+      "notes": [
+        "harvestfestival:care_cows",
+        "harvestfestival:care_happiness",
+        "harvestfestival:care_stress"
+      ]
+    },
+    {
+      "id": "sheep",
+      "item": "harvestfestival:sheep_spawner",
+      "spawn_entity": "harvestfestival:sheep",
+      "display_name_key": "entity.harvestfestival.sheep",
+      "tooltip_key": "harvestfestival.check.lead",
+      "cost": 2500,
+      "notes": [
+        "harvestfestival:care_sheep",
+        "harvestfestival:care_happiness",
+        "harvestfestival:care_stress"
+      ]
+    },
+    { "id": "trough", "item": "harvestfestival:trough", "cost": 500 },
+    { "id": "medicine", "item": "harvestfestival:medicine", "cost": 1000 },
+    { "id": "miracle_potion", "item": "harvestfestival:miracle_potion", "cost": 1500 },
     { "id": "name_tag", "item": "minecraft:name_tag", "cost": 250 },
+    { "id": "lead", "item": "minecraft:lead", "cost": 150 },
     { "id": "saddle", "item": "minecraft:saddle", "cost": 1000 },
+    { "id": "brush", "item": "harvestfestival:brush", "cost": 1000, "stock": 1 },
+    { "id": "milker", "item": "harvestfestival:milker", "cost": 2000, "stock": 1 },
     { "id": "shears", "item": "minecraft:shears", "cost": 2000, "stock": 1 }
   ]
 }

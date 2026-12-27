@@ -190,8 +190,53 @@ public final class CropTestSupport implements AutoCloseable {
         TreeDefinitions.INSTANCE.apply(TreeDefinitions.INSTANCE.prepare(manager, null), manager, null);
     }
     public static void bindItems() {
+        for (var item : List.of(
+                harvestfestival.animals.AnimalContent.EGG.get(),
+                harvestfestival.animals.AnimalContent.MILK.get(),
+                harvestfestival.animals.AnimalContent.WOOL.get())) {
+            item.builtInRegistryHolder()
+                    .bindComponents(DataComponentMap.builder()
+                            .set(DataComponents.MAX_STACK_SIZE, 64)
+                            .set(harvestfestival.core.SizeableContract.SIZE.get(), harvestfestival.core.SizeableSize.SMALL)
+                            .build());
+        }
+        for (var item : List.of(
+                harvestfestival.animals.AnimalContent.MILKER.get(),
+                harvestfestival.animals.AnimalContent.BRUSH.get())) {
+            item.builtInRegistryHolder()
+                    .bindComponents(DataComponentMap.builder()
+                            .set(DataComponents.MAX_STACK_SIZE, 1)
+                            .set(DataComponents.MAX_DAMAGE, 512)
+                            .set(DataComponents.DAMAGE, 0)
+                            .build());
+        }
+        for (var item : List.of(
+                harvestfestival.animals.AnimalContent.COW_SPAWNER.get(),
+                harvestfestival.animals.AnimalContent.SHEEP_SPAWNER.get(),
+                harvestfestival.animals.AnimalContent.CHICKEN_SPAWNER.get(),
+                harvestfestival.animals.AnimalContent.RANCH_TAG.get(),
+                harvestfestival.animals.AnimalContent.MEDICINE.get(),
+                harvestfestival.animals.AnimalContent.MIRACLE_POTION.get(),
+                harvestfestival.animals.AnimalContent.CHICKEN_FEED.get(),
+                harvestfestival.animals.AnimalContent.TREAT_GENERIC.get(),
+                harvestfestival.animals.AnimalContent.TREAT_COW.get(),
+                harvestfestival.animals.AnimalContent.TREAT_SHEEP.get(),
+                harvestfestival.animals.AnimalContent.TREAT_CHICKEN.get(),
+                harvestfestival.animals.AnimalContent.TROUGH_ITEM.get(),
+                harvestfestival.animals.AnimalContent.FEEDING_TRAY_ITEM.get(),
+                harvestfestival.animals.AnimalContent.NEST_ITEM.get(),
+                harvestfestival.animals.AnimalContent.INCUBATOR_ITEM.get(),
+                net.minecraft.world.item.Items.FEATHER,
+                net.minecraft.world.item.Items.LEATHER)) {
+            item.builtInRegistryHolder()
+                    .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        }
         for (var flower : harvestfestival.gathering.GatheringContent.ALL_FLOWERS) {
             flower.get().asItem().builtInRegistryHolder()
+                    .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        }
+        for (var nature : harvestfestival.gathering.GatheringContent.ALL_NATURE) {
+            nature.get().asItem().builtInRegistryHolder()
                     .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
         }
         for (var block : FieldResources.ALL.values()) block.get().asItem().builtInRegistryHolder()
@@ -306,7 +351,8 @@ public final class CropTestSupport implements AutoCloseable {
                 harvestfestival.tools.ToolContent.WATERING_CAN_SILVER.get(), harvestfestival.tools.ToolContent.WATERING_CAN_GOLD.get(), harvestfestival.tools.ToolContent.WATERING_CAN_MYSTRIL.get(),
                 harvestfestival.npcs.NpcContent.BLUE_FEATHER.get(),
                 harvestfestival.knowledge.KnowledgeContent.STATS_BOOK.get(),
-                harvestfestival.buildings.BuildingContent.BLUEPRINT.get())) {
+                harvestfestival.buildings.BuildingContent.BLUEPRINT.get(),
+                harvestfestival.shipping.ShippingContent.BASKET_ITEM.get())) {
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
         }
     }

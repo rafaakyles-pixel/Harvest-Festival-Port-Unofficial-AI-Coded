@@ -1,0 +1,13 @@
+{
+  "textures": { "fodder": "harvestfestival:block/fodder" },
+  "elements": [
+    {
+      "__comment": "FodderCenter1",
+      "from": [2, 5.5, 2],
+      "to": [14, 6.0, 14],
+      "faces": {
+        "up": { "uv": [2, 2, 14, 14], "texture": "#fodder" }
+      }
+    }
+  ]
+}

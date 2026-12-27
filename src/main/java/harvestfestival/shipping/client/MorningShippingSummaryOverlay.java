@@ -1,5 +1,6 @@
 package harvestfestival.shipping.client;
 
+import harvestfestival.core.SizeableContract;
 import harvestfestival.shipping.MorningShippingSummaryPayload;
 import harvestfestival.shipping.MorningShippingSummaryState;
 import net.minecraft.client.DeltaTracker;
@@ -68,6 +69,7 @@ public final class MorningShippingSummaryOverlay {
             Item item = BuiltInRegistries.ITEM.getOptional(entry.itemId()).orElse(Items.AIR);
             if (item != Items.AIR) {
                 ItemStack iconStack = new ItemStack(item, 1);
+                entry.size().ifPresent(size -> SizeableContract.withSize(iconStack, size));
                 graphics.item(iconStack, baseX, rowY + 2);
                 if (entry.count() > 1) {
                     graphics.itemDecorations(font, iconStack, baseX, rowY + 2, Integer.toString(entry.count()));

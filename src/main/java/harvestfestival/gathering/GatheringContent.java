@@ -105,6 +105,19 @@ public final class GatheringContent {
             BLUE_MAGIC_FLOWER,
             RED_MAGIC_FLOWER);
 
+    public static final DeferredBlock<HfNatureBlock> MATSUTAKE = registerNature("matsutake");
+    public static final DeferredBlock<HfNatureBlock> BAMBOO = registerNature("bamboo");
+    public static final DeferredBlock<HfNatureBlock> MINT = registerNature("mint");
+    public static final DeferredBlock<HfNatureBlock> CHAMOMILE = registerNature("chamomile");
+    public static final DeferredBlock<HfNatureBlock> LAVENDER = registerNature("lavender");
+
+    public static final List<DeferredBlock<HfNatureBlock>> ALL_NATURE = List.of(
+            MATSUTAKE,
+            BAMBOO,
+            MINT,
+            CHAMOMILE,
+            LAVENDER);
+
     private static BaseFlowingFluid.Properties goddessWaterProperties() {
         return new BaseFlowingFluid.Properties(GODDESS_WATER_TYPE, GODDESS_WATER_STILL, GODDESS_WATER_FLOWING)
                 .block(GODDESS_WATER)
@@ -128,6 +141,20 @@ public final class GatheringContent {
 
     private static DeferredBlock<HfFlowerBlock> registerFlower(String name) {
         DeferredBlock<HfFlowerBlock> block = registerFlowerBlock(name);
+        ITEMS.registerSimpleBlockItem(block);
+        return block;
+    }
+
+    private static DeferredBlock<HfNatureBlock> registerNature(String name) {
+        DeferredBlock<HfNatureBlock> block = BLOCKS.registerBlock(
+                name,
+                HfNatureBlock::new,
+                props -> props
+                        .noCollision()
+                        .noOcclusion()
+                        .instabreak()
+                        .sound(SoundType.GRASS)
+                        .pushReaction(PushReaction.DESTROY));
         ITEMS.registerSimpleBlockItem(block);
         return block;
     }

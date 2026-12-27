@@ -1,0 +1,12 @@
+{
+  "seasons": ["autumn"],
+  "entries": [
+    { "block": "harvestfestival:weed", "weight": 20.0 },
+    { "block": "harvestfestival:blue_magic_flower", "weight": 4.0 },
+    { "block": "harvestfestival:red_magic_flower", "weight": 2.0 },
+    { "block": "harvestfestival:matsutake", "weight": 1.0 },
+    { "block": "harvestfestival:lavender", "weight": 10.0 },
+    { "block": "harvestfestival:chamomile", "weight": 12.0 },
+    { "block": "harvestfestival:mint", "weight": 15.0 }
+  ]
+}

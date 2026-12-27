@@ -8,6 +8,7 @@
 - **Fatia 42 (implementada em 21/12/2026):** adicionado `TownSavedData.ensureInhabitant(UUID, Identifier)` (registra slot vazio apenas se ausente, sem sobrescrever UUID vivo) para suportar vinculação automática de âncoras e spawn de habitantes a partir de `harvestfestival.buildings` (`BuildingPlacer.bindAnchorsAndInhabitants`).
 - **Fatia 44-B (23/12/2026):** `Town.builtBuildingsCount()` exposto para validar `min_buildings` em desbloqueios de construção.
 - **Demolição (Fatia 43):** `TownSavedData.removeBuilding(UUID, Identifier, BlockPos)` implementado e consumido por `harvestfestival.buildings` / `harvestfestival.shops` ([Construções](buildings.md), [Lojas](shops.md)).
+- **Coleta Diária Sazonal (Fatia 47-B):** `harvestfestival.gathering` consome `TownSavedData.get(level).all()` (centro e lista de `buildings`) e persiste as localizações de coleta por `townId` em `GatheringSavedData` (`harvestfestival:gathering`), preservando `harvestfestival.town` sem dependência reversa sobre `gathering` ([Coleta](gathering.md)).
 
 ## Evidência consultada no original
 

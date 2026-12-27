@@ -2,6 +2,11 @@
   "replace": false,
   "values": [
     "harvestfestival:shipping_box",
+    "harvestfestival:basket",
+    "harvestfestival:trough",
+    "harvestfestival:feeding_tray",
+    "harvestfestival:nest",
+    "harvestfestival:incubator",
     "#harvestfestival:dead_crop_wood"
   ]
 }

@@ -3,6 +3,7 @@ package harvestfestival.core;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
@@ -26,6 +27,24 @@ public final class HfTags {
             Registries.BLOCK, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "smashable/hammer"));
     public static final TagKey<Block> HAMMER_MINEABLE_STONE = TagKey.create(
             Registries.BLOCK, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "hammer_mineable_stone"));
+    public static final TagKey<Block> NATURE_BLOCKS = TagKey.create(
+            Registries.BLOCK, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "nature"));
+    public static final TagKey<Item> NATURE_ITEMS = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "nature"));
+    public static final TagKey<Block> GATHERING_SPAWN_SOIL = TagKey.create(
+            Registries.BLOCK, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "gathering_spawn_soil"));
+    public static final TagKey<Item> ANIMAL_FOOD_GRASS = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "animal_food/grass"));
+    public static final TagKey<Block> ANIMAL_EDIBLE_GRASS = TagKey.create(
+            Registries.BLOCK, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "animal_edible_grass"));
+    public static final TagKey<Item> ANIMAL_FOOD_SEED = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "animal_food/seed"));
+    public static final TagKey<EntityType<?>> DOMESTICATABLE_COWS = TagKey.create(
+            Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "domesticatable/cow"));
+    public static final TagKey<EntityType<?>> DOMESTICATABLE_SHEEP = TagKey.create(
+            Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "domesticatable/sheep"));
+    public static final TagKey<EntityType<?>> DOMESTICATABLE_CHICKENS = TagKey.create(
+            Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "domesticatable/chicken"));
 
     private HfTags() {}
 }

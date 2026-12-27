@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north,fill=empty": { "model": "harvestfestival:block/incubator" },
+    "facing=south,fill=empty": { "model": "harvestfestival:block/incubator", "y": 180 },
+    "facing=east,fill=empty": { "model": "harvestfestival:block/incubator", "y": 90 },
+    "facing=west,fill=empty": { "model": "harvestfestival:block/incubator", "y": 270 },
+    "facing=north,fill=small": { "model": "harvestfestival:block/incubator_small" },
+    "facing=south,fill=small": { "model": "harvestfestival:block/incubator_small", "y": 180 },
+    "facing=east,fill=small": { "model": "harvestfestival:block/incubator_small", "y": 90 },
+    "facing=west,fill=small": { "model": "harvestfestival:block/incubator_small", "y": 270 },
+    "facing=north,fill=medium": { "model": "harvestfestival:block/incubator_medium" },
+    "facing=south,fill=medium": { "model": "harvestfestival:block/incubator_medium", "y": 180 },
+    "facing=east,fill=medium": { "model": "harvestfestival:block/incubator_medium", "y": 90 },
+    "facing=west,fill=medium": { "model": "harvestfestival:block/incubator_medium", "y": 270 },
+    "facing=north,fill=large": { "model": "harvestfestival:block/incubator_large" },
+    "facing=south,fill=large": { "model": "harvestfestival:block/incubator_large", "y": 180 },
+    "facing=east,fill=large": { "model": "harvestfestival:block/incubator_large", "y": 90 },
+    "facing=west,fill=large": { "model": "harvestfestival:block/incubator_large", "y": 270 }
+  }
+}

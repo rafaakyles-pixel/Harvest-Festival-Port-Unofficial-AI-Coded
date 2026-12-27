@@ -708,7 +708,7 @@ public class NpcShopScreen extends Screen {
                     }
 
                     if (hoveredRow) {
-                        if (offer.hasMaterials() || offer.isBlueprint()) {
+                        if (offer.hasMaterials() || offer.isBlueprint() || offer.isEntity() || !offer.tooltipKey().isEmpty()) {
                             pendingCustomTooltip = buildOfferRowTooltip(offer, stack, displayedMultiplier);
                         } else if (!stack.isEmpty()) {
                             pendingItemTooltip = stack;
@@ -929,10 +929,16 @@ public class NpcShopScreen extends Screen {
     private Component buildFeedbackBanner(PurchaseFeedback feedback) {
         return switch (feedback.kind()) {
             case BUY -> {
-                ItemStack boughtStack = findDisplayStackForListing(feedback.listingId());
-                Component boughtName = boughtStack.isEmpty()
-                        ? Component.literal(feedback.listingId())
-                        : boughtStack.getHoverName();
+                ShopOfferSnapshot boughtOffer = findOfferByListingId(feedback.listingId());
+                Component boughtName;
+                if (boughtOffer != null) {
+                    boughtName = Component.literal(resolveOfferName(boughtOffer, resolveDisplayStack(boughtOffer)));
+                } else {
+                    ItemStack boughtStack = findDisplayStackForListing(feedback.listingId());
+                    boughtName = boughtStack.isEmpty()
+                            ? Component.literal(feedback.listingId())
+                            : boughtStack.getHoverName();
+                }
                 yield Component.translatable("harvestfestival.shop.purchased", feedback.quantity(), boughtName);
             }
             case SELL -> Component.translatable("harvestfestival.shop.sold",
@@ -1037,6 +1043,15 @@ public class NpcShopScreen extends Screen {
             return Component.translatable(offer.displayNameKey()).getString();
         }
         return stack.isEmpty() ? offer.itemId().toString() : stack.getHoverName().getString();
+    }
+
+    private ShopOfferSnapshot findOfferByListingId(String listingId) {
+        for (ShopOfferSnapshot offer : payload.offers()) {
+            if (offer.listingId().equals(listingId)) {
+                return offer;
+            }
+        }
+        return null;
     }
 
     private ItemStack findDisplayStackForListing(String listingId) {

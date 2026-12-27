@@ -1,6 +1,7 @@
 {
-    "values":  [
-                   "minecraft:brown_mushroom",
-                   "minecraft:red_mushroom"
-               ]
+  "values": [
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "harvestfestival:matsutake"
+  ]
 }

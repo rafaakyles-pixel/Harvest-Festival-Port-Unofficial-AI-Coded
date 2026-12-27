@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:care_cows",
+  "category": "farming",
+  "icon": "harvestfestival:cow_spawner",
+  "secret": false,
+  "order": 30
+}

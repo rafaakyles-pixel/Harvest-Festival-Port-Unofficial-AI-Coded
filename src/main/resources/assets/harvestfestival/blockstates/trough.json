@@ -1,0 +1,51 @@
+{
+  "multipart": [
+    { "apply": { "model": "harvestfestival:block/trough_base_center" } },
+
+    { "when": { "north": "false" }, "apply": { "model": "harvestfestival:block/trough_side_closed" } },
+    { "when": { "north": "true" },  "apply": { "model": "harvestfestival:block/trough_side_open" } },
+    { "when": { "east": "false" },  "apply": { "model": "harvestfestival:block/trough_side_closed", "y": 90 } },
+    { "when": { "east": "true" },   "apply": { "model": "harvestfestival:block/trough_side_open",   "y": 90 } },
+    { "when": { "south": "false" }, "apply": { "model": "harvestfestival:block/trough_side_closed", "y": 180 } },
+    { "when": { "south": "true" },  "apply": { "model": "harvestfestival:block/trough_side_open",   "y": 180 } },
+    { "when": { "west": "false" },  "apply": { "model": "harvestfestival:block/trough_side_closed", "y": 270 } },
+    { "when": { "west": "true" },   "apply": { "model": "harvestfestival:block/trough_side_open",   "y": 270 } },
+
+    { "when": { "AND": [ { "north": "false" }, { "west": "false" } ] }, "apply": { "model": "harvestfestival:block/trough_corner_outer" } },
+    { "when": { "AND": [ { "north": "true" },  { "west": "false" } ] }, "apply": { "model": "harvestfestival:block/trough_corner_along_a" } },
+    { "when": { "AND": [ { "north": "false" }, { "west": "true" } ] },  "apply": { "model": "harvestfestival:block/trough_corner_along_b" } },
+    { "when": { "AND": [ { "north": "true" },  { "west": "true" } ] },  "apply": { "model": "harvestfestival:block/trough_corner_inner" } },
+
+    { "when": { "AND": [ { "east": "false" }, { "north": "false" } ] }, "apply": { "model": "harvestfestival:block/trough_corner_outer",   "y": 90 } },
+    { "when": { "AND": [ { "east": "true" },  { "north": "false" } ] }, "apply": { "model": "harvestfestival:block/trough_corner_along_a", "y": 90 } },
+    { "when": { "AND": [ { "east": "false" }, { "north": "true" } ] },  "apply": { "model": "harvestfestival:block/trough_corner_along_b", "y": 90 } },
+    { "when": { "AND": [ { "east": "true" },  { "north": "true" } ] },  "apply": { "model": "harvestfestival:block/trough_corner_inner",   "y": 90 } },
+
+    { "when": { "AND": [ { "south": "false" }, { "east": "false" } ] }, "apply": { "model": "harvestfestival:block/trough_corner_outer",   "y": 180 } },
+    { "when": { "AND": [ { "south": "true" },  { "east": "false" } ] }, "apply": { "model": "harvestfestival:block/trough_corner_along_a", "y": 180 } },
+    { "when": { "AND": [ { "south": "false" }, { "east": "true" } ] },  "apply": { "model": "harvestfestival:block/trough_corner_along_b", "y": 180 } },
+    { "when": { "AND": [ { "south": "true" },  { "east": "true" } ] },  "apply": { "model": "harvestfestival:block/trough_corner_inner",   "y": 180 } },
+
+    { "when": { "AND": [ { "west": "false" }, { "south": "false" } ] }, "apply": { "model": "harvestfestival:block/trough_corner_outer",   "y": 270 } },
+    { "when": { "AND": [ { "west": "true" },  { "south": "false" } ] }, "apply": { "model": "harvestfestival:block/trough_corner_along_a", "y": 270 } },
+    { "when": { "AND": [ { "west": "false" }, { "south": "true" } ] },  "apply": { "model": "harvestfestival:block/trough_corner_along_b", "y": 270 } },
+    { "when": { "AND": [ { "west": "true" },  { "south": "true" } ] },  "apply": { "model": "harvestfestival:block/trough_corner_inner",   "y": 270 } },
+
+    { "when": { "fill_level": "1" }, "apply": { "model": "harvestfestival:block/trough_fodder_center_1" } },
+    { "when": { "fill_level": "2" }, "apply": { "model": "harvestfestival:block/trough_fodder_center_2" } },
+    { "when": { "fill_level": "3" }, "apply": { "model": "harvestfestival:block/trough_fodder_center_3" } },
+
+    { "when": { "AND": [ { "north": "true" }, { "fill_level": "1" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_1" } },
+    { "when": { "AND": [ { "north": "true" }, { "fill_level": "2" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_2" } },
+    { "when": { "AND": [ { "north": "true" }, { "fill_level": "3" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_3" } },
+    { "when": { "AND": [ { "east": "true" },  { "fill_level": "1" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_1", "y": 90 } },
+    { "when": { "AND": [ { "east": "true" },  { "fill_level": "2" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_2", "y": 90 } },
+    { "when": { "AND": [ { "east": "true" },  { "fill_level": "3" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_3", "y": 90 } },
+    { "when": { "AND": [ { "south": "true" }, { "fill_level": "1" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_1", "y": 180 } },
+    { "when": { "AND": [ { "south": "true" }, { "fill_level": "2" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_2", "y": 180 } },
+    { "when": { "AND": [ { "south": "true" }, { "fill_level": "3" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_3", "y": 180 } },
+    { "when": { "AND": [ { "west": "true" },  { "fill_level": "1" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_1", "y": 270 } },
+    { "when": { "AND": [ { "west": "true" },  { "fill_level": "2" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_2", "y": 270 } },
+    { "when": { "AND": [ { "west": "true" },  { "fill_level": "3" } ] }, "apply": { "model": "harvestfestival:block/trough_fodder_arm_3", "y": 270 } }
+  ]
+}

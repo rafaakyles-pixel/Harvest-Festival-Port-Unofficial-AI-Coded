@@ -1,8 +1,10 @@
 package harvestfestival.shipping;
 
+import harvestfestival.core.SizeableSize;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -41,10 +43,12 @@ public record MorningShippingSummaryPayload(List<Entry> items, long totalGold) i
         return TYPE;
     }
 
-    public record Entry(Identifier itemId, int count, long gold) {
+    public record Entry(Identifier itemId, Optional<SizeableSize> size, int count, long gold) {
         public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
                 Identifier.STREAM_CODEC,
                 Entry::itemId,
+                ByteBufCodecs.optional(SizeableSize.STREAM_CODEC),
+                Entry::size,
                 ByteBufCodecs.VAR_INT,
                 Entry::count,
                 ByteBufCodecs.LONG,
@@ -52,8 +56,13 @@ public record MorningShippingSummaryPayload(List<Entry> items, long totalGold) i
                 Entry::new
         );
 
+        public Entry(Identifier itemId, int count, long gold) {
+            this(itemId, Optional.empty(), count, gold);
+        }
+
         public Entry {
             Objects.requireNonNull(itemId, "itemId");
+            size = size == null ? Optional.empty() : size;
             if (count <= 0) {
                 throw new IllegalArgumentException("count must be positive");
             }

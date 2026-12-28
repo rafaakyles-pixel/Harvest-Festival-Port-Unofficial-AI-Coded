@@ -1,0 +1,17 @@
+{
+  "seasons": ["winter"],
+  "entries": [
+    { "block": "harvestfestival:ore_rock", "min_floor": 0, "weight": 110.0 },
+    { "block": "harvestfestival:ore_copper", "min_floor": 0, "weight": 9.0 },
+    { "block": "harvestfestival:ore_gem", "min_floor": 0, "weight": 5.0 },
+    { "block": "harvestfestival:ore_amethyst", "min_floor": 0, "weight": 6.0 },
+    { "block": "harvestfestival:ore_silver", "min_floor": 43, "weight": 10.0 },
+    { "block": "harvestfestival:ore_topaz", "min_floor": 43, "weight": 6.0 },
+    { "block": "harvestfestival:ore_gold", "min_floor": 85, "weight": 10.0 },
+    { "block": "harvestfestival:ore_ruby", "min_floor": 85, "weight": 7.0 },
+    { "block": "harvestfestival:ore_jade", "min_floor": 127, "weight": 5.0 },
+    { "block": "harvestfestival:ore_emerald", "min_floor": 127, "weight": 4.0 },
+    { "block": "harvestfestival:ore_mystril", "min_floor": 127, "weight": 5.0 },
+    { "block": "harvestfestival:ore_diamond", "min_floor": 127, "weight": 3.0 }
+  ]
+}

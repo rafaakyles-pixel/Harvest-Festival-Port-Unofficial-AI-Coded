@@ -250,6 +250,16 @@ public final class CropTestSupport implements AutoCloseable {
         for (var block : harvestfestival.mining.MiningContent.ALL_DIRTS.values()) block.get().asItem().builtInRegistryHolder()
                 .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
         for (var item : List.of(
+                harvestfestival.mining.MiningContent.MINE_PORTAL.get().asItem(),
+                harvestfestival.mining.MiningContent.MINE_LADDER.get().asItem(),
+                harvestfestival.mining.MiningContent.MINE_LADDER_DECORATIVE.get().asItem(),
+                harvestfestival.mining.MiningContent.ESCAPE_ROPE.get(),
+                harvestfestival.mining.MiningContent.ELEVATOR_CABLE.get())) {
+            item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        }
+        harvestfestival.mining.MiningContent.MINE_ELEVATOR_ITEM.get().builtInRegistryHolder()
+                .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
+        for (var item : List.of(
                 net.minecraft.world.item.Items.COPPER_INGOT,
                 net.minecraft.world.item.Items.GOLD_INGOT,
                 net.minecraft.world.item.Items.AMETHYST_SHARD,

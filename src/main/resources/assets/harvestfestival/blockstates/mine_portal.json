@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x,kind=overworld": { "model": "harvestfestival:block/mine/mine_portal" },
+    "axis=z,kind=overworld": { "model": "harvestfestival:block/mine/mine_portal" },
+    "axis=x,kind=exit": { "model": "harvestfestival:block/mine/mine_portal" },
+    "axis=z,kind=exit": { "model": "harvestfestival:block/mine/mine_portal" },
+    "axis=x,kind=internal": { "model": "harvestfestival:block/mine/mine_portal" },
+    "axis=z,kind=internal": { "model": "harvestfestival:block/mine/mine_portal" }
+  }
+}

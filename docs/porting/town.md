@@ -9,6 +9,7 @@
 - **Fatia 44-B (23/12/2026):** `Town.builtBuildingsCount()` exposto para validar `min_buildings` em desbloqueios de construção.
 - **Demolição (Fatia 43):** `TownSavedData.removeBuilding(UUID, Identifier, BlockPos)` implementado e consumido por `harvestfestival.buildings` / `harvestfestival.shops` ([Construções](buildings.md), [Lojas](shops.md)).
 - **Coleta Diária Sazonal (Fatia 47-B):** `harvestfestival.gathering` consome `TownSavedData.get(level).all()` (centro e lista de `buildings`) e persiste as localizações de coleta por `townId` em `GatheringSavedData` (`harvestfestival:gathering`), preservando `harvestfestival.town` sem dependência reversa sobre `gathering` ([Coleta](gathering.md)).
+- **Vínculo vila ↔ mina (Fatia 49-B1):** `TownSavedData` persiste `mine_ids` opcional e retrocompatível (`MineIdEntry(UUID townId, int mineId)` em `0..31999`, `MAX_MINE_ID = 32000`), atribuindo automaticamente o menor ID livre em `createTown` e expondo `findMineId`, `findTownIdByMineId`, `findTownByMineId`, `getOrAssignMineId` e `getMineIdForBuilding(pos, buildingId)` para `harvestfestival.mining` ([Mineração](mining.md)).
 
 ## Evidência consultada no original
 
@@ -43,5 +44,5 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` (
 
 ## Validação e limitações
 
-- **Automatizada:** `TownSavedDataTest` (5 testes ao todo; ampliado na fatia 42 para cobrir `ensureInhabitant`) executados na suíte total.
+- **Automatizada:** `TownSavedDataTest` (6 testes ao todo; ampliado na fatia 42 para `ensureInhabitant` e na 49-B1 para `mine_ids` retrocompatível e `getMineIdForBuilding`) executados na suíte total.
 - **Limitações:** `runClient`, servidor dedicado, execução real dos comandos `/hf town` no jogo e salvamento/reabertura de mundo não foram executados pelo agente; permanecem para validação manual.

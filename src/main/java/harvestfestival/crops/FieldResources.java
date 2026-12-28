@@ -8,6 +8,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -27,16 +29,36 @@ public final class FieldResources {
         resource("stump_small", SmashableContract.ToolType.AXE, 2, () -> Items.OAK_LOG, 3, 2, .2, .25, .8);
         resource("stump_medium", SmashableContract.ToolType.AXE, 3, () -> Items.OAK_LOG, 4, 2, .1, .35, .9);
         resource("stump_large", SmashableContract.ToolType.AXE, 4, () -> Items.OAK_LOG, 12, 3, 0, .5, 1);
-        resource("stone_small", SmashableContract.ToolType.HAMMER, 0, () -> Items.STONE, 1, 2, .15, .15, .85);
-        resource("stone_medium", SmashableContract.ToolType.HAMMER, 0, () -> Items.STONE, 2, 2, 0, .2, 1);
-        resource("stone_large", SmashableContract.ToolType.HAMMER, 0, () -> Items.STONE, 4, 2, 0, .3, 1);
-        resource("boulder_small", SmashableContract.ToolType.HAMMER, 1, () -> Items.STONE, 3, 4, .225, .25, .775);
-        resource("boulder_medium", SmashableContract.ToolType.HAMMER, 1, () -> Items.STONE, 6, 4, 0, .35, 1);
-        resource("boulder_large", SmashableContract.ToolType.HAMMER, 2, () -> Items.STONE, 12, 6, 0, .6, 1);
+        resource("stone_small", SmashableContract.ToolType.HAMMER, 0, () -> Items.STONE, 1, 2,
+                Block.box(2.5D, 0.0D, 2.5D, 13.5D, 2.0D, 13.5D));
+        resource("stone_medium", SmashableContract.ToolType.HAMMER, 0, () -> Items.STONE, 2, 2, stepped(
+                Block.box(1.0D, 0.0D, 1.0D, 15.0D, 2.0D, 15.0D),
+                Block.box(2.0D, 2.0D, 2.0D, 14.0D, 3.0D, 14.0D)));
+        resource("stone_large", SmashableContract.ToolType.HAMMER, 0, () -> Items.STONE, 4, 2, stepped(
+                Block.box(0.5D, 0.0D, 0.5D, 15.5D, 2.5D, 15.5D),
+                Block.box(2.0D, 2.5D, 2.0D, 14.0D, 4.5D, 14.0D)));
+        resource("boulder_small", SmashableContract.ToolType.HAMMER, 1, () -> Items.STONE, 3, 4, stepped(
+                Block.box(3.5D, 0.0D, 3.5D, 12.5D, 2.5D, 12.5D),
+                Block.box(5.5D, 2.5D, 5.5D, 10.5D, 4.0D, 10.5D)));
+        resource("boulder_medium", SmashableContract.ToolType.HAMMER, 1, () -> Items.STONE, 6, 4, stepped(
+                Block.box(0.5D, 0.0D, 0.5D, 15.5D, 3.0D, 15.5D),
+                Block.box(3.0D, 3.0D, 3.0D, 13.0D, 4.5D, 13.0D),
+                Block.box(4.5D, 4.5D, 4.5D, 11.5D, 6.0D, 11.5D)));
+        resource("boulder_large", SmashableContract.ToolType.HAMMER, 2, () -> Items.STONE, 12, 6, stepped(
+                Block.box(0.5D, 0.0D, 0.5D, 15.5D, 4.0D, 15.5D),
+                Block.box(2.0D, 4.0D, 2.0D, 14.0D, 6.5D, 14.0D),
+                Block.box(3.5D, 6.5D, 3.5D, 12.5D, 9.5D, 12.5D)));
     }
     public static final DeferredBlock<FieldWeedBlock> WEED = BLOCKS.registerBlock("weed", FieldWeedBlock::new,
             p -> p.noCollision().noOcclusion().instabreak().sound(SoundType.GRASS));
     static { ITEMS.registerSimpleBlockItem(WEED); ALL.put("weed", WEED); }
+    private static VoxelShape stepped(VoxelShape... parts) {
+        VoxelShape combined = Shapes.empty();
+        for (VoxelShape part : parts) {
+            combined = Shapes.or(combined, part);
+        }
+        return combined.optimize();
+    }
     private static void resource(
             String name,
             SmashableContract.ToolType toolType,
@@ -47,11 +69,22 @@ public final class FieldResources {
             double min,
             double height,
             double max) {
+        resource(name, toolType, requiredTier, smashDrop, smashDropCount, hardness,
+                Block.box(min * 16, 0, min * 16, max * 16, height * 16, max * 16));
+    }
+    private static void resource(
+            String name,
+            SmashableContract.ToolType toolType,
+            int requiredTier,
+            java.util.function.Supplier<? extends Item> smashDrop,
+            int smashDropCount,
+            float hardness,
+            VoxelShape shape) {
         boolean rock = toolType == SmashableContract.ToolType.HAMMER;
         var block = BLOCKS.registerBlock(name,
                 p -> new FieldResourceBlock(
                         p,
-                        Block.box(min * 16, 0, min * 16, max * 16, height * 16, max * 16),
+                        shape,
                         toolType,
                         requiredTier,
                         smashDrop,

@@ -3,11 +3,14 @@ package harvestfestival.mining;
 import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -59,6 +62,50 @@ public class MineStoneBlock extends Block {
     @Override
     public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
         return variant.decorative();
+    }
+
+    public static boolean isMineLadderItem(ItemStack stack) {
+        return stack != null
+                && !stack.isEmpty()
+                && (stack.is(MiningContent.MINE_LADDER_DECORATIVE.asItem())
+                        || stack.is(MiningContent.MINE_LADDER.asItem()));
+    }
+
+    public static BlockState openLadderState(BlockState belowState, Player player) {
+        Direction facing;
+        if (belowState != null && belowState.getBlock() instanceof MineLadderBlock) {
+            facing = belowState.getValue(MineLadderBlock.FACING);
+        } else if (player != null) {
+            facing = player.getDirection().getOpposite();
+        } else {
+            facing = Direction.NORTH;
+        }
+        return MiningContent.MINE_LADDER.get().defaultBlockState().setValue(MineLadderBlock.FACING, facing);
+    }
+
+    @Override
+    protected InteractionResult useItemOn(
+            ItemStack stack,
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            InteractionHand hand,
+            BlockHitResult hitResult) {
+        if (variant == Variant.LADDER_HOLE) {
+            if (isMineLadderItem(stack)) {
+                if (!level.isClientSide()) {
+                    BlockState replacement = openLadderState(level.getBlockState(pos.below()), player);
+                    level.setBlock(pos, replacement, Block.UPDATE_ALL);
+                    if (player == null || !player.hasInfiniteMaterials()) {
+                        stack.shrink(1);
+                    }
+                }
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        }
+        return InteractionResult.PASS;
     }
 
     @Override

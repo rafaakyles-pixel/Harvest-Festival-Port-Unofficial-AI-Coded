@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "harvestfestival:block/mine/ladder" },
+    "facing=south": { "model": "harvestfestival:block/mine/ladder", "y": 180 },
+    "facing=east": { "model": "harvestfestival:block/mine/ladder", "y": 90 },
+    "facing=west": { "model": "harvestfestival:block/mine/ladder", "y": 270 }
+  }
+}

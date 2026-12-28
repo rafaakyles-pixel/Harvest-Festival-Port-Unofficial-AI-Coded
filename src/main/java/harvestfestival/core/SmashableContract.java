@@ -32,6 +32,16 @@ public final class SmashableContract {
 
         List<ItemStack> smashDrops(BlockState state, int toolTierLevel, RandomSource random);
 
+        default List<ItemStack> smashDrops(
+                ServerLevel level,
+                ServerPlayer player,
+                BlockPos pos,
+                BlockState state,
+                int toolTierLevel,
+                RandomSource random) {
+            return smashDrops(state, toolTierLevel, random);
+        }
+
         default boolean canSmashWith(BlockState state, ToolType type, int toolTierLevel) {
             return smashToolType() == type && toolTierLevel >= requiredSmashTier(state);
         }

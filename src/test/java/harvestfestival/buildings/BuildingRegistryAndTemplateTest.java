@@ -254,7 +254,7 @@ class BuildingRegistryAndTemplateTest {
                         343, 5, 0, 7, 0, 0, 14, 0, 0, 4, null, null),
                 new ExpectedBuilding("mining_hill", 10, -3, 11,
                         List.of("harvestfestival:brandon"), List.of("harvestfestival:supermarket"), "mine.front",
-                        1046, 4, 0, 0, 0, 0, 16, 0, 0, 2, "harvestfestival:brandon", "mine.front"),
+                        1048, 4, 0, 0, 0, 0, 16, 0, 0, 2, "harvestfestival:brandon", "mine.front"),
                 new ExpectedBuilding("blacksmith", 3, -2, 6,
                         List.of("harvestfestival:daniel"), List.of("harvestfestival:mining_hill"), "blacksmith.door",
                         408, 4, 7, 1, 1, 2, 0, 1, 3, 1, "harvestfestival:daniel", "daniel")
@@ -455,15 +455,26 @@ class BuildingRegistryAndTemplateTest {
             }
         }
 
-        // Verify mining_hill replaced the 6 harvestfestival:portal blocks with air
+        // Verify mining_hill uses a 1x2 harvestfestival:mine_portal at [1, 0..1, 10] framed by editable stone
         BuildingDefinition miningHill = loaded.get(Identifier.parse("harvestfestival:mining_hill"));
         for (int y : new int[]{0, 1}) {
-            for (int z : new int[]{9, 10, 11}) {
-                BlockPos portalPos = new BlockPos(1, y, z);
-                BlockState state = miningHill.template().blocks().stream()
-                        .filter(e -> e.pos().equals(portalPos))
+            BlockPos portalPos = new BlockPos(1, y, 10);
+            BlockState portalState = miningHill.template().blocks().stream()
+                    .filter(e -> e.pos().equals(portalPos))
+                    .findFirst().orElseThrow().state();
+            assertTrue(portalState.is(harvestfestival.mining.MiningContent.MINE_PORTAL.get()),
+                    "Expected mining_hill portal at " + portalPos + " to be mine_portal");
+            assertEquals(harvestfestival.mining.MinePortalBlock.PortalKind.OVERWORLD,
+                    portalState.getValue(harvestfestival.mining.MinePortalBlock.KIND));
+            assertEquals(Direction.Axis.Z,
+                    portalState.getValue(harvestfestival.mining.MinePortalBlock.AXIS));
+
+            for (BlockPos stonePos : List.of(new BlockPos(1, y, 9), new BlockPos(1, y, 11), new BlockPos(0, y, 10))) {
+                BlockState stoneState = miningHill.template().blocks().stream()
+                        .filter(e -> e.pos().equals(stonePos))
                         .findFirst().orElseThrow().state();
-                assertTrue(state.isAir(), "Expected mining_hill portal at " + portalPos + " to be air");
+                assertTrue(stoneState.is(net.minecraft.world.level.block.Blocks.STONE),
+                        "Expected stone frame/backing at " + stonePos);
             }
         }
 

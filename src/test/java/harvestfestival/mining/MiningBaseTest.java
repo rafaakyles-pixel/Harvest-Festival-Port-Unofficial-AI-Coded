@@ -53,6 +53,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -132,7 +133,43 @@ class MiningBaseTest {
             assertEquals(-1.0F, ore.defaultBlockState().getDestroySpeed(null, BlockPos.ZERO));
             assertFalse(ore.canEntityDestroy(ore.defaultBlockState(), null, BlockPos.ZERO, null));
         }
-        assertEquals(OreBlock.SHAPE.bounds(), MiningContent.ORE_COPPER.get().defaultBlockState().getShape(null, BlockPos.ZERO).bounds());
+
+        // Stepped hitboxes (Option B): OreRockBlock variants 0..4 + all 11 ore heights + collision == shape
+        OreRockBlock rockBlock = assertInstanceOf(OreRockBlock.class, MiningContent.ORE_ROCK.get());
+        double[] rockHeightsPx = {15.0D, 11.0D, 9.0D, 9.0D, 6.0D};
+        for (int v = 0; v < OreRockBlock.VARIANT_COUNT; v++) {
+            BlockState vs = rockBlock.stateForVariant(v);
+            var shape = vs.getShape(null, BlockPos.ZERO, CollisionContext.empty());
+            var collision = vs.getCollisionShape(null, BlockPos.ZERO, CollisionContext.empty());
+            assertEquals(rockHeightsPx[v], shape.bounds().maxY * 16.0D, 1e-6D, "ore_rock variant " + v);
+            assertEquals(shape.bounds(), collision.bounds(), "ore_rock collision != shape for variant " + v);
+        }
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -5; z <= 5; z++) {
+                int variant = OreRockBlock.variantForPos(new BlockPos(x, 64, z));
+                assertTrue(variant >= 0 && variant < OreRockBlock.VARIANT_COUNT);
+            }
+        }
+        Map<OreNodeType, Double> expectedOreHeightsPx = Map.ofEntries(
+                Map.entry(OreNodeType.COPPER, 12.5D),
+                Map.entry(OreNodeType.SILVER, 8.5D),
+                Map.entry(OreNodeType.GOLD, 10.5D),
+                Map.entry(OreNodeType.MYSTRIL, 8.5D),
+                Map.entry(OreNodeType.GEM, 9.5D),
+                Map.entry(OreNodeType.EMERALD, 10.5D),
+                Map.entry(OreNodeType.DIAMOND, 14.5D),
+                Map.entry(OreNodeType.RUBY, 9.5D),
+                Map.entry(OreNodeType.AMETHYST, 16.0D),
+                Map.entry(OreNodeType.TOPAZ, 16.0D),
+                Map.entry(OreNodeType.JADE, 13.5D)
+        );
+        for (var entry : expectedOreHeightsPx.entrySet()) {
+            BlockState oreState = MiningContent.ALL_ORES.get(entry.getKey()).get().defaultBlockState();
+            var shape = oreState.getShape(null, BlockPos.ZERO, CollisionContext.empty());
+            var collision = oreState.getCollisionShape(null, BlockPos.ZERO, CollisionContext.empty());
+            assertEquals(entry.getValue(), shape.bounds().maxY * 16.0D, 1e-6D, entry.getKey().blockId());
+            assertEquals(shape.bounds(), collision.bounds(), entry.getKey().blockId() + " collision != shape");
+        }
 
         assertEquals(-1.0F, MiningContent.MINE_STONE.get().defaultBlockState().getDestroySpeed(null, BlockPos.ZERO));
         assertFalse(MiningContent.MINE_STONE.get().canEntityDestroy(MiningContent.MINE_STONE.get().defaultBlockState(), null, BlockPos.ZERO, null));
@@ -240,9 +277,10 @@ class MiningBaseTest {
         broken.setDamageValue(ToolTier.MYSTRIL.durability());
         assertFalse(SmashableContract.canSmash(MiningContent.ORE_ROCK.get().defaultBlockState(), broken));
 
-        // Drop mapping (including vanilla reuse + pink diamond 1/512 + ROCK/GEM fallbacks)
+        // Drop mapping (including vanilla reuse + pink diamond 1/512; ROCK/GEM require floor loot table context)
         RandomSource zeroRng = RandomSource.create(0);
-        assertTrue(OreBlock.generateDrops(OreNodeType.ROCK, zeroRng).getFirst().is(MiningContent.JUNK_ORE.get()));
+        assertTrue(OreBlock.generateDrops(OreNodeType.ROCK, zeroRng).isEmpty());
+        assertTrue(OreBlock.generateDrops(OreNodeType.GEM, zeroRng).isEmpty());
         assertTrue(OreBlock.generateDrops(OreNodeType.COPPER, zeroRng).getFirst().is(Items.COPPER_INGOT));
         assertTrue(OreBlock.generateDrops(OreNodeType.SILVER, zeroRng).getFirst().is(MiningContent.SILVER.get()));
         assertTrue(OreBlock.generateDrops(OreNodeType.GOLD, zeroRng).getFirst().is(Items.GOLD_INGOT));
@@ -260,17 +298,6 @@ class MiningBaseTest {
         ItemStack diamondDrop = OreBlock.generateDrops(OreNodeType.DIAMOND, pinkMiss).getFirst();
         assertTrue(diamondDrop.is(Items.DIAMOND));
         assertTrue(diamondDrop.getCount() >= 1 && diamondDrop.getCount() <= 3);
-
-        // Gem fallback covers gems (including vanilla amethyst_shard and jade)
-        Set<Item> gemPool = Set.of(
-                MiningContent.AGATE.get(), Items.AMETHYST_SHARD, MiningContent.FLUORITE.get(),
-                MiningContent.PERIDOT.get(), MiningContent.RUBY.get(), MiningContent.TOPAZ.get(),
-                MiningContent.MOON_STONE.get(), MiningContent.SAND_ROSE.get(), MiningContent.JADE.get());
-        for (int i = 0; i < 9; i++) {
-            ItemStack gemDrop = OreBlock.generateDrops(OreNodeType.GEM, new FixedIntRandom(i)).getFirst();
-            assertTrue(gemPool.contains(gemDrop.getItem()), "Unexpected gem drop: " + gemDrop);
-            assertEquals(1, gemDrop.getCount());
-        }
     }
 
     @Test
@@ -622,6 +649,15 @@ class MiningBaseTest {
                 }
             } else {
                 fail("Blockstate has neither variants nor multipart: " + bsPath);
+            }
+            if (id.equals("ore_rock")) {
+                JsonObject variants = bs.getAsJsonObject("variants");
+                for (int v = 0; v < OreRockBlock.VARIANT_COUNT; v++) {
+                    assertTrue(variants.has("variant=" + v), "Missing variant=" + v + " in ore_rock.json");
+                }
+                for (int r = 0; r <= 7; r++) {
+                    assertTrue(raw.contains("rock" + r), "Missing rock" + r + " reference in ore_rock.json");
+                }
             }
         }
 

@@ -174,5 +174,9 @@ public final class CreativeTabs {
         MiningContent.ALL_ORES.values().forEach(block -> output.accept(block.get()));
         MiningContent.ALL_STONES.values().forEach(block -> output.accept(block.get()));
         MiningContent.ALL_DIRTS.values().forEach(block -> output.accept(block.get()));
+        output.accept(MiningContent.MINE_LADDER_DECORATIVE.get());
+        output.accept(MiningContent.ESCAPE_ROPE.get());
+        output.accept(MiningContent.MINE_ELEVATOR.get());
+        output.accept(MiningContent.ELEVATOR_CABLE.get());
     }
 }

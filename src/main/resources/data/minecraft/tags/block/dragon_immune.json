@@ -15,6 +15,9 @@
                    "harvestfestival:ore_jade",
                    "harvestfestival:mine_stone",
                    "harvestfestival:mine_ladder_hole",
-                   "harvestfestival:mine_dirt"
+                   "harvestfestival:mine_dirt",
+                   "harvestfestival:mine_portal",
+                   "harvestfestival:mine_ladder",
+                   "harvestfestival:mine_elevator"
                ]
 }

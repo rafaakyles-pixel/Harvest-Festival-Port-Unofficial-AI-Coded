@@ -202,4 +202,41 @@ class TownSavedDataTest {
         assertFalse(data.ensureInhabitant(town.id(), yulif));
         assertEquals(Optional.of(liveUuid), data.findById(town.id()).orElseThrow().inhabitantUuid(yulif));
     }
+
+    @Test
+    void mineIdsPersistSequentiallyRequireBuildingAndStayBackwardCompatible() {
+        var data = new TownSavedData();
+        Town first = data.createTown(new BlockPos(0, 64, 0));
+        Town second = data.createTown(new BlockPos(600, 64, 0));
+
+        assertEquals(0, data.findMineId(first.id()).orElse(-1));
+        assertEquals(1, data.findMineId(second.id()).orElse(-1));
+        assertEquals(Optional.of(first.id()), data.findTownIdByMineId(0));
+        assertEquals(Optional.of(second), data.findTownByMineId(1));
+        assertEquals(0, data.getOrAssignMineId(first.id()));
+        assertEquals(-1, data.getOrAssignMineId(UUID.randomUUID()));
+
+        Identifier miningHill = Identifier.parse("harvestfestival:mining_hill");
+        assertEquals(-1, data.getMineIdForBuilding(new BlockPos(5, 64, 5), miningHill));
+        assertTrue(data.addBuilding(first.id(), new TownBuildingRecord(miningHill, new BlockPos(5, 64, 5), Rotation.NONE, true)));
+        assertEquals(0, data.getMineIdForBuilding(new BlockPos(5, 64, 5), miningHill));
+        assertEquals(-1, data.getMineIdForBuilding(new BlockPos(605, 64, 5), miningHill));
+        assertEquals(-1, data.getMineIdForBuilding(new BlockPos(300, 64, 300), miningHill));
+
+        Tag nbtTag = TownSavedData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        TownSavedData decodedNbt = TownSavedData.CODEC.parse(NbtOps.INSTANCE, nbtTag).getOrThrow();
+        assertEquals(0, decodedNbt.findMineId(first.id()).orElse(-1));
+        assertEquals(1, decodedNbt.findMineId(second.id()).orElse(-1));
+        assertEquals(Optional.of(second.id()), decodedNbt.findTownIdByMineId(1));
+
+        // Legacy save without "mine_ids" still decodes cleanly and assigns on demand
+        UUID legacyId = UUID.randomUUID();
+        var legacyJson = new Gson().fromJson(
+                "{\"towns\":[{\"id\":\"" + legacyId + "\",\"center\":[0,64,0],\"anchors\":{}}]}",
+                JsonElement.class);
+        TownSavedData legacyDecoded = TownSavedData.CODEC.parse(JsonOps.INSTANCE, legacyJson).getOrThrow();
+        assertTrue(legacyDecoded.findMineId(legacyId).isEmpty());
+        assertEquals(0, legacyDecoded.getOrAssignMineId(legacyId));
+        assertEquals(Optional.of(legacyId), legacyDecoded.findTownIdByMineId(0));
+    }
 }

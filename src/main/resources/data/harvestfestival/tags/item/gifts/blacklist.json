@@ -82,6 +82,12 @@
                    "harvestfestival:mine_stone_decorative_red",
                    "harvestfestival:mine_ladder_hole",
                    "harvestfestival:mine_dirt",
-                   "harvestfestival:mine_dirt_decorative"
+                   "harvestfestival:mine_dirt_decorative",
+                   "harvestfestival:mine_portal",
+                   "harvestfestival:mine_ladder",
+                   "harvestfestival:mine_ladder_decorative",
+                   "harvestfestival:escape_rope",
+                   "harvestfestival:mine_elevator",
+                   "harvestfestival:elevator_cable"
                ]
 }

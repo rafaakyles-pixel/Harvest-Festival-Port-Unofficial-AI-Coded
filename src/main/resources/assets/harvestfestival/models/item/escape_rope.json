@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "layer0":  "harvestfestival:item/escape_rope"
+                 },
+    "parent":  "minecraft:item/generated"
+}

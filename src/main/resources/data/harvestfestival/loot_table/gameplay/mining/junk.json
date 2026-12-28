@@ -1,0 +1,230 @@
+{
+  "type": "minecraft:command",
+  "pools": [
+    {
+      "name": "main",
+      "rolls": 3,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:junk_ore",
+          "weight": 120,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:coin_copper",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:from", "from": 43 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:adamantite",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:from", "from": 10 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:orichalc",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:from", "from": 10 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:coin_silver",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:from", "from": 85 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:coin_gold",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:from", "from": 127 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:mythic_stone",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:exact", "value": 30 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_blessed" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:mythic_stone",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between", "from": 43, "to": 84 },
+            { "condition": "harvestfestival:multiple", "of": 20 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_blessed" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:mythic_stone",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between", "from": 85, "to": 126 },
+            { "condition": "harvestfestival:multiple", "of": 15 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_blessed" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:mythic_stone",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between", "from": 127, "to": 168 },
+            { "condition": "harvestfestival:multiple", "of": 10 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_blessed" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:mythic_stone",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between", "from": 169, "to": 211 },
+            { "condition": "harvestfestival:multiple", "of": 5 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_blessed" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:mythic_stone",
+          "weight": 16,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between", "from": 212, "to": 254 },
+            { "condition": "harvestfestival:multiple", "of": 3 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_blessed" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:mythic_stone",
+          "weight": 32,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:from", "from": 255 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_blessed" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_blessed" }
+          ]
+        }
+      ]
+    }
+  ]
+}

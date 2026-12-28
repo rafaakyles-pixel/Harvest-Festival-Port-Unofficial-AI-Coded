@@ -9,9 +9,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -19,8 +21,18 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 /** Per-dimension persistent storage of towns and their named building location anchors. */
 public final class TownSavedData extends SavedData {
+    public static final int MAX_MINE_ID = 32000;
+
+    public record MineIdEntry(UUID townId, int mineId) {
+        public static final Codec<MineIdEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                UUIDUtil.STRING_CODEC.fieldOf("town_id").forGetter(MineIdEntry::townId),
+                Codec.intRange(0, MAX_MINE_ID - 1).fieldOf("mine_id").forGetter(MineIdEntry::mineId)
+        ).apply(instance, MineIdEntry::new));
+    }
+
     public static final Codec<TownSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Town.CODEC.listOf().optionalFieldOf("towns", List.of()).forGetter(data -> List.copyOf(data.towns.values()))
+            Town.CODEC.listOf().optionalFieldOf("towns", List.of()).forGetter(data -> List.copyOf(data.towns.values())),
+            MineIdEntry.CODEC.listOf().optionalFieldOf("mine_ids", List.of()).forGetter(TownSavedData::encodeMineIds)
     ).apply(instance, TownSavedData::new));
 
     public static final SavedDataType<TownSavedData> TYPE = new SavedDataType<>(
@@ -29,13 +41,33 @@ public final class TownSavedData extends SavedData {
             CODEC);
 
     private final Map<UUID, Town> towns = new LinkedHashMap<>();
+    private final Map<UUID, Integer> townToMineId = new LinkedHashMap<>();
+    private final Map<Integer, UUID> mineIdToTown = new LinkedHashMap<>();
 
     public TownSavedData() {}
 
-    private TownSavedData(List<Town> loaded) {
+    private TownSavedData(List<Town> loaded, List<MineIdEntry> mineIds) {
         for (Town town : loaded) {
             this.towns.put(town.id(), town);
         }
+        for (MineIdEntry entry : mineIds) {
+            if (this.towns.containsKey(entry.townId())
+                    && entry.mineId() >= 0
+                    && entry.mineId() < MAX_MINE_ID
+                    && !this.townToMineId.containsKey(entry.townId())
+                    && !this.mineIdToTown.containsKey(entry.mineId())) {
+                this.townToMineId.put(entry.townId(), entry.mineId());
+                this.mineIdToTown.put(entry.mineId(), entry.townId());
+            }
+        }
+    }
+
+    private List<MineIdEntry> encodeMineIds() {
+        List<MineIdEntry> entries = new ArrayList<>(townToMineId.size());
+        for (var entry : townToMineId.entrySet()) {
+            entries.add(new MineIdEntry(entry.getKey(), entry.getValue()));
+        }
+        return entries;
     }
 
     public static TownSavedData get(ServerLevel level) {
@@ -68,8 +100,65 @@ public final class TownSavedData extends SavedData {
     public Town createTown(BlockPos center) {
         Town town = new Town(UUID.randomUUID(), center, Map.of());
         towns.put(town.id(), town);
+        assignNextMineId(town.id());
         setDirty();
         return town;
+    }
+
+    public OptionalInt findMineId(UUID townId) {
+        if (townId == null) {
+            return OptionalInt.empty();
+        }
+        Integer id = townToMineId.get(townId);
+        return id == null ? OptionalInt.empty() : OptionalInt.of(id);
+    }
+
+    public Optional<UUID> findTownIdByMineId(int mineId) {
+        return Optional.ofNullable(mineIdToTown.get(mineId));
+    }
+
+    public Optional<Town> findTownByMineId(int mineId) {
+        UUID townId = mineIdToTown.get(mineId);
+        return townId == null ? Optional.empty() : Optional.ofNullable(towns.get(townId));
+    }
+
+    /** Returns the mapped mine ID for {@code townId}, assigning the lowest free ID in {@code 0..31999} if absent. */
+    public int getOrAssignMineId(UUID townId) {
+        if (townId == null || !towns.containsKey(townId)) {
+            return -1;
+        }
+        Integer existing = townToMineId.get(townId);
+        if (existing != null) {
+            return existing;
+        }
+        int assigned = assignNextMineId(townId);
+        if (assigned >= 0) {
+            setDirty();
+        }
+        return assigned;
+    }
+
+    /** Resolves the mine ID of the closest town containing {@code buildingId}, or {@code -1} if unavailable. */
+    public int getMineIdForBuilding(BlockPos pos, Identifier buildingId) {
+        if (pos == null || buildingId == null) {
+            return -1;
+        }
+        Optional<Town> closest = findClosest(pos);
+        if (closest.isEmpty() || !closest.get().hasBuilding(buildingId)) {
+            return -1;
+        }
+        return getOrAssignMineId(closest.get().id());
+    }
+
+    private int assignNextMineId(UUID townId) {
+        for (int i = 0; i < MAX_MINE_ID; i++) {
+            if (!mineIdToTown.containsKey(i)) {
+                townToMineId.put(townId, i);
+                mineIdToTown.put(i, townId);
+                return i;
+            }
+        }
+        return -1;
     }
 
     public Town getOrCreateTown(BlockPos pos) {

@@ -49,6 +49,15 @@ public final class SmashingArea {
         boolean remove(BlockPos pos);
         void drop(BlockPos pos, List<ItemStack> drops);
 
+        default List<ItemStack> computeSmashDrops(
+                BlockPos pos,
+                BlockState state,
+                SmashableContract.Smashable smashable,
+                int toolTierLevel,
+                net.minecraft.util.RandomSource random) {
+            return smashable.smashDrops(state, toolTierLevel, random);
+        }
+
         default void dropSmashed(
                 BlockPos pos,
                 BlockState state,
@@ -109,9 +118,9 @@ public final class SmashingArea {
             }
             List<ItemStack> drops = creative
                     ? List.of()
-                    : smashable.smashDrops(state, tool.tier().ordinal(), random);
+                    : target.computeSmashDrops(pos, state, smashable, tool.tier().ordinal(), random);
             if (target.remove(pos)) {
-                if (!creative && !drops.isEmpty()) {
+                if (!creative) {
                     target.dropSmashed(pos, state, smashable, drops);
                 }
                 if (!creative && !task.getAsBoolean()) {
@@ -224,6 +233,16 @@ public final class SmashingArea {
                         Block.popResource(level, pos, drop.copy());
                     }
                 }
+            }
+
+            @Override
+            public List<ItemStack> computeSmashDrops(
+                    BlockPos pos,
+                    BlockState state,
+                    SmashableContract.Smashable smashable,
+                    int toolTierLevel,
+                    net.minecraft.util.RandomSource random) {
+                return smashable.smashDrops(level, player, pos, state, toolTierLevel, random);
             }
 
             @Override

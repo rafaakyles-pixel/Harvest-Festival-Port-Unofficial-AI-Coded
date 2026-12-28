@@ -32,7 +32,7 @@ Por decisão explícita do responsável em 13/12/2026, o port adota arquitetura 
 | `harvestfestival.buildings` | `.client` | `core`, `calendar`, `economy`, `player`, `town`, `npcs` |
 | `harvestfestival.knowledge` | `.client` | Consumidor de topo (`core`, `calendar`, `economy`, `shipping`, `player`, `npcs`, etc.); nenhum sistema de gameplay depende de `knowledge` |
 | `harvestfestival.gathering` | — | `core`, `calendar`, `tools`, `town` (ativo desde a Fatia 45; flores/água/ritual da Deusa) |
-| Futuro (Marco 5) | `mining` (+ `.client`, `.command`) | Substitui `minerals` (decisão de 27/12/2026); respeita o mesmo DAG sem ciclos ao ser criado (com ganchos em `core`/raiz para `town`/`npcs`/`buildings`) |
+| `harvestfestival.mining` | `.client`, `.command` | `core`, `calendar`, `tools`, `town` (ativo desde 49-A/49-B1; sem acoplar a `player`/`npcs`/`gathering`/`buildings`/`crops`) |
 | `harvestfestival` (raiz) | — | Apenas composição/bootstrap (`HarvestFestival`, `CreativeTabs`); **nenhum** sistema importa a raiz |
 
 - **Sequência da Onda 1 (executada ANTES da Fatia 39):**

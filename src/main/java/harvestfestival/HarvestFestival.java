@@ -91,17 +91,45 @@ public final class HarvestFestival {
         harvestfestival.animals.AnimalEvents.register();
         harvestfestival.animals.AnimalDailyUpdates.register();
         harvestfestival.mining.MiningContent.register(modBus);
+        harvestfestival.mining.MiningContent.setNpcEntityCheck(
+                entity -> entity instanceof harvestfestival.npcs.HfNpcEntity);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineOreRegistry::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.command.MineCommands::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineSavedData::onLevelLoad);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineSavedData::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> {
+            harvestfestival.mining.MineSavedData.clearCache();
+            harvestfestival.mining.MineChunkGenerator.clearAllCaches();
+        });
         harvestfestival.mining.MiningContent.setObtainedListener((player, stack) -> {
             if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
                 harvestfestival.player.PlayerTracking.markObtained(serverPlayer, stack);
             }
         });
+        harvestfestival.mining.MiningContent.setObtainedCheck(
+                harvestfestival.player.PlayerTracking::hasObtained);
         harvestfestival.mining.MiningContent.setMiningNoteListener(player -> {
             if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
                 harvestfestival.player.PlayerTracking.learnNote(
                         serverPlayer, harvestfestival.mining.MiningContent.MINING_NOTE_ID);
             }
         });
+        harvestfestival.mining.MiningContent.setElevatorNoteListener(player -> {
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                harvestfestival.player.PlayerTracking.learnNote(
+                        serverPlayer, harvestfestival.mining.MiningContent.ELEVATOR_NOTE_ID);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MiningDaily::onNewDay);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MiningDaily::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MiningDaily::onChunkUnload);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MiningDaily::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MiningDaily::onServerTick);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MiningDaily::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineElevatorManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineElevatorManager::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineElevatorManager::onPlayerChangedDimension);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineElevatorManager::onServerStopped);
         harvestfestival.shops.ShopTransactions.setEntityPurchaseHandler(
                 harvestfestival.animals.AnimalEvents::spawnPurchasedAnimal);
         harvestfestival.gathering.GoddessRitualHandler.register();

@@ -1,0 +1,196 @@
+{
+  "type": "minecraft:command",
+  "pools": [
+    {
+      "name": "main",
+      "rolls": 5,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:agate",
+          "weight": 190,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 1, "to": 50 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:amethyst_shard",
+          "weight": 200,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 1, "to": 40 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:fluorite",
+          "weight": 175,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 10, "to": 60 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:peridot",
+          "weight": 160,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 20, "to": 70 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:ruby",
+          "weight": 125,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 40, "to": 100 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:topaz",
+          "weight": 150,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 30, "to": 80 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:alexandrite",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:multiple", "of": 10 },
+            { "condition": "harvestfestival:from", "from": 110 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 80,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:multiple", "of": 3 },
+            { "condition": "harvestfestival:from", "from": 81 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 100,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 50, "to": 100 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:moon_stone",
+          "weight": 225,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 70, "to": 100 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:sand_rose",
+          "weight": 200,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 60, "to": 100 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:pink_diamond",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:from", "from": 102 },
+            { "condition": "harvestfestival:multiple", "of": 3 }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:jade",
+          "weight": 110,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:between100", "from": 50, "to": 100 }
+          ]
+        }
+      ]
+    }
+  ]
+}

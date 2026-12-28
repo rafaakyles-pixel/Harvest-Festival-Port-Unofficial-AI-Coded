@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,part=bottom": { "model": "harvestfestival:block/mine/elevator" },
+    "facing=east,part=bottom": { "model": "harvestfestival:block/mine/elevator", "y": 90 },
+    "facing=south,part=bottom": { "model": "harvestfestival:block/mine/elevator", "y": 180 },
+    "facing=west,part=bottom": { "model": "harvestfestival:block/mine/elevator", "y": 270 },
+    "facing=north,part=top": { "model": "harvestfestival:block/mine/elevator_top" },
+    "facing=east,part=top": { "model": "harvestfestival:block/mine/elevator_top", "y": 90 },
+    "facing=south,part=top": { "model": "harvestfestival:block/mine/elevator_top", "y": 180 },
+    "facing=west,part=top": { "model": "harvestfestival:block/mine/elevator_top", "y": 270 }
+  }
+}

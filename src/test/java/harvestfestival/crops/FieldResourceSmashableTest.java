@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -80,6 +81,23 @@ class FieldResourceSmashableTest {
                 assertTrue(FieldResources.ALL.get(id).get().defaultBlockState().is(BlockTags.NEEDS_IRON_TOOL), id);
             }
             assertTrue(FieldResources.ALL.get("boulder_large").get().defaultBlockState().is(BlockTags.NEEDS_DIAMOND_TOOL));
+
+            // Stepped hitboxes (Option B) on all 6 field rocks with collision == shape
+            Map<String, Double> rockHeightsPx = Map.of(
+                    "stone_small", 2.0D,
+                    "stone_medium", 3.0D,
+                    "stone_large", 4.5D,
+                    "boulder_small", 4.0D,
+                    "boulder_medium", 6.0D,
+                    "boulder_large", 9.5D
+            );
+            for (var entry : rockHeightsPx.entrySet()) {
+                BlockState state = FieldResources.ALL.get(entry.getKey()).get().defaultBlockState();
+                var shape = state.getShape(null, net.minecraft.core.BlockPos.ZERO, CollisionContext.empty());
+                var collision = state.getCollisionShape(null, net.minecraft.core.BlockPos.ZERO, CollisionContext.empty());
+                assertEquals(entry.getValue(), shape.bounds().maxY * 16.0D, 1e-6D, entry.getKey());
+                assertEquals(shape.bounds(), collision.bounds(), entry.getKey() + " collision != shape");
+            }
         }
     }
 

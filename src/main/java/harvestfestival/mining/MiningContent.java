@@ -1,19 +1,29 @@
 package harvestfestival.mining;
 
+import com.mojang.serialization.MapCodec;
 import harvestfestival.core.HfCore;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -29,17 +39,67 @@ public final class MiningContent {
         void onMiningNoteTrigger(Player player);
     }
 
+    @FunctionalInterface
+    public interface ObtainedCheck {
+        boolean hasObtained(Player player, Identifier itemId);
+    }
+
+    @FunctionalInterface
+    public interface ElevatorNoteListener {
+        void onElevatorNoteTrigger(Player player);
+    }
+
     public static final Identifier MINING_NOTE_ID = Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "mining");
+    public static final Identifier ELEVATOR_NOTE_ID = Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "elevator");
 
     private static final ObtainedListener NO_OP_OBTAINED = (player, stack) -> {};
+    private static final ObtainedCheck NO_OBTAINED_CHECK = (player, itemId) -> false;
     private static final MiningNoteListener NO_OP_NOTE = player -> {};
+    private static final ElevatorNoteListener NO_OP_ELEVATOR_NOTE = player -> {};
+    private static final Predicate<Entity> NO_NPC_CHECK = entity -> false;
+    private static final BiConsumer<ServerLevel, Integer> NO_OP_MINE_ENTRY = (level, mineId) -> {};
     private static final AtomicReference<ObtainedListener> OBTAINED_LISTENER =
             new AtomicReference<>(NO_OP_OBTAINED);
+    private static final AtomicReference<ObtainedCheck> OBTAINED_CHECK =
+            new AtomicReference<>(NO_OBTAINED_CHECK);
     private static final AtomicReference<MiningNoteListener> NOTE_LISTENER =
             new AtomicReference<>(NO_OP_NOTE);
+    private static final AtomicReference<ElevatorNoteListener> ELEVATOR_NOTE_LISTENER =
+            new AtomicReference<>(NO_OP_ELEVATOR_NOTE);
+    private static final AtomicReference<Predicate<Entity>> NPC_ENTITY_CHECK =
+            new AtomicReference<>(NO_NPC_CHECK);
+    private static final AtomicReference<BiConsumer<ServerLevel, Integer>> MINE_ENTRY_HOOK =
+            new AtomicReference<>(NO_OP_MINE_ENTRY);
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HfCore.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HfCore.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, HfCore.MOD_ID);
+    private static final DeferredRegister<MapCodec<? extends ChunkGenerator>> CHUNK_GENERATORS =
+            DeferredRegister.create(Registries.CHUNK_GENERATOR, HfCore.MOD_ID);
+    private static final DeferredRegister<MapCodec<? extends LootItemCondition>> LOOT_CONDITIONS =
+            DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, HfCore.MOD_ID);
+
+    public static final DeferredHolder<MapCodec<? extends ChunkGenerator>, MapCodec<MineChunkGenerator>> MINE_CHUNK_GENERATOR =
+            CHUNK_GENERATORS.register("mine", () -> MineChunkGenerator.CODEC);
+
+    // 8 mine loot conditions (Fatia 49-B2)
+    public static final DeferredHolder<MapCodec<? extends LootItemCondition>, MapCodec<MineLootConditions.FromFloorCondition>> LOOT_FROM =
+            LOOT_CONDITIONS.register("from", () -> MineLootConditions.FromFloorCondition.MAP_CODEC);
+    public static final DeferredHolder<MapCodec<? extends LootItemCondition>, MapCodec<MineLootConditions.BetweenFloorCondition>> LOOT_BETWEEN =
+            LOOT_CONDITIONS.register("between", () -> MineLootConditions.BetweenFloorCondition.MAP_CODEC);
+    public static final DeferredHolder<MapCodec<? extends LootItemCondition>, MapCodec<MineLootConditions.Between100FloorCondition>> LOOT_BETWEEN_100 =
+            LOOT_CONDITIONS.register("between100", () -> MineLootConditions.Between100FloorCondition.MAP_CODEC);
+    public static final DeferredHolder<MapCodec<? extends LootItemCondition>, MapCodec<MineLootConditions.EndsInFloorCondition>> LOOT_ENDS =
+            LOOT_CONDITIONS.register("ends", () -> MineLootConditions.EndsInFloorCondition.MAP_CODEC);
+    public static final DeferredHolder<MapCodec<? extends LootItemCondition>, MapCodec<MineLootConditions.ExactFloorCondition>> LOOT_EXACT =
+            LOOT_CONDITIONS.register("exact", () -> MineLootConditions.ExactFloorCondition.MAP_CODEC);
+    public static final DeferredHolder<MapCodec<? extends LootItemCondition>, MapCodec<MineLootConditions.MultipleOfFloorCondition>> LOOT_MULTIPLE =
+            LOOT_CONDITIONS.register("multiple", () -> MineLootConditions.MultipleOfFloorCondition.MAP_CODEC);
+    public static final DeferredHolder<MapCodec<? extends LootItemCondition>, MapCodec<MineLootConditions.ObtainedCondition>> LOOT_OBTAINED =
+            LOOT_CONDITIONS.register("obtained", () -> MineLootConditions.ObtainedCondition.MAP_CODEC);
+    public static final DeferredHolder<MapCodec<? extends LootItemCondition>, MapCodec<MineLootConditions.SeasonalCondition>> LOOT_SEASON =
+            LOOT_CONDITIONS.register("season", () -> MineLootConditions.SeasonalCondition.MAP_CODEC);
 
     private static final Map<String, DeferredItem<MiningMaterialItem>> MATERIALS_MUTABLE = new LinkedHashMap<>();
     private static final Map<OreNodeType, DeferredBlock<OreBlock>> ORES_MUTABLE = new LinkedHashMap<>();
@@ -95,6 +155,40 @@ public final class MiningContent {
     public static final DeferredBlock<MineDirtBlock> MINE_DIRT = dirt("mine_dirt", false);
     public static final DeferredBlock<MineDirtBlock> MINE_DIRT_DECORATIVE = dirt("mine_dirt_decorative", true);
 
+    // Portal, ladders (real indestructible hidden + decorative creative), and escape rope (Fatia 49-B1)
+    public static final DeferredBlock<MinePortalBlock> MINE_PORTAL = portal();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MinePortalBlockEntity>> MINE_PORTAL_BE =
+            BLOCK_ENTITIES.register("mine_portal",
+                    () -> new BlockEntityType<>(MinePortalBlockEntity::new, MINE_PORTAL.get()));
+    public static final DeferredBlock<MineLadderBlock> MINE_LADDER = ladder("mine_ladder", false);
+    public static final DeferredBlock<MineLadderBlock> MINE_LADDER_DECORATIVE = ladder("mine_ladder_decorative", true);
+    public static final DeferredItem<EscapeRopeItem> ESCAPE_ROPE = ITEMS.registerItem(
+            "escape_rope",
+            EscapeRopeItem::new,
+            props -> props);
+
+    // Manual elevator & cable (Fatia 49-B2)
+    public static final DeferredBlock<MineElevatorBlock> MINE_ELEVATOR = BLOCKS.registerBlock(
+            "mine_elevator",
+            MineElevatorBlock::new,
+            props -> props.strength(-1.0F, 60000000.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()
+                    .noLootTable()
+                    .pushReaction(PushReaction.BLOCK)
+                    .isValidSpawn((state, level, pos, entity) -> false));
+    public static final DeferredItem<MineElevatorBlockItem> MINE_ELEVATOR_ITEM = ITEMS.registerItem(
+            "mine_elevator",
+            props -> new MineElevatorBlockItem(MINE_ELEVATOR.get(), props),
+            props -> props.stacksTo(1).useBlockDescriptionPrefix());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MineElevatorBlockEntity>> MINE_ELEVATOR_BE =
+            BLOCK_ENTITIES.register("mine_elevator",
+                    () -> new BlockEntityType<>(MineElevatorBlockEntity::new, MINE_ELEVATOR.get()));
+    public static final DeferredItem<ElevatorCableItem> ELEVATOR_CABLE = ITEMS.registerItem(
+            "elevator_cable",
+            ElevatorCableItem::new,
+            props -> props);
+
     public static final Map<String, DeferredItem<MiningMaterialItem>> ALL_MATERIALS =
             Collections.unmodifiableMap(MATERIALS_MUTABLE);
     public static final Map<OreNodeType, DeferredBlock<OreBlock>> ALL_ORES =
@@ -116,7 +210,7 @@ public final class MiningContent {
     private static DeferredBlock<OreBlock> ore(OreNodeType type) {
         DeferredBlock<OreBlock> block = BLOCKS.registerBlock(
                 type.blockId(),
-                props -> new OreBlock(type, props),
+                props -> type == OreNodeType.ROCK ? new OreRockBlock(props) : new OreBlock(type, props),
                 props -> props.strength(-1.0F, 3600000.0F)
                         .sound(SoundType.STONE)
                         .noOcclusion()
@@ -179,11 +273,43 @@ public final class MiningContent {
         return block;
     }
 
+    private static DeferredBlock<MinePortalBlock> portal() {
+        DeferredBlock<MinePortalBlock> block = BLOCKS.registerBlock(
+                "mine_portal",
+                MinePortalBlock::new,
+                props -> props.strength(-1.0F, 60000000.0F)
+                        .sound(SoundType.STONE)
+                        .noLootTable()
+                        .pushReaction(PushReaction.BLOCK)
+                        .isValidSpawn((state, level, pos, entity) -> false)
+                        .lightLevel(state -> state.getValue(MinePortalBlock.KIND) == MinePortalBlock.PortalKind.EXIT ? 15 : 0));
+        ITEMS.registerSimpleBlockItem(block);
+        return block;
+    }
+
+    private static DeferredBlock<MineLadderBlock> ladder(String id, boolean decorative) {
+        DeferredBlock<MineLadderBlock> block = BLOCKS.registerBlock(
+                id,
+                props -> new MineLadderBlock(decorative, props),
+                props -> decorative
+                        ? props.strength(1.0F).sound(SoundType.WOOD).noOcclusion()
+                        : props.strength(-1.0F, 3600000.0F)
+                                .sound(SoundType.WOOD)
+                                .noOcclusion()
+                                .noLootTable()
+                                .pushReaction(PushReaction.BLOCK));
+        ITEMS.registerSimpleBlockItem(block);
+        return block;
+    }
+
     private MiningContent() {}
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        CHUNK_GENERATORS.register(modBus);
+        LOOT_CONDITIONS.register(modBus);
     }
 
     public static void setObtainedListener(ObtainedListener listener) {
@@ -200,6 +326,18 @@ public final class MiningContent {
         }
     }
 
+    public static void setObtainedCheck(ObtainedCheck check) {
+        OBTAINED_CHECK.set(check != null ? check : NO_OBTAINED_CHECK);
+    }
+
+    public static void resetObtainedCheck() {
+        OBTAINED_CHECK.set(NO_OBTAINED_CHECK);
+    }
+
+    public static boolean hasObtained(Player player, Identifier itemId) {
+        return player != null && itemId != null && OBTAINED_CHECK.get().hasObtained(player, itemId);
+    }
+
     public static void setMiningNoteListener(MiningNoteListener listener) {
         NOTE_LISTENER.set(listener != null ? listener : NO_OP_NOTE);
     }
@@ -211,6 +349,47 @@ public final class MiningContent {
     public static void notifyMiningNote(Player player) {
         if (player != null) {
             NOTE_LISTENER.get().onMiningNoteTrigger(player);
+        }
+    }
+
+    public static void setElevatorNoteListener(ElevatorNoteListener listener) {
+        ELEVATOR_NOTE_LISTENER.set(listener != null ? listener : NO_OP_ELEVATOR_NOTE);
+    }
+
+    public static void resetElevatorNoteListener() {
+        ELEVATOR_NOTE_LISTENER.set(NO_OP_ELEVATOR_NOTE);
+    }
+
+    public static void notifyElevatorNote(Player player) {
+        if (player != null) {
+            ELEVATOR_NOTE_LISTENER.get().onElevatorNoteTrigger(player);
+        }
+    }
+
+    public static void setNpcEntityCheck(Predicate<Entity> check) {
+        NPC_ENTITY_CHECK.set(check != null ? check : NO_NPC_CHECK);
+    }
+
+    public static void resetNpcEntityCheck() {
+        NPC_ENTITY_CHECK.set(NO_NPC_CHECK);
+    }
+
+    public static boolean isNpcEntity(Entity entity) {
+        return entity != null && NPC_ENTITY_CHECK.get().test(entity);
+    }
+
+    /** Reserved hook for 49-D (Brandon camp, chest, and sign generation on first mine entry). */
+    public static void setMineEntryHook(BiConsumer<ServerLevel, Integer> hook) {
+        MINE_ENTRY_HOOK.set(hook != null ? hook : NO_OP_MINE_ENTRY);
+    }
+
+    public static void resetMineEntryHook() {
+        MINE_ENTRY_HOOK.set(NO_OP_MINE_ENTRY);
+    }
+
+    public static void notifyMineEntry(ServerLevel mineLevel, int mineId) {
+        if (mineLevel != null) {
+            MINE_ENTRY_HOOK.get().accept(mineLevel, mineId);
         }
     }
 }

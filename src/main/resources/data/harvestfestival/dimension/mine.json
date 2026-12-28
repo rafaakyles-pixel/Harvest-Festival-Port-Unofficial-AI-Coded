@@ -1,0 +1,10 @@
+{
+  "type": "harvestfestival:mine",
+  "generator": {
+    "type": "harvestfestival:mine",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "harvestfestival:mine"
+    }
+  }
+}

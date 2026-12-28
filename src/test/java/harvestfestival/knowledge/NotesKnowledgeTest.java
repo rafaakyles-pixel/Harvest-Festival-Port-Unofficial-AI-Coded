@@ -49,11 +49,11 @@ class NotesKnowledgeTest {
     private static final List<String> NOTE_FILES = List.of(
             "goddess", "farming", "sickle", "blueprints", "trees", "shops", "shipping", "supermarket",
             "care_cows", "care_sheep", "care_chickens", "care_happiness", "care_stress",
-            "hammer", "axe", "mining"
+            "hammer", "axe", "mining", "elevator"
     );
 
     @Test
-    void loadsAllSixteenRealNotesAndRejectsInvalidOrDuplicateDefinitions() throws Exception {
+    void loadsAllSeventeenRealNotesAndRejectsInvalidOrDuplicateDefinitions() throws Exception {
         Map<Identifier, Resource> entries = new LinkedHashMap<>();
         for (String name : NOTE_FILES) {
             byte[] bytes = readBytes("data/harvestfestival/notes/" + name + ".json");
@@ -65,8 +65,8 @@ class NotesKnowledgeTest {
         List<String> warnings = new ArrayList<>();
         NoteRegistry.Table table = NoteRegistry.read(entries, warnings::add);
         assertTrue(warnings.isEmpty(), () -> "Unexpected note warnings: " + warnings);
-        assertEquals(16, table.ordered().size());
-        assertEquals(16, table.byId().size());
+        assertEquals(17, table.ordered().size());
+        assertEquals(17, table.byId().size());
 
         NoteDefinition goddess = table.byId().get(Identifier.parse("harvestfestival:goddess"));
         assertNotNull(goddess);
@@ -162,6 +162,13 @@ class NotesKnowledgeTest {
         assertEquals(NoteIcon.Kind.ITEM, miningNote.icon().kind());
         assertEquals(Identifier.parse("harvestfestival:ore_copper"), miningNote.icon().itemId());
         assertFalse(miningNote.secret());
+
+        NoteDefinition elevatorNote = table.byId().get(Identifier.parse("harvestfestival:elevator"));
+        assertNotNull(elevatorNote);
+        assertEquals(NoteCategory.ACTIVITIES, elevatorNote.category());
+        assertEquals(NoteIcon.Kind.ITEM, elevatorNote.icon().kind());
+        assertEquals(Identifier.parse("harvestfestival:mine_elevator"), elevatorNote.icon().itemId());
+        assertFalse(elevatorNote.secret());
 
         // Invalid / duplicate isolation
         Map<Identifier, Resource> mixed = new LinkedHashMap<>();
@@ -512,6 +519,17 @@ class NotesKnowledgeTest {
             assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(MiningContent.MINING_NOTE_ID));
         } finally {
             MiningContent.resetMiningNoteListener();
+        }
+
+        MiningContent.setElevatorNoteListener(player ->
+                PlayerTracking.learnNoteOn(holder, MiningContent.ELEVATOR_NOTE_ID));
+        try {
+            MiningContent.notifyElevatorNote(null);
+            assertFalse(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(MiningContent.ELEVATOR_NOTE_ID));
+            assertTrue(PlayerTracking.learnNoteOn(holder, MiningContent.ELEVATOR_NOTE_ID));
+            assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(MiningContent.ELEVATOR_NOTE_ID));
+        } finally {
+            MiningContent.resetElevatorNoteListener();
         }
 
         Items.STICK.builtInRegistryHolder().bindComponents(

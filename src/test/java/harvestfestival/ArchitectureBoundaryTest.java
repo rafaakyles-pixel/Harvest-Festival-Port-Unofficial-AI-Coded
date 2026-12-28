@@ -98,7 +98,7 @@ class ArchitectureBoundaryTest {
             Map.entry("buildings", Set.of("core", "calendar", "economy", "player", "town", "npcs")),
             Map.entry("gathering", Set.of("core", "calendar", "tools", "town")),
             Map.entry("animals", Set.of("core", "calendar", "economy", "player", "crops", "tools")),
-            Map.entry("mining", Set.of("core", "tools"))
+            Map.entry("mining", Set.of("core", "calendar", "tools", "town"))
     );
 
     private static final Pattern DESCRIPTOR_CLASS_PATTERN =

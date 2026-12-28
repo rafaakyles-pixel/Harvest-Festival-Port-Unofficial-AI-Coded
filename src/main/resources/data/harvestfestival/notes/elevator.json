@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:elevator",
+  "category": "activities",
+  "icon": "harvestfestival:mine_elevator",
+  "secret": false,
+  "order": 40
+}

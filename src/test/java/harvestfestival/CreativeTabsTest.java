@@ -123,9 +123,10 @@ class CreativeTabsTest {
             assertEquals(SizeableSize.LARGE, SizeableContract.getSize(visible.get(12)));
             assertTrue(searchOnly.isEmpty());
 
-            // 5. Mining (41 entries: 19 materials + 12 ores + 8 stones + 2 dirts)
+            // 5. Mining (45 entries: 19 materials + 12 ores + 8 stones + 2 dirts + mine_ladder_decorative + escape_rope + mine_elevator + elevator_cable)
             visible.clear();
             CreativeTabs.mining(output);
+            List<String> miningIds = ids(visible);
             assertEquals(List.of(
                     "junk_ore", "silver", "mystril", "mythic_stone",
                     "adamantite", "agate", "alexandrite", "fluorite", "moon_stone",
@@ -137,8 +138,12 @@ class CreativeTabsTest {
                     "mine_stone_decorative_blank", "mine_stone_decorative_purple", "mine_stone_decorative_silver",
                     "mine_stone_decorative_green", "mine_stone_decorative_blue", "mine_stone_decorative_red",
                     "mine_ladder_hole",
-                    "mine_dirt", "mine_dirt_decorative"), ids(visible));
-            assertEquals(41, ids(visible).stream().distinct().count());
+                    "mine_dirt", "mine_dirt_decorative",
+                    "mine_ladder_decorative", "escape_rope",
+                    "mine_elevator", "elevator_cable"), miningIds);
+            assertEquals(45, miningIds.stream().distinct().count());
+            assertFalse(miningIds.contains("mine_portal"));
+            assertFalse(miningIds.contains("mine_ladder"));
             assertTrue(searchOnly.isEmpty());
         }
     }

@@ -23,12 +23,32 @@
                      "blocks":  [
                                     {
                                         "pos":  [
+                                                    0,
+                                                    0,
+                                                    10
+                                                ],
+                                        "state":  {
+                                                      "Name":  "minecraft:stone"
+                                                  }
+                                    },
+                                    {
+                                        "pos":  [
+                                                    0,
+                                                    1,
+                                                    10
+                                                ],
+                                        "state":  {
+                                                      "Name":  "minecraft:stone"
+                                                  }
+                                    },
+                                    {
+                                        "pos":  [
                                                     1,
                                                     0,
                                                     11
                                                 ],
                                         "state":  {
-                                                      "Name":  "minecraft:air"
+                                                      "Name":  "minecraft:stone"
                                                   }
                                     },
                                     {
@@ -38,7 +58,11 @@
                                                     10
                                                 ],
                                         "state":  {
-                                                      "Name":  "minecraft:air"
+                                                      "Name":  "harvestfestival:mine_portal",
+                                                      "Properties":  {
+                                                                         "kind":  "overworld",
+                                                                         "axis":  "z"
+                                                                     }
                                                   }
                                     },
                                     {
@@ -48,7 +72,7 @@
                                                     9
                                                 ],
                                         "state":  {
-                                                      "Name":  "minecraft:air"
+                                                      "Name":  "minecraft:stone"
                                                   }
                                     },
                                     {
@@ -238,7 +262,7 @@
                                                     11
                                                 ],
                                         "state":  {
-                                                      "Name":  "minecraft:air"
+                                                      "Name":  "minecraft:stone"
                                                   }
                                     },
                                     {
@@ -248,7 +272,11 @@
                                                     10
                                                 ],
                                         "state":  {
-                                                      "Name":  "minecraft:air"
+                                                      "Name":  "harvestfestival:mine_portal",
+                                                      "Properties":  {
+                                                                         "kind":  "overworld",
+                                                                         "axis":  "z"
+                                                                     }
                                                   }
                                     },
                                     {
@@ -258,7 +286,7 @@
                                                     9
                                                 ],
                                         "state":  {
-                                                      "Name":  "minecraft:air"
+                                                      "Name":  "minecraft:stone"
                                                   }
                                     },
                                     {

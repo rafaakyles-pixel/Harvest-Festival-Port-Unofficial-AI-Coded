@@ -5,6 +5,7 @@ import harvestfestival.animals.SizeableProductItem;
 import harvestfestival.core.HfCore;
 import harvestfestival.core.SizeableSize;
 import harvestfestival.crops.CropContent;
+import harvestfestival.mining.MiningContent;
 import harvestfestival.shipping.ShippingContent;
 import harvestfestival.tools.ToolContent;
 import net.minecraft.core.registries.Registries;
@@ -15,7 +16,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Explicit order and ordinary stacks; organized into 4 tabs (seeds, tools_and_blocks, farming, animals). */
+/** Explicit order and ordinary stacks; organized into 5 tabs (seeds, tools_and_blocks, farming, animals, mining). */
 public final class CreativeTabs {
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, HfCore.MOD_ID);
@@ -40,6 +41,12 @@ public final class CreativeTabs {
                     .icon(() -> SizeableProductItem.createStack(AnimalContent.EGG.get(), SizeableSize.SMALL, 1))
                     .withTabsBefore(FARMING.getKey())
                     .displayItems((parameters, output) -> animals(output)).build());
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MINING = TABS.register("mining",
+            () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.harvestfestival.mining"))
+                    .icon(() -> new ItemStack(MiningContent.ADAMANTITE.get()))
+                    .withTabsBefore(ANIMALS.getKey())
+                    .displayItems((parameters, output) -> mining(output)).build());
 
     private CreativeTabs() {}
 
@@ -160,5 +167,12 @@ public final class CreativeTabs {
         output.accept(AnimalContent.FEEDING_TRAY.get());
         output.accept(AnimalContent.NEST.get());
         output.accept(AnimalContent.INCUBATOR.get());
+    }
+
+    static void mining(CreativeModeTab.Output output) {
+        MiningContent.ALL_MATERIALS.values().forEach(item -> output.accept(item.get()));
+        MiningContent.ALL_ORES.values().forEach(block -> output.accept(block.get()));
+        MiningContent.ALL_STONES.values().forEach(block -> output.accept(block.get()));
+        MiningContent.ALL_DIRTS.values().forEach(block -> output.accept(block.get()));
     }
 }

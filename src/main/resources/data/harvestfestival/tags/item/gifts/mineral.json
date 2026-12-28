@@ -91,6 +91,18 @@
                    {
                        "id":  "#c:ores/quartz",
                        "required":  false
-                   }
+                   },
+                   "minecraft:copper_ingot",
+                   {
+                       "id":  "#c:ingots/copper",
+                       "required":  false
+                   },
+                   "harvestfestival:silver",
+                   {
+                       "id":  "#c:ingots/silver",
+                       "required":  false
+                   },
+                   "harvestfestival:mystril",
+                   "harvestfestival:mythic_stone"
                ]
 }

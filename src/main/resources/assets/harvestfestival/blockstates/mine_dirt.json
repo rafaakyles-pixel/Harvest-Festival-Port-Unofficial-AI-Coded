@@ -1,0 +1,25 @@
+{
+  "multipart": [
+    { "apply": { "model": "harvestfestival:block/mine/dirt_base" } },
+    { "when": { "nw": "blank" }, "apply": { "model": "harvestfestival:block/mine/dirt_nw_blank" } },
+    { "when": { "nw": "inner" }, "apply": { "model": "harvestfestival:block/mine/dirt_nw_inner" } },
+    { "when": { "nw": "vertical" }, "apply": { "model": "harvestfestival:block/mine/dirt_nw_vertical" } },
+    { "when": { "nw": "horizontal" }, "apply": { "model": "harvestfestival:block/mine/dirt_nw_horizontal" } },
+    { "when": { "nw": "outer" }, "apply": { "model": "harvestfestival:block/mine/dirt_nw_outer" } },
+    { "when": { "ne": "blank" }, "apply": { "model": "harvestfestival:block/mine/dirt_ne_blank" } },
+    { "when": { "ne": "inner" }, "apply": { "model": "harvestfestival:block/mine/dirt_ne_inner" } },
+    { "when": { "ne": "vertical" }, "apply": { "model": "harvestfestival:block/mine/dirt_ne_vertical" } },
+    { "when": { "ne": "horizontal" }, "apply": { "model": "harvestfestival:block/mine/dirt_ne_horizontal" } },
+    { "when": { "ne": "outer" }, "apply": { "model": "harvestfestival:block/mine/dirt_ne_outer" } },
+    { "when": { "sw": "blank" }, "apply": { "model": "harvestfestival:block/mine/dirt_sw_blank" } },
+    { "when": { "sw": "inner" }, "apply": { "model": "harvestfestival:block/mine/dirt_sw_inner" } },
+    { "when": { "sw": "vertical" }, "apply": { "model": "harvestfestival:block/mine/dirt_sw_vertical" } },
+    { "when": { "sw": "horizontal" }, "apply": { "model": "harvestfestival:block/mine/dirt_sw_horizontal" } },
+    { "when": { "sw": "outer" }, "apply": { "model": "harvestfestival:block/mine/dirt_sw_outer" } },
+    { "when": { "se": "blank" }, "apply": { "model": "harvestfestival:block/mine/dirt_se_blank" } },
+    { "when": { "se": "inner" }, "apply": { "model": "harvestfestival:block/mine/dirt_se_inner" } },
+    { "when": { "se": "vertical" }, "apply": { "model": "harvestfestival:block/mine/dirt_se_vertical" } },
+    { "when": { "se": "horizontal" }, "apply": { "model": "harvestfestival:block/mine/dirt_se_horizontal" } },
+    { "when": { "se": "outer" }, "apply": { "model": "harvestfestival:block/mine/dirt_se_outer" } }
+  ]
+}

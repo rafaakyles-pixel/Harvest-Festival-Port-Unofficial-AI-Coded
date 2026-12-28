@@ -1,0 +1,10 @@
+{
+  "id": "harvestfestival:mining",
+  "title_key": "harvestfestival.stats.collection.mining",
+  "icon": "harvestfestival:adamantite",
+  "order": 1,
+  "include_priced_items": false,
+  "item_tags": [
+    "#harvestfestival:materials"
+  ]
+}

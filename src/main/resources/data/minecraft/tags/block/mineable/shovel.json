@@ -1,5 +1,6 @@
 {
-  "values": [
-    "harvestfestival:prepared_soil"
-  ]
+    "values":  [
+                   "harvestfestival:prepared_soil",
+                   "harvestfestival:mine_dirt_decorative"
+               ]
 }

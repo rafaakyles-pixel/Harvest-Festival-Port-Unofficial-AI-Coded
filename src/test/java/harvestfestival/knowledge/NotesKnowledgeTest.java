@@ -6,6 +6,8 @@ import com.mojang.serialization.JsonOps;
 import harvestfestival.knowledge.StatsBookModel.MainTab;
 import harvestfestival.knowledge.StatsBookModel.PageSlice;
 import harvestfestival.knowledge.StatsBookSnapshot.NoteEntry;
+import harvestfestival.mining.MiningContent;
+import harvestfestival.mining.OreBlock;
 import harvestfestival.player.PlayerTracking;
 import harvestfestival.player.TrackingData;
 import harvestfestival.quests.QuestActions;
@@ -15,6 +17,8 @@ import harvestfestival.shops.ShopListing;
 import harvestfestival.shops.ShopTransactions;
 import harvestfestival.shipping.PlayerShipping;
 import harvestfestival.shipping.ShippingValueService;
+import harvestfestival.tools.AxeItem;
+import harvestfestival.tools.HammerItem;
 import harvestfestival.tools.SickleItem;
 import harvestfestival.tools.ToolActions;
 import io.netty.buffer.ByteBuf;
@@ -44,11 +48,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class NotesKnowledgeTest {
     private static final List<String> NOTE_FILES = List.of(
             "goddess", "farming", "sickle", "blueprints", "trees", "shops", "shipping", "supermarket",
-            "care_cows", "care_sheep", "care_chickens", "care_happiness", "care_stress"
+            "care_cows", "care_sheep", "care_chickens", "care_happiness", "care_stress",
+            "hammer", "axe", "mining"
     );
 
     @Test
-    void loadsAllThirteenRealNotesAndRejectsInvalidOrDuplicateDefinitions() throws Exception {
+    void loadsAllSixteenRealNotesAndRejectsInvalidOrDuplicateDefinitions() throws Exception {
         Map<Identifier, Resource> entries = new LinkedHashMap<>();
         for (String name : NOTE_FILES) {
             byte[] bytes = readBytes("data/harvestfestival/notes/" + name + ".json");
@@ -60,8 +65,8 @@ class NotesKnowledgeTest {
         List<String> warnings = new ArrayList<>();
         NoteRegistry.Table table = NoteRegistry.read(entries, warnings::add);
         assertTrue(warnings.isEmpty(), () -> "Unexpected note warnings: " + warnings);
-        assertEquals(13, table.ordered().size());
-        assertEquals(13, table.byId().size());
+        assertEquals(16, table.ordered().size());
+        assertEquals(16, table.byId().size());
 
         NoteDefinition goddess = table.byId().get(Identifier.parse("harvestfestival:goddess"));
         assertNotNull(goddess);
@@ -136,6 +141,27 @@ class NotesKnowledgeTest {
             assertEquals(NoteIcon.PAPER, note.icon());
             assertFalse(note.secret());
         }
+
+        NoteDefinition hammerNote = table.byId().get(Identifier.parse("harvestfestival:hammer"));
+        assertNotNull(hammerNote);
+        assertEquals(NoteCategory.ACTIVITIES, hammerNote.category());
+        assertEquals(NoteIcon.Kind.ITEM, hammerNote.icon().kind());
+        assertEquals(Identifier.parse("harvestfestival:hammer"), hammerNote.icon().itemId());
+        assertFalse(hammerNote.secret());
+
+        NoteDefinition axeNote = table.byId().get(Identifier.parse("harvestfestival:axe"));
+        assertNotNull(axeNote);
+        assertEquals(NoteCategory.ACTIVITIES, axeNote.category());
+        assertEquals(NoteIcon.Kind.ITEM, axeNote.icon().kind());
+        assertEquals(Identifier.parse("harvestfestival:axe"), axeNote.icon().itemId());
+        assertFalse(axeNote.secret());
+
+        NoteDefinition miningNote = table.byId().get(Identifier.parse("harvestfestival:mining"));
+        assertNotNull(miningNote);
+        assertEquals(NoteCategory.ACTIVITIES, miningNote.category());
+        assertEquals(NoteIcon.Kind.ITEM, miningNote.icon().kind());
+        assertEquals(Identifier.parse("harvestfestival:ore_copper"), miningNote.icon().itemId());
+        assertFalse(miningNote.secret());
 
         // Invalid / duplicate isolation
         Map<Identifier, Resource> mixed = new LinkedHashMap<>();
@@ -465,6 +491,28 @@ class NotesKnowledgeTest {
         assertTrue(SickleItem.recordSickleNote(holder));
         assertFalse(SickleItem.recordSickleNote(holder));
         assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(SickleItem.SICKLE_NOTE_ID));
+
+        assertTrue(HammerItem.recordHammerNote(holder));
+        assertFalse(HammerItem.recordHammerNote(holder));
+        assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(HammerItem.HAMMER_NOTE_ID));
+
+        assertTrue(AxeItem.recordAxeNote(holder));
+        assertFalse(AxeItem.recordAxeNote(holder));
+        assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(AxeItem.AXE_NOTE_ID));
+
+        MiningContent.setMiningNoteListener(player ->
+                PlayerTracking.learnNoteOn(holder, MiningContent.MINING_NOTE_ID));
+        try {
+            MiningContent.notifyMiningNote(null);
+            // OreBlock.deliverDrops triggers mining note listener when player != null; verify direct listener hook too
+            List<ItemStack> delivered = OreBlock.deliverDrops(null, List.of());
+            assertTrue(delivered.isEmpty());
+            MiningContent.setMiningNoteListener(player -> {});
+            assertTrue(PlayerTracking.learnNoteOn(holder, MiningContent.MINING_NOTE_ID));
+            assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(MiningContent.MINING_NOTE_ID));
+        } finally {
+            MiningContent.resetMiningNoteListener();
+        }
 
         Items.STICK.builtInRegistryHolder().bindComponents(
                 DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());

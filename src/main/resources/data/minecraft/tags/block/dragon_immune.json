@@ -1,0 +1,20 @@
+{
+    "replace":  false,
+    "values":  [
+                   "harvestfestival:ore_rock",
+                   "harvestfestival:ore_copper",
+                   "harvestfestival:ore_silver",
+                   "harvestfestival:ore_gold",
+                   "harvestfestival:ore_mystril",
+                   "harvestfestival:ore_gem",
+                   "harvestfestival:ore_emerald",
+                   "harvestfestival:ore_diamond",
+                   "harvestfestival:ore_ruby",
+                   "harvestfestival:ore_amethyst",
+                   "harvestfestival:ore_topaz",
+                   "harvestfestival:ore_jade",
+                   "harvestfestival:mine_stone",
+                   "harvestfestival:mine_ladder_hole",
+                   "harvestfestival:mine_dirt"
+               ]
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "": [
+      { "model": "harvestfestival:block/mine/ore_mystril" },
+      { "model": "harvestfestival:block/mine/ore_mystril", "y": 90 },
+      { "model": "harvestfestival:block/mine/ore_mystril", "y": 180 },
+      { "model": "harvestfestival:block/mine/ore_mystril", "y": 270 }
+    ]
+  }
+}

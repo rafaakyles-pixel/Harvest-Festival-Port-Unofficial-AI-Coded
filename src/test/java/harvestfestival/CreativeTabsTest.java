@@ -5,6 +5,7 @@ import harvestfestival.core.SizeableContract;
 import harvestfestival.core.SizeableSize;
 import harvestfestival.crops.CropContent;
 import harvestfestival.crops.CropTestSupport;
+import harvestfestival.mining.MiningContent;
 import harvestfestival.tools.SickleState;
 import harvestfestival.tools.ToolContent;
 import harvestfestival.tools.WateringCanState;
@@ -121,6 +122,24 @@ class CreativeTabsTest {
             assertEquals(SizeableSize.MEDIUM, SizeableContract.getSize(visible.get(11)));
             assertEquals(SizeableSize.LARGE, SizeableContract.getSize(visible.get(12)));
             assertTrue(searchOnly.isEmpty());
+
+            // 5. Mining (41 entries: 19 materials + 12 ores + 8 stones + 2 dirts)
+            visible.clear();
+            CreativeTabs.mining(output);
+            assertEquals(List.of(
+                    "junk_ore", "silver", "mystril", "mythic_stone",
+                    "adamantite", "agate", "alexandrite", "fluorite", "moon_stone",
+                    "orichalc", "peridot", "pink_diamond", "ruby", "sand_rose", "topaz", "jade",
+                    "coin_copper", "coin_silver", "coin_gold",
+                    "ore_rock", "ore_copper", "ore_silver", "ore_gold", "ore_mystril", "ore_gem",
+                    "ore_emerald", "ore_diamond", "ore_ruby", "ore_amethyst", "ore_topaz", "ore_jade",
+                    "mine_stone",
+                    "mine_stone_decorative_blank", "mine_stone_decorative_purple", "mine_stone_decorative_silver",
+                    "mine_stone_decorative_green", "mine_stone_decorative_blue", "mine_stone_decorative_red",
+                    "mine_ladder_hole",
+                    "mine_dirt", "mine_dirt_decorative"), ids(visible));
+            assertEquals(41, ids(visible).stream().distinct().count());
+            assertTrue(searchOnly.isEmpty());
         }
     }
 
@@ -131,17 +150,20 @@ class CreativeTabsTest {
         assertTrue(CreativeTabs.FARMING.get().getIconItem().is(CropContent.STRAWBERRY.get()));
         assertTrue(CreativeTabs.ANIMALS.get().getIconItem().is(AnimalContent.EGG.get()));
         assertEquals(SizeableSize.SMALL, SizeableContract.getSize(CreativeTabs.ANIMALS.get().getIconItem()));
+        assertTrue(CreativeTabs.MINING.get().getIconItem().is(MiningContent.ADAMANTITE.get()));
 
         var titles = List.of(
                 CreativeTabs.SEEDS.get().getDisplayName(),
                 CreativeTabs.TOOLS_AND_BLOCKS.get().getDisplayName(),
                 CreativeTabs.FARMING.get().getDisplayName(),
-                CreativeTabs.ANIMALS.get().getDisplayName());
-        assertEquals(4, titles.stream().distinct().count());
+                CreativeTabs.ANIMALS.get().getDisplayName(),
+                CreativeTabs.MINING.get().getDisplayName());
+        assertEquals(5, titles.stream().distinct().count());
         assertEquals("seeds", CreativeTabs.SEEDS.getId().getPath());
         assertEquals("tools_and_blocks", CreativeTabs.TOOLS_AND_BLOCKS.getId().getPath());
         assertEquals("farming", CreativeTabs.FARMING.getId().getPath());
         assertEquals("animals", CreativeTabs.ANIMALS.getId().getPath());
+        assertEquals("mining", CreativeTabs.MINING.getId().getPath());
     }
 
     private static List<String> ids(List<ItemStack> stacks) {

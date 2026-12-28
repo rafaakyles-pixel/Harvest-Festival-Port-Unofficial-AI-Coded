@@ -1,9 +1,11 @@
 {
-  "values": [
-    "minecraft:grass_block",
-    "minecraft:dirt",
-    "minecraft:coarse_dirt",
-    "minecraft:podzol",
-    "minecraft:farmland"
-  ]
+    "values":  [
+                   "minecraft:grass_block",
+                   "minecraft:dirt",
+                   "minecraft:coarse_dirt",
+                   "minecraft:podzol",
+                   "minecraft:farmland",
+                   "harvestfestival:mine_dirt",
+                   "harvestfestival:mine_dirt_decorative"
+               ]
 }

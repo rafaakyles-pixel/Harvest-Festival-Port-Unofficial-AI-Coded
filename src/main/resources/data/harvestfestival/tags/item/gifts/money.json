@@ -1,5 +1,7 @@
 {
     "values":  [
-
+                   "harvestfestival:coin_copper",
+                   "harvestfestival:coin_silver",
+                   "harvestfestival:coin_gold"
                ]
 }

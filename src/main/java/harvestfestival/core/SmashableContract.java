@@ -3,6 +3,9 @@ package harvestfestival.core;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +34,15 @@ public final class SmashableContract {
 
         default boolean canSmashWith(BlockState state, ToolType type, int toolTierLevel) {
             return smashToolType() == type && toolTierLevel >= requiredSmashTier(state);
+        }
+
+        default List<ItemStack> onSmashedDrops(
+                ServerLevel level,
+                ServerPlayer player,
+                BlockPos pos,
+                BlockState state,
+                List<ItemStack> drops) {
+            return drops;
         }
     }
 

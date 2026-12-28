@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      { "model": "harvestfestival:block/mine/mine_wall", "weight": 30 },
+      { "model": "harvestfestival:block/mine/mine_wall1", "weight": 1 },
+      { "model": "harvestfestival:block/mine/mine_wall2", "weight": 1 },
+      { "model": "harvestfestival:block/mine/mine_wall3", "weight": 1 },
+      { "model": "harvestfestival:block/mine/mine_wall4", "weight": 1 },
+      { "model": "harvestfestival:block/mine/mine_wall5", "weight": 1 }
+    ]
+  }
+}

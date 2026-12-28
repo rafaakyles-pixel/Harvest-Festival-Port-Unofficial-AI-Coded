@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:hammer",
+  "category": "activities",
+  "icon": "harvestfestival:hammer",
+  "secret": false,
+  "order": 10
+}

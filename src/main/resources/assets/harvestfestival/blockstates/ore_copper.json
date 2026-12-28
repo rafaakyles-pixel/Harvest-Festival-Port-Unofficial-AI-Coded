@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "": [
+      { "model": "harvestfestival:block/mine/ore_copper" },
+      { "model": "harvestfestival:block/mine/ore_copper", "y": 90 },
+      { "model": "harvestfestival:block/mine/ore_copper", "y": 180 },
+      { "model": "harvestfestival:block/mine/ore_copper", "y": 270 }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "harvestfestival:silver",
+    { "id": "#c:ingots/silver", "required": false }
+  ]
+}

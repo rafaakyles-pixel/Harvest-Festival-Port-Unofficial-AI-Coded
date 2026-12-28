@@ -426,6 +426,41 @@ class StatsBookTest {
         JsonObject defaultCollection = readJson(cl, "data/harvestfestival/stats_collections/shipping.json");
         assertEquals("harvestfestival:shipping", defaultCollection.get("id").getAsString());
         assertTrue(defaultCollection.get("include_priced_items").getAsBoolean());
+        assertEquals("#harvestfestival:materials", defaultCollection.getAsJsonArray("exclude_tags").get(0).getAsString());
+
+        JsonObject miningCollection = readJson(cl, "data/harvestfestival/stats_collections/mining.json");
+        assertEquals("harvestfestival:mining", miningCollection.get("id").getAsString());
+        assertFalse(miningCollection.get("include_priced_items").getAsBoolean());
+        assertEquals("harvestfestival:adamantite", miningCollection.get("icon").getAsString());
+        assertEquals("#harvestfestival:materials", miningCollection.getAsJsonArray("item_tags").get(0).getAsString());
+
+        // Verify shipping excludes #harvestfestival:materials while mining includes them
+        List<StatsCollectionCategory> realCollections = StatsCollectionRegistry.read(
+                Map.of(
+                        Identifier.parse("harvestfestival:stats_collections/shipping.json"),
+                        jsonResource(defaultCollection.toString()),
+                        Identifier.parse("harvestfestival:stats_collections/mining.json"),
+                        jsonResource(miningCollection.toString())),
+                new ArrayList<String>()::add);
+        assertEquals(2, realCollections.size());
+        TagKey<Item> materialsTag = TagKey.create(Registries.ITEM, Identifier.parse("harvestfestival:materials"));
+        record TestItem(Identifier id, long price, boolean isMaterial) {}
+        List<CollectionCategorySnapshot> realBuilt = StatsBookSnapshot.buildCategories(
+                realCollections,
+                List.of(
+                        new TestItem(Identifier.parse("harvestfestival:turnip"), 60L, false),
+                        new TestItem(Identifier.parse("harvestfestival:silver"), 20L, true),
+                        new TestItem(Identifier.withDefaultNamespace("copper_ingot"), 15L, true)),
+                TestItem::id,
+                (item, tag) -> tag.equals(materialsTag) && item.isMaterial(),
+                TestItem::price,
+                TrackingData.EMPTY);
+        assertEquals(List.of(Identifier.parse("harvestfestival:turnip")),
+                realBuilt.get(0).items().stream().map(CollectionItemEntry::itemId).toList());
+        assertEquals(List.of(
+                        Identifier.parse("harvestfestival:silver"),
+                        Identifier.withDefaultNamespace("copper_ingot")),
+                realBuilt.get(1).items().stream().map(CollectionItemEntry::itemId).toList());
 
         assertTagContains(cl, "data/harvestfestival/tags/item/gifts/blacklist.json", "harvestfestival:stats_book");
 
@@ -435,6 +470,7 @@ class StatsBookTest {
                 "harvestfestival.stats.tab.relations",
                 "harvestfestival.stats.tab.quests",
                 "harvestfestival.stats.collection.shipping",
+                "harvestfestival.stats.collection.mining",
                 "harvestfestival.stats.next",
                 "harvestfestival.stats.previous",
                 "harvestfestival.stats.page",

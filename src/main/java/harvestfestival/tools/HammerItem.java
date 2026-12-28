@@ -1,11 +1,14 @@
 package harvestfestival.tools;
 
 import harvestfestival.core.HfClientConfig;
+import harvestfestival.core.HfCore;
 import harvestfestival.core.HfTags;
 import harvestfestival.core.SmashableContract;
+import harvestfestival.player.PlayerTracking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -16,11 +19,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.common.tooltip.TooltipLocation;
 import net.neoforged.neoforge.event.RegisterTooltipAppendersEvent;
 
 /** Harvest Festival Hammer: smashes rocks/boulders, flattens farmland, and mines stone in 3D area. */
 public final class HammerItem extends SmashingToolItem {
+    public static final Identifier HAMMER_NOTE_ID = Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "hammer");
+
     public HammerItem(Properties properties, ToolTier tier) {
         super(properties, tier, tier.hammerDamage(), tier.hammerSpeed());
     }
@@ -52,10 +58,21 @@ public final class HammerItem extends SmashingToolItem {
                 && !player.isShiftKeyDown()
                 && !HammerArea.isBreakingArea()) {
             Direction hitFace = resolveHitFace(server, player, pos);
-            HammerArea.performSurvival(server, player, stack, tier(), pos, hitFace, Direction.fromYRot(player.getYRot()));
+            if (HammerArea.performSurvival(server, player, stack, tier(), pos, hitFace, Direction.fromYRot(player.getYRot())) > 0) {
+                PlayerTracking.learnNote(player, HAMMER_NOTE_ID);
+            }
             return true;
         }
-        return mineOrdinaryBlock(stack, server, player, state, pos);
+        boolean effective = !player.isCreative() && canUse(stack, tier()) && isEffectiveOn(state);
+        boolean result = mineOrdinaryBlock(stack, server, player, state, pos);
+        if (effective) {
+            PlayerTracking.learnNote(player, HAMMER_NOTE_ID);
+        }
+        return result;
+    }
+
+    public static boolean recordHammerNote(IAttachmentHolder holder) {
+        return PlayerTracking.learnNoteOn(holder, HAMMER_NOTE_ID);
     }
 
     static Direction resolveHitFace(Level level, LivingEntity player, BlockPos pos) {

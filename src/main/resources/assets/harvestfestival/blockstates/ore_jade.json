@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "": [
+      { "model": "harvestfestival:block/mine/ore_jade" },
+      { "model": "harvestfestival:block/mine/ore_jade", "y": 90 },
+      { "model": "harvestfestival:block/mine/ore_jade", "y": 180 },
+      { "model": "harvestfestival:block/mine/ore_jade", "y": 270 }
+    ]
+  }
+}

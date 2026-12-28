@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:mining",
+  "category": "activities",
+  "icon": "harvestfestival:ore_copper",
+  "secret": false,
+  "order": 30
+}

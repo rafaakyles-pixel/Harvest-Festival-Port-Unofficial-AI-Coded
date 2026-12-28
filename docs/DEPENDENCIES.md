@@ -10,8 +10,8 @@ Por decisão explícita do responsável em 13/12/2026, o port adota arquitetura 
 
 - **Níveis de ambição e invariantes:**
   - **Nível 1 (obrigatório):** cada sistema tem pacote próprio com API pública mínima e classes internas `package-private` (ou em subpacote interno); nenhum sistema acessa classes internas de outro nem forma ciclos no DAG. Validado automaticamente em `gradlew test` via `ArchitectureBoundaryTest` a partir da Fatia B1.
-  - **Nível 2 (pontes sem especulação):** interfaces de serviço apenas onde houver substituto externo real plausível e baixo custo: `SeasonService` (`calendar` → Serene Seasons), `EconomyService` (`economy` → mods de moeda/economia), `ShippingValueService`/`ShippingService` (`shipping`, **mantido separado de `economy`** para integração com mod focado em shipping e precificação de Farmer's Delight/Starcatcher) e futuro `TownBuildingService` (`buildings` na Fatia 41). Não criar interfaces Java especulativas onde tags JSON/datapacks já bastam (`gifts`, `crops`, `minerals`, `cooking`/`fishing` externos, `knowledge`).
-  - **Nível 3 (pós-port):** desmembramento físico em subprojetos Gradle ou mods separados (`hf-core`, `hf-calendar`, `hf-economy`, `hf-shipping`, `hf-farming`, `hf-village`, `hf-animals`, `hf-minerals`, `hf-knowledge`) avaliado e executado somente após concluir o port.
+  - **Nível 2 (pontes sem especulação):** interfaces de serviço apenas onde houver substituto externo real plausível e baixo custo: `SeasonService` (`calendar` → Serene Seasons), `EconomyService` (`economy` → mods de moeda/economia), `ShippingValueService`/`ShippingService` (`shipping`, **mantido separado de `economy`** para integração com mod focado em shipping e precificação de Farmer's Delight/Starcatcher) e futuro `TownBuildingService` (`buildings` na Fatia 41). Não criar interfaces Java especulativas onde tags JSON/datapacks já bastam (`gifts`, `crops`, `mining`, `cooking`/`fishing` externos, `knowledge`).
+  - **Nível 3 (pós-port):** desmembramento físico em subprojetos Gradle ou mods separados (`hf-core`, `hf-calendar`, `hf-economy`, `hf-shipping`, `hf-farming`, `hf-village`, `hf-animals`, `hf-mining`, `hf-knowledge`) avaliado e executado somente após concluir o port *(momento planejado para a expansão de Pedra-Mãe / Geodos / Jazidas)*.
   - **Invariante de persistência:** todos os IDs de registro, attachments e schemas NBT (`harvestfestival:*`) permanecem idênticos.
 
 - **Mapa de fronteiras (DAG alvo):**
@@ -32,7 +32,7 @@ Por decisão explícita do responsável em 13/12/2026, o port adota arquitetura 
 | `harvestfestival.buildings` | `.client` | `core`, `calendar`, `economy`, `player`, `town`, `npcs` |
 | `harvestfestival.knowledge` | `.client` | Consumidor de topo (`core`, `calendar`, `economy`, `shipping`, `player`, `npcs`, etc.); nenhum sistema de gameplay depende de `knowledge` |
 | `harvestfestival.gathering` | — | `core`, `calendar`, `tools`, `town` (ativo desde a Fatia 45; flores/água/ritual da Deusa) |
-| Futuros (Marco 5) | `animals` (+ `.client`), `minerals` | Respeitam o mesmo DAG sem ciclos ao serem criados |
+| Futuro (Marco 5) | `mining` (+ `.client`, `.command`) | Substitui `minerals` (decisão de 27/12/2026); respeita o mesmo DAG sem ciclos ao ser criado (com ganchos em `core`/raiz para `town`/`npcs`/`buildings`) |
 | `harvestfestival` (raiz) | — | Apenas composição/bootstrap (`HarvestFestival`, `CreativeTabs`); **nenhum** sistema importa a raiz |
 
 - **Sequência da Onda 1 (executada ANTES da Fatia 39):**
@@ -48,13 +48,12 @@ Por decisão explícita do responsável em 06/12/2026, após a conclusão do pla
   - `harvestfestival.buildings` e `harvestfestival.buildings.client` (templates modernos, blueprints, prévia 3D, fundação automática, avisos, `EntityAIBuild` e `BuildingFestival`);
   - `harvestfestival.gathering` (coleta diária sazonal ao redor da cidade, flores e ritual da Deusa);
   - `harvestfestival.animals` e `harvestfestival.animals.client` (vacas, ovelhas, galinhas, produtos `Sizeable`, cochos/ninhos/incubadora e `PageAnimals`);
-  - `harvestfestival.minerals` (geração natural de minérios no Overworld/Deepslate e materiais/gemas para upgrades e aspersores, **sem dimensão de mina**).
+  - `harvestfestival.mining` (+ `.client`, `.command`) *(revisão de 27/12/2026, substituindo `harvestfestival.minerals`)*: dimensão de mineração original modernizada para MC 26.2 (andares, portal no `mining_hill`, escadas/buracos, elevador apenas manual com `ELEVATOR_CABLE`, `ESCAPE_ROPE`, regeneração diária, `EntityDark*` e reaproveitamento máximo de materiais vanilla via `#c:*`). Pedra-Mãe/Geodos/Jazidas adiados para pós-port em módulos isolados.
 - **Sistemas descartados do núcleo próprio → movidos para compatibilidade/integração na Fase 4:**
   - `fishing` próprio descartado (substituído por integração futura com **Starcatcher + Hands-On Fishing**);
   - `cooking` próprio descartado (substituído por integração futura com **Farmer's Delight + Hands-On Delight** e **MrCrayfish's Furniture Mod: Refurbished**);
-  - Dimensão própria de `mining` (portal, andares, elevador e animais sombrios) descartada em favor de minérios no mundo em `harvestfestival.minerals` + uso de tags (`#c:ingots/copper`, `#c:ingots/gold`, `#c:ingots/silver`);
   - `MobHandler` (restrição de spawn hostil acima de Y=60) descartado: mantém spawn vanilla e adiciona fuga de mobs hostis na IA dos NPCs.
-- **Ordem de marcos aprovada (atualizada em 23/12/2026):** Marcos 1–3 concluídos até Fatia 45 + saneamento **45.1** → Marco 4 (`46-A` Alimentação Conjunta → `46-B` Calendário Configurável + Polimento Agrícola → `46-C` Estufa `#harvestfestival:greenhouse_glass`) → Marco 5 (`47-A` Machado/Martelo/`ISmashable` → `47-B` Coleta Diária + Cesta → `48-A/B/C` Animais → `49-A/B` Minérios no Mundo + Ferreiro/Padre → `50-A/B/C` Correio/Quadro/Avanços/Festivais) → **`51` Reformulação Geral da UI** (`UI.0.x` pausada até aqui) → **Fase 4 (Integrações)**.
+- **Ordem de marcos aprovada (atualizada em 27/12/2026):** Marcos 1–3 concluídos até Fatia 45 + saneamento **45.1** → Marco 4 (`46-A` Alimentação Conjunta → `46-B` Calendário Configurável + Polimento Agrícola → `46-C` Estufa `#harvestfestival:greenhouse_glass`) → Marco 5 (`47-A` Machado/Martelo/`ISmashable` → `47-B` Coleta Diária + Cesta → `48-A/B/C` Animais → `49-A/B/C/D` Dimensão de Mineração + `EntityDark*` + Lojas/Missões da Mina → `50-A/B` Tiers Finais + Ferreiro/Padre → `51-A/B/C` Correio/Quadro/Avanços → `52-A/B/C` Festivais) → **`53` Reformulação Geral da UI e Polimento** (`UI.0.x` pausada até aqui) → **Fase 4 (Integrações)** → **Pós-port (Nível 3 + Pedra-Mãe/Geodos)**.
 
 `A --> B` significa **A usa B**, e não ordem de inicialização. O original contém ciclos e acesso indireto por `HFApi`/`HFTrackers`; portanto não existe uma ordenação topológica de todos os pacotes atuais. `LoadOrder` ordena registros, não elimina dependências de execução. O grafo abaixo resume relações funcionais; a matriz de imports ao final complementa com acoplamentos estáticos, inclusive de renderização e inicialização.
 

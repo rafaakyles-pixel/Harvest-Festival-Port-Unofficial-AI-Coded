@@ -1,0 +1,6 @@
+{
+  "parent": "harvestfestival:block/mine/rock2",
+  "textures": {
+    "particle": "harvestfestival:block/mine/rock6"
+  }
+}

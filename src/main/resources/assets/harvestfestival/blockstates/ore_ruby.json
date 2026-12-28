@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "": [
+      { "model": "harvestfestival:block/mine/ore_ruby" },
+      { "model": "harvestfestival:block/mine/ore_ruby", "y": 90 },
+      { "model": "harvestfestival:block/mine/ore_ruby", "y": 180 },
+      { "model": "harvestfestival:block/mine/ore_ruby", "y": 270 }
+    ]
+  }
+}

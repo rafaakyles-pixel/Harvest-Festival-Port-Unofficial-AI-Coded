@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "#harvestfestival:ores",
+    "harvestfestival:adamantite",
+    "harvestfestival:agate",
+    "harvestfestival:alexandrite",
+    "minecraft:amethyst_shard",
+    "minecraft:diamond",
+    "minecraft:emerald",
+    "harvestfestival:fluorite",
+    "harvestfestival:moon_stone",
+    "harvestfestival:orichalc",
+    "harvestfestival:peridot",
+    "harvestfestival:pink_diamond",
+    "harvestfestival:ruby",
+    "harvestfestival:sand_rose",
+    "harvestfestival:topaz",
+    "harvestfestival:jade",
+    "harvestfestival:coin_copper",
+    "harvestfestival:coin_silver",
+    "harvestfestival:coin_gold"
+  ]
+}

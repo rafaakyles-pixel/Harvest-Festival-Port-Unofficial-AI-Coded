@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "": [
+      { "model": "harvestfestival:block/mine/rock0" },
+      { "model": "harvestfestival:block/mine/rock0", "y": 90 },
+      { "model": "harvestfestival:block/mine/rock0", "y": 180 },
+      { "model": "harvestfestival:block/mine/rock0", "y": 270 },
+      { "model": "harvestfestival:block/mine/rock1" },
+      { "model": "harvestfestival:block/mine/rock1", "y": 90 },
+      { "model": "harvestfestival:block/mine/rock1", "y": 180 },
+      { "model": "harvestfestival:block/mine/rock1", "y": 270 },
+      { "model": "harvestfestival:block/mine/rock2" },
+      { "model": "harvestfestival:block/mine/rock2", "y": 90 },
+      { "model": "harvestfestival:block/mine/rock2", "y": 180 },
+      { "model": "harvestfestival:block/mine/rock2", "y": 270 },
+      { "model": "harvestfestival:block/mine/rock3" },
+      { "model": "harvestfestival:block/mine/rock3", "y": 90 },
+      { "model": "harvestfestival:block/mine/rock3", "y": 180 },
+      { "model": "harvestfestival:block/mine/rock3", "y": 270 },
+      { "model": "harvestfestival:block/mine/rock4" },
+      { "model": "harvestfestival:block/mine/rock4", "y": 90 },
+      { "model": "harvestfestival:block/mine/rock4", "y": 180 },
+      { "model": "harvestfestival:block/mine/rock4", "y": 270 },
+      { "model": "harvestfestival:block/mine/rock5" },
+      { "model": "harvestfestival:block/mine/rock5", "y": 90 },
+      { "model": "harvestfestival:block/mine/rock5", "y": 180 },
+      { "model": "harvestfestival:block/mine/rock5", "y": 270 },
+      { "model": "harvestfestival:block/mine/rock6" },
+      { "model": "harvestfestival:block/mine/rock6", "y": 90 },
+      { "model": "harvestfestival:block/mine/rock6", "y": 180 },
+      { "model": "harvestfestival:block/mine/rock6", "y": 270 },
+      { "model": "harvestfestival:block/mine/rock7" },
+      { "model": "harvestfestival:block/mine/rock7", "y": 90 },
+      { "model": "harvestfestival:block/mine/rock7", "y": 180 },
+      { "model": "harvestfestival:block/mine/rock7", "y": 270 }
+    ]
+  }
+}

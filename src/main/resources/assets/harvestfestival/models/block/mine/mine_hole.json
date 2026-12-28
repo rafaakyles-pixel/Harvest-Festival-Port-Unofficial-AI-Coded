@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "harvestfestival:block/mine/mine_wall",
+    "end": "harvestfestival:block/mine/mine_hole"
+  }
+}

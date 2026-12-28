@@ -66,7 +66,9 @@ class ArchitectureBoundaryTest {
             "harvestfestival.gathering",
             "harvestfestival.animals",
             "harvestfestival.animals.client",
-            "harvestfestival.minerals"
+            "harvestfestival.mining",
+            "harvestfestival.mining.client",
+            "harvestfestival.mining.command"
     );
 
     private static final Set<String> ROOT_BOOTSTRAP_CLASSES = Set.of(
@@ -92,11 +94,11 @@ class ArchitectureBoundaryTest {
             Map.entry("shops", Set.of("core", "calendar", "economy", "player", "town", "npcs", "quests", "buildings", "shipping")),
             Map.entry("knowledge", Set.of(
                     "core", "calendar", "economy", "shipping", "player", "tools", "crops",
-                    "town", "npcs", "quests", "shops", "buildings", "gathering", "animals", "minerals")),
+                    "town", "npcs", "quests", "shops", "buildings", "gathering", "animals", "mining")),
             Map.entry("buildings", Set.of("core", "calendar", "economy", "player", "town", "npcs")),
             Map.entry("gathering", Set.of("core", "calendar", "tools", "town")),
             Map.entry("animals", Set.of("core", "calendar", "economy", "player", "crops", "tools")),
-            Map.entry("minerals", Set.of("core", "tools"))
+            Map.entry("mining", Set.of("core", "tools"))
     );
 
     private static final Pattern DESCRIPTOR_CLASS_PATTERN =

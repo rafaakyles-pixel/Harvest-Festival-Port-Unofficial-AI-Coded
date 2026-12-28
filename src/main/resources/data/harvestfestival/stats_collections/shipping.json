@@ -4,5 +4,8 @@
   "icon": "harvestfestival:strawberry",
   "order": 0,
   "include_priced_items": true,
-  "item_tags": []
+  "item_tags": [],
+  "exclude_tags": [
+    "#harvestfestival:materials"
+  ]
 }

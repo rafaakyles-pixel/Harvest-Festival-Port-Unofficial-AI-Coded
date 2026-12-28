@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "harvestfestival:junk_ore",
+    "minecraft:copper_ingot",
+    "harvestfestival:silver",
+    "minecraft:gold_ingot",
+    "harvestfestival:mystril",
+    "harvestfestival:mythic_stone"
+  ]
+}

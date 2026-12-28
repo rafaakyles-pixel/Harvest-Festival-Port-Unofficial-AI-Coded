@@ -17,6 +17,71 @@
                    },
                    "minecraft:diamond_block",
                    "minecraft:emerald_block",
-                   "minecraft:lapis_block"
+                   "minecraft:lapis_block",
+                   "minecraft:amethyst_shard",
+                   {
+                       "id":  "#c:gems/amethyst",
+                       "required":  false
+                   },
+                   "harvestfestival:adamantite",
+                   {
+                       "id":  "#c:gems/adamantite",
+                       "required":  false
+                   },
+                   "harvestfestival:agate",
+                   {
+                       "id":  "#c:gems/agate",
+                       "required":  false
+                   },
+                   "harvestfestival:alexandrite",
+                   {
+                       "id":  "#c:gems/alexandrite",
+                       "required":  false
+                   },
+                   "harvestfestival:fluorite",
+                   {
+                       "id":  "#c:gems/fluorite",
+                       "required":  false
+                   },
+                   "harvestfestival:moon_stone",
+                   {
+                       "id":  "#c:gems/moon_stone",
+                       "required":  false
+                   },
+                   "harvestfestival:orichalc",
+                   {
+                       "id":  "#c:gems/orichalc",
+                       "required":  false
+                   },
+                   "harvestfestival:peridot",
+                   {
+                       "id":  "#c:gems/peridot",
+                       "required":  false
+                   },
+                   "harvestfestival:pink_diamond",
+                   {
+                       "id":  "#c:gems/pink_diamond",
+                       "required":  false
+                   },
+                   "harvestfestival:ruby",
+                   {
+                       "id":  "#c:gems/ruby",
+                       "required":  false
+                   },
+                   "harvestfestival:sand_rose",
+                   {
+                       "id":  "#c:gems/sand_rose",
+                       "required":  false
+                   },
+                   "harvestfestival:topaz",
+                   {
+                       "id":  "#c:gems/topaz",
+                       "required":  false
+                   },
+                   "harvestfestival:jade",
+                   {
+                       "id":  "#c:gems/jade",
+                       "required":  false
+                   }
                ]
 }

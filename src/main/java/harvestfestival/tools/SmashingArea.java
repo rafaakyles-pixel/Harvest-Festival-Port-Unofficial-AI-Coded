@@ -2,6 +2,7 @@ package harvestfestival.tools;
 
 import harvestfestival.core.SmashableContract;
 import harvestfestival.core.SoilContract;
+import harvestfestival.player.PlayerTracking;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -47,6 +48,14 @@ public final class SmashingArea {
         boolean setBlock(BlockPos pos, BlockState next);
         boolean remove(BlockPos pos);
         void drop(BlockPos pos, List<ItemStack> drops);
+
+        default void dropSmashed(
+                BlockPos pos,
+                BlockState state,
+                SmashableContract.Smashable smashable,
+                List<ItemStack> drops) {
+            drop(pos, drops);
+        }
     }
 
     public static boolean isAnchorEligible(SmashingToolItem tool, BlockState state, ItemStack stack) {
@@ -103,7 +112,7 @@ public final class SmashingArea {
                     : smashable.smashDrops(state, tool.tier().ordinal(), random);
             if (target.remove(pos)) {
                 if (!creative && !drops.isEmpty()) {
-                    target.drop(pos, drops);
+                    target.dropSmashed(pos, state, smashable, drops);
                 }
                 if (!creative && !task.getAsBoolean()) {
                     break;
@@ -159,6 +168,11 @@ public final class SmashingArea {
                     SoundSource.BLOCKS,
                     volume,
                     level.getRandom().nextFloat() + 0.5F);
+            PlayerTracking.learnNote(
+                    player,
+                    tool.smashToolType() == SmashableContract.ToolType.AXE
+                            ? AxeItem.AXE_NOTE_ID
+                            : HammerItem.HAMMER_NOTE_ID);
         }
         return count;
     }
@@ -210,6 +224,15 @@ public final class SmashingArea {
                         Block.popResource(level, pos, drop.copy());
                     }
                 }
+            }
+
+            @Override
+            public void dropSmashed(
+                    BlockPos pos,
+                    BlockState state,
+                    SmashableContract.Smashable smashable,
+                    List<ItemStack> drops) {
+                drop(pos, smashable.onSmashedDrops(level, player, pos, state, drops));
             }
         };
     }

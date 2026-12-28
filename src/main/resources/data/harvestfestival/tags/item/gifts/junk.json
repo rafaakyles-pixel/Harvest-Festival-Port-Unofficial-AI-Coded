@@ -45,6 +45,7 @@
                        "required":  false
                    },
                    "minecraft:slime_block",
-                   "#harvestfestival:field_resources"
+                   "#harvestfestival:field_resources",
+                   "harvestfestival:junk_ore"
                ]
 }

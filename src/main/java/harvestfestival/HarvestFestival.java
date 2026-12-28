@@ -90,6 +90,18 @@ public final class HarvestFestival {
         harvestfestival.animals.AnimalNetwork.register(modBus);
         harvestfestival.animals.AnimalEvents.register();
         harvestfestival.animals.AnimalDailyUpdates.register();
+        harvestfestival.mining.MiningContent.register(modBus);
+        harvestfestival.mining.MiningContent.setObtainedListener((player, stack) -> {
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                harvestfestival.player.PlayerTracking.markObtained(serverPlayer, stack);
+            }
+        });
+        harvestfestival.mining.MiningContent.setMiningNoteListener(player -> {
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                harvestfestival.player.PlayerTracking.learnNote(
+                        serverPlayer, harvestfestival.mining.MiningContent.MINING_NOTE_ID);
+            }
+        });
         harvestfestival.shops.ShopTransactions.setEntityPurchaseHandler(
                 harvestfestival.animals.AnimalEvents::spawnPurchasedAnimal);
         harvestfestival.gathering.GoddessRitualHandler.register();

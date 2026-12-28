@@ -106,15 +106,15 @@ O inventário separa comportamento ativo, vestígios comentados e integrações 
 - ~~Criatório flutuante, reprodução por dias, capacidade e desgaste~~ *(descartada)* — `BlockHatchery`, `ItemBlockFishing`, `TileHatchery`, `FishingAPI`.
 - ~~Coleção de peixes e associação de espécies reproduzíveis/iscas~~ *(descartada)* — `FishingAPI`, `PageFishing`, `TrackingServer`.
 
-## Mineração (`mining` → reduzida a `harvestfestival.minerals` em 06/12/2026)
+## Mineração (`mining` → restaurada em 27/12/2026 como `harvestfestival.mining`)
 
-> **Decisão do responsável (06/12/2026):** dimensão de mineração, andares, portal, elevador e animais sombrios descartados. Em seu lugar, `harvestfestival.minerals` adicionará os minérios/materiais no mundo (Overworld/Deepslate) para upgrades e loja do Brandon, usando tags `#c:ingots/copper` e `#c:ingots/gold` para os metais vanilla.
+> **Decisão do responsável (27/12/2026; substitui o descarte parcial de 06/12/2026):** dimensão de mineração original (modernizada para MC 26.2 / NeoForge), portal no `mining_hill`, escadas/buracos, elevador **apenas manual** (`ELEVATOR_CABLE`), `ESCAPE_ROPE`, regeneração diária e animais sombrios **voltam ao núcleo** em `harvestfestival.mining` (+ `.client`, `.command`), reaproveitando ao máximo materiais equivalentes do vanilla (`#c:ingots/copper`, `#c:ingots/gold`, `#c:gems/diamond`, `#c:gems/emerald`, `#c:gems/amethyst`). A ideia de Pedra-Mãe/Geodos fica adiada para pós-port em módulos isolados.
 
-- [ ] Dimensão de mineração, geração de andares/chunks, controle de minas e renovação de minérios — `HFMining`, `MiningProvider`, `MiningChunk`, `MineManager`, `MiningDaily`, `MiningRegistry` *(dimensão descartada)*.
-- [ ] Portal, escadas, elevador, teleporte e progresso de andar — `BlockPortal`, `BlockLadder`, `BlockElevator`, `TileElevator`, `ItemBlockElevator`, `TeleportPlayer`, `MiningHelper`, `PacketSyncMineFloor` *(descartado com a dimensão)*.
-- [ ] Minérios, pedras, chão de mina, materiais, gemas e utensílios de mineração — `BlockOre`, `BlockStone`, `BlockDirt`, `ItemMaterial`, `ItemMiningTool` *(portados apenas minérios/materiais/gemas em `harvestfestival.minerals`)*.
-- [ ] Loot por estação, faixa/exatidão/múltiplo/final de andar e itens já obtidos — `Seasonal`, `Obtained`, `FloorCondition`, `Between`, `Between100`, `Exact`, `EndsIn`, `From`, `MultipleOf`; `loot_tables/gameplay/mining/` *(descartado com a dimensão)*.
-- [ ] Animais sombrios e seus drops/invocadores — `EntityDarkChick`, `EntityDarkChicken`, `EntityDarkCow`, `EntityDarkSheep`, `ItemDarkDrop`, `ItemDarkSpawner` *(descartados)*.
+- [ ] Dimensão de mineração, geração de andares/chunks, controle de minas e renovação de minérios — `HFMining`, `MiningProvider`, `MiningChunk`, `MineManager`, `MiningDaily`, `MiningRegistry`.
+- [ ] Portal, escadas, elevador manual, teleporte e progresso de andar — `BlockPortal`, `BlockLadder`, `BlockElevator`, `TileElevator`, `ItemBlockElevator`, `TeleportPlayer`, `MiningHelper`, `PacketSyncMineFloor`.
+- [ ] Minérios, pedras, chão de mina, materiais/gemas (reaproveitando equivalentes vanilla) e utensílios de mineração — `BlockOre`, `BlockStone`, `BlockDirt`, `ItemMaterial`, `ItemMiningTool`.
+- [ ] Loot por estação, faixa/exatidão/múltiplo/final de andar e itens já obtidos — `Seasonal`, `Obtained`, `FloorCondition`, `Between`, `Between100`, `Exact`, `EndsIn`, `From`, `MultipleOf`; `loot_tables/gameplay/mining/`.
+- [ ] Animais sombrios e seus drops/invocadores — `EntityDarkChick`, `EntityDarkChicken`, `EntityDarkCow`, `EntityDarkSheep`, `ItemDarkDrop`, `ItemDarkSpawner`.
 
 ## Culinária (`cooking`) — **Descartada do núcleo (06/12/2026)**
 
@@ -188,7 +188,7 @@ Planejamento em 05/12/2026: fatia 23 testada e aprovada pelo responsável; prime
 - [x] Livro de estatísticas, coleções por tags e busca/filtros (Fatia 39-A/B) — `ItemBook`, `GuiStats`, `CollectionHelper`, `PageCollection`, `PageShipping`, `PageFishing`, `PageMining`, `PageCooking`.
 - [x] Notas de atividades, agricultura e cidade (8 notas na Fatia 39-B/45; `NoteRender*` pendentes) — `HFNotes`, `PageNotes`, `PageActivities`, `PageFarming`, `PageTown`, `PageOther`, `NoteRenderCursedTools`, `NoteRenderRepairing`, `NoteRenderUpgrading`.
 - [x] Páginas de missões (ativas/concluídas) e relações com NPCs (Fatia 39-A/B; animais na Fatia 48) — `PageQuests`, `PageRelationship`, `PageNPC`, `PageAnimals`.
-- [x] Calendário de parede, navegação entre datas e escolha única de aniversário (Fatia 38; `UI.0.x` pausada até Fatia 51) — `BlockCalendar`, `GuiCalendar`, `CalendarEntry`.
+- [x] Calendário de parede, navegação entre datas e escolha única de aniversário (Fatia 38; `UI.0.x` pausada até Fatia 53) — `BlockCalendar`, `GuiCalendar`, `CalendarEntry`.
 - [ ] Recebimento/leitura/remoção de cartas, aceite/rejeição e cartas festivas — `Letter`, `LetterHelper`, `LetterDataServer`, `LetterDataClient`, `LetterFestival`, `GuiLetter`, `PacketButtonAccept`, `PacketButtonReject`.
 - [x] Configuração de cliente consolidada (`HfClientConfig`, 5 seções, Fatia 40-B) — `HFGuiFactory`, `ConfigHelper`.
 

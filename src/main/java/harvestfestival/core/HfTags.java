@@ -45,6 +45,20 @@ public final class HfTags {
             Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "domesticatable/sheep"));
     public static final TagKey<EntityType<?>> DOMESTICATABLE_CHICKENS = TagKey.create(
             Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "domesticatable/chicken"));
+    public static final TagKey<Item> ORES = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "ores"));
+    public static final TagKey<Item> MATERIALS = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "materials"));
+    public static final TagKey<Item> UPGRADE_COPPER = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "upgrade_materials/copper"));
+    public static final TagKey<Item> UPGRADE_SILVER = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "upgrade_materials/silver"));
+    public static final TagKey<Item> UPGRADE_GOLD = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "upgrade_materials/gold"));
+    public static final TagKey<Item> UPGRADE_MYSTRIL = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "upgrade_materials/mystril"));
+    public static final TagKey<Item> UPGRADE_MYTHIC = TagKey.create(
+            Registries.ITEM, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "upgrade_materials/mythic"));
 
     private HfTags() {}
 }

@@ -1,5 +1,6 @@
 package harvestfestival.tools;
 
+import harvestfestival.player.PlayerTracking;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -255,6 +256,7 @@ public final class TreeTasks {
         if (!findTree(level, pos)) {
             return;
         }
+        PlayerTracking.learnNote(player, AxeItem.AXE_NOTE_ID);
         int hits = AxeChopState.hit(stack, pos);
         int required = axe.tier().axeTreeHits();
         event.setCanceled(true);

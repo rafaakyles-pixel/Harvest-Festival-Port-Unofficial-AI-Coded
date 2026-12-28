@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "#c:gems/adamantite",
+    "#c:gems/agate",
+    "#c:gems/alexandrite",
+    "#c:gems/fluorite",
+    "#c:gems/moon_stone",
+    "#c:gems/orichalc",
+    "#c:gems/peridot",
+    "#c:gems/pink_diamond",
+    "#c:gems/ruby",
+    "#c:gems/sand_rose",
+    "#c:gems/topaz",
+    "#c:gems/jade"
+  ]
+}

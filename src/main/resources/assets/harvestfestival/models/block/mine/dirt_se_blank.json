@@ -1,0 +1,6 @@
+{
+  "parent": "harvestfestival:block/mine/dirt_quad_se",
+  "textures": {
+    "top": "harvestfestival:block/mine/dirt_blank"
+  }
+}

@@ -1,6 +1,12 @@
 {
-  "values": [
-    "harvestfestival:boulder_small",
-    "harvestfestival:boulder_medium"
-  ]
+    "values":  [
+                   "harvestfestival:boulder_small",
+                   "harvestfestival:boulder_medium",
+                   "harvestfestival:mine_stone_decorative_blank",
+                   "harvestfestival:mine_stone_decorative_purple",
+                   "harvestfestival:mine_stone_decorative_silver",
+                   "harvestfestival:mine_stone_decorative_green",
+                   "harvestfestival:mine_stone_decorative_blue",
+                   "harvestfestival:mine_stone_decorative_red"
+               ]
 }

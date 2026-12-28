@@ -241,6 +241,22 @@ public final class CropTestSupport implements AutoCloseable {
         }
         for (var block : FieldResources.ALL.values()) block.get().asItem().builtInRegistryHolder()
                 .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        for (var item : harvestfestival.mining.MiningContent.ALL_MATERIALS.values()) item.get().builtInRegistryHolder()
+                .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        for (var block : harvestfestival.mining.MiningContent.ALL_ORES.values()) block.get().asItem().builtInRegistryHolder()
+                .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        for (var block : harvestfestival.mining.MiningContent.ALL_STONES.values()) block.get().asItem().builtInRegistryHolder()
+                .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        for (var block : harvestfestival.mining.MiningContent.ALL_DIRTS.values()) block.get().asItem().builtInRegistryHolder()
+                .bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        for (var item : List.of(
+                net.minecraft.world.item.Items.COPPER_INGOT,
+                net.minecraft.world.item.Items.GOLD_INGOT,
+                net.minecraft.world.item.Items.AMETHYST_SHARD,
+                net.minecraft.world.item.Items.DIAMOND,
+                net.minecraft.world.item.Items.EMERALD)) {
+            item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+        }
         for (var tree : OrchardContent.TREES.values()) for (var item : List.of(tree.seed().get(), tree.product().get(), tree.leaves().get().asItem()))
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
         OrchardContent.OLD.get().asItem().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());

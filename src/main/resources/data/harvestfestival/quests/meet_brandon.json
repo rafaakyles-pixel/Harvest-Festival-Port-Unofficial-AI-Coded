@@ -3,9 +3,37 @@
   "npc": "harvestfestival:brandon",
   "real_quest": false,
   "objective": {
-    "type": "talk"
+    "type": "deliver",
+    "item": "harvestfestival:junk_ore",
+    "count": 3,
+    "consume": false
   },
   "dialogues": {
+    "start": "harvestfestival.quest.meet_brandon.start",
+    "reminder": "harvestfestival.quest.meet_brandon.reminder",
     "complete": "harvestfestival.quest.meet_brandon.complete"
+  },
+  "start_reward": {
+    "items": [
+      {
+        "item": "harvestfestival:hammer",
+        "count": 1
+      }
+    ],
+    "notes": [
+      "harvestfestival:hammer"
+    ]
+  },
+  "reward": {
+    "items": [
+      {
+        "item": "harvestfestival:junk_ore",
+        "count": 10
+      }
+    ],
+    "notes": [
+      "harvestfestival:mining",
+      "harvestfestival:hammer"
+    ]
   }
 }

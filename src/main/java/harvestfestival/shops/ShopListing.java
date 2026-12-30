@@ -29,8 +29,21 @@ public record ShopListing(
         Optional<Identifier> demolishBuilding,
         long refund,
         DateGate dateGate,
-        Presentation presentation
+        Presentation presentation,
+        Optional<Identifier> requiresObtained
 ) {
+    private record UnlockGate(
+            Optional<Identifier> requiresQuest,
+            boolean requiresMarriageEligible,
+            Optional<Identifier> requiresObtained
+    ) {
+        static final MapCodec<UnlockGate> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(UnlockGate::requiresQuest),
+                Codec.BOOL.optionalFieldOf("requires_marriage_eligible", false).forGetter(UnlockGate::requiresMarriageEligible),
+                Identifier.CODEC.optionalFieldOf("requires_obtained").forGetter(UnlockGate::requiresObtained)
+        ).apply(i, UnlockGate::new));
+    }
+
     public record Presentation(Optional<Identifier> spawnEntity, String displayNameKey, String tooltipKey) {
         public static final Presentation NONE = new Presentation(Optional.empty(), "", "");
 
@@ -166,7 +179,28 @@ public record ShopListing(
             long refund,
             DateGate dateGate) {
         this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, notes,
-                materials, buildingId, requiresBuildings, demolishBuilding, refund, dateGate, Presentation.NONE);
+                materials, buildingId, requiresBuildings, demolishBuilding, refund, dateGate, Presentation.NONE, Optional.empty());
+    }
+
+    public ShopListing(
+            String id,
+            Identifier item,
+            int count,
+            long cost,
+            List<Season> seasons,
+            Optional<Integer> stock,
+            Optional<Identifier> requiresQuest,
+            boolean requiresMarriageEligible,
+            List<Identifier> notes,
+            List<ShopMaterialRequirement> materials,
+            Optional<Identifier> buildingId,
+            List<Identifier> requiresBuildings,
+            Optional<Identifier> demolishBuilding,
+            long refund,
+            DateGate dateGate,
+            Presentation presentation) {
+        this(id, item, count, cost, seasons, stock, requiresQuest, requiresMarriageEligible, notes,
+                materials, buildingId, requiresBuildings, demolishBuilding, refund, dateGate, presentation, Optional.empty());
     }
 
     public static final Codec<ShopListing> CODEC = RecordCodecBuilder.<RawListing>create(i -> i.group(
@@ -182,8 +216,7 @@ public record ShopListing(
                     .optionalFieldOf("cost").forGetter(RawListing::cost),
             Season.CODEC.listOf().optionalFieldOf("seasons", List.of()).forGetter(RawListing::seasons),
             Codec.intRange(1, MAX_STOCK).optionalFieldOf("stock").forGetter(RawListing::stock),
-            Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(RawListing::requiresQuest),
-            Codec.BOOL.optionalFieldOf("requires_marriage_eligible", false).forGetter(RawListing::requiresMarriageEligible),
+            UnlockGate.MAP_CODEC.forGetter(RawListing::unlockGate),
             Identifier.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(RawListing::notes),
             ShopMaterialRequirement.CODEC.listOf().optionalFieldOf("materials", List.of()).forGetter(RawListing::materials),
             Identifier.CODEC.optionalFieldOf("building_id").forGetter(RawListing::buildingId),
@@ -224,8 +257,8 @@ public record ShopListing(
                         resolvedCost,
                         raw.seasons(),
                         raw.stock(),
-                        raw.requiresQuest(),
-                        raw.requiresMarriageEligible(),
+                        raw.unlockGate().requiresQuest(),
+                        raw.unlockGate().requiresMarriageEligible(),
                         raw.notes(),
                         raw.materials(),
                         raw.buildingId(),
@@ -233,7 +266,8 @@ public record ShopListing(
                         raw.demolishBuilding(),
                         raw.refund(),
                         raw.dateGate(),
-                        raw.presentation()));
+                        raw.presentation(),
+                        raw.unlockGate().requiresObtained()));
             },
             listing -> DataResult.success(new RawListing(
                     listing.id(),
@@ -242,8 +276,7 @@ public record ShopListing(
                     Optional.of(listing.cost()),
                     listing.seasons(),
                     listing.stock(),
-                    listing.requiresQuest(),
-                    listing.requiresMarriageEligible(),
+                    new UnlockGate(listing.requiresQuest(), listing.requiresMarriageEligible(), listing.requiresObtained()),
                     listing.notes(),
                     listing.materials(),
                     listing.buildingId(),
@@ -292,6 +325,7 @@ public record ShopListing(
             throw new IllegalArgumentException("Shop listing refund requires demolishBuilding: " + id);
         }
         dateGate = dateGate == null ? DateGate.NONE : dateGate;
+        requiresObtained = requiresObtained == null ? Optional.empty() : requiresObtained;
     }
 
     public int minYear() {
@@ -343,20 +377,44 @@ public record ShopListing(
     }
 
     public boolean isUnlocked(Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return isUnlocked(completedQuests, marriageEligible, id -> false);
+    }
+
+    public boolean isUnlocked(
+            Predicate<Identifier> completedQuests,
+            boolean marriageEligible,
+            Predicate<Identifier> obtainedItems) {
         return (requiresQuest.isEmpty() || completedQuests.test(requiresQuest.get()))
-                && (!requiresMarriageEligible || marriageEligible);
+                && (!requiresMarriageEligible || marriageEligible)
+                && (requiresObtained.isEmpty() || (obtainedItems != null && obtainedItems.test(requiresObtained.get())));
     }
 
     public boolean isAvailableFor(Season season, Predicate<Identifier> completedQuests) {
-        return isAvailableFor(season, completedQuests, false);
+        return isAvailableFor(season, completedQuests, false, id -> false);
     }
 
     public boolean isAvailableFor(Season season, Predicate<Identifier> completedQuests, boolean marriageEligible) {
-        return isAvailableIn(season) && isUnlocked(completedQuests, marriageEligible);
+        return isAvailableFor(season, completedQuests, marriageEligible, id -> false);
+    }
+
+    public boolean isAvailableFor(
+            Season season,
+            Predicate<Identifier> completedQuests,
+            boolean marriageEligible,
+            Predicate<Identifier> obtainedItems) {
+        return isAvailableIn(season) && isUnlocked(completedQuests, marriageEligible, obtainedItems);
     }
 
     public boolean isAvailableFor(CalendarDate date, Predicate<Identifier> completedQuests, boolean marriageEligible) {
-        return isAvailableIn(date.season()) && isAvailableOn(date) && isUnlocked(completedQuests, marriageEligible);
+        return isAvailableFor(date, completedQuests, marriageEligible, id -> false);
+    }
+
+    public boolean isAvailableFor(
+            CalendarDate date,
+            Predicate<Identifier> completedQuests,
+            boolean marriageEligible,
+            Predicate<Identifier> obtainedItems) {
+        return isAvailableIn(date.season()) && isAvailableOn(date) && isUnlocked(completedQuests, marriageEligible, obtainedItems);
     }
 
     public boolean hasStockLimit() {
@@ -375,8 +433,7 @@ public record ShopListing(
             Optional<Long> cost,
             List<Season> seasons,
             Optional<Integer> stock,
-            Optional<Identifier> requiresQuest,
-            boolean requiresMarriageEligible,
+            UnlockGate unlockGate,
             List<Identifier> notes,
             List<ShopMaterialRequirement> materials,
             Optional<Identifier> buildingId,

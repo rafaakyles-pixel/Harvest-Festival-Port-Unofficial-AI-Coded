@@ -223,6 +223,106 @@
             { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_blessed" },
             { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_blessed" }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:hoe_cursed",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:season", "season": "winter" },
+            { "condition": "harvestfestival:exact", "value": 39 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_mystril" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:axe_cursed",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:season", "season": "winter" },
+            { "condition": "harvestfestival:exact", "value": 49 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_mystril" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:hammer_cursed",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:season", "season": "winter" },
+            { "condition": "harvestfestival:exact", "value": 59 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_mystril" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:watering_can_cursed",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:season", "season": "winter" },
+            { "condition": "harvestfestival:exact", "value": 69 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_mystril" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "harvestfestival:sickle_cursed",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 0, "max": 1 }
+            }
+          ],
+          "conditions": [
+            { "condition": "harvestfestival:season", "season": "winter" },
+            { "condition": "harvestfestival:exact", "value": 79 },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hoe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:axe_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:hammer_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:watering_can_mystril" },
+            { "condition": "harvestfestival:obtained", "item": "harvestfestival:sickle_mystril" }
+          ]
         }
       ]
     }

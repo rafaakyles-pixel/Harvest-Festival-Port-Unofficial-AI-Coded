@@ -24,11 +24,12 @@ class FarmToolTest {
         return new ToolEffortSettings.Rule(consume, 27, true, true, true, false, false, true, false, false, true, false);
     }
     @Test void bundledTiersHaveIndependentAreasCostsAndDurability() {
-        assertEquals(List.of(128,256,768,1152,3456), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::durability).toList());
-        assertEquals(List.of(0,1,2,3,5), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::hoeFront).toList());
-        assertEquals(List.of(0,0,2,2,2), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::waterFront).toList());
-        assertEquals(List.of(0,1,1,2,3), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::waterSides).toList());
-        assertEquals(List.of(3F,2.5F,2F,2F,1.5F), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::effort).toList());
+        assertEquals(List.of(128,256,768,1152,3456,6912,6912,13824), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::durability).toList());
+        assertEquals(List.of(0,1,2,3,5,11,11,17), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::hoeFront).toList());
+        assertEquals(List.of(0,0,0,0,0,1,1,2), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::hoeSides).toList());
+        assertEquals(List.of(0,0,2,2,2,5,5,11), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::waterFront).toList());
+        assertEquals(List.of(0,1,1,2,3,6,6,10), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::waterSides).toList());
+        assertEquals(List.of(3F,2.5F,2F,2F,1.5F,25F,1F,0.5F), java.util.Arrays.stream(ToolTier.values()).map(ToolTier::effort).toList());
     }
     @Test void chargeAccumulatesOnlyCompleteSecondsAndPersistsThroughTasks() {
         var initial = new FarmToolState(42,0,false);
@@ -97,7 +98,7 @@ class FarmToolTest {
     @Test void corruptOrIncompatibleChargeDoesNotResetOrEnableTool() throws Exception {
         try (var fixture = new CropTestSupport(directory)) {
             for (String json : List.of("{}","null","[]","{\"level\":1,\"charge\":true}","{\"level\":1,\"charge\":1.5}",
-                    "{\"level\":1,\"charge\":\"1\"}","{\"level\":1,\"charge\":5}","{\"level\":101,\"charge\":0}",
+                    "{\"level\":1,\"charge\":\"1\"}","{\"level\":1,\"charge\":7}","{\"level\":101,\"charge\":0}",
                     "{\"level\":true,\"charge\":0}","{\"level\":\"1\",\"charge\":0}","{\"level\":1e999,\"charge\":0}")) {
                 var state=FarmToolState.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseString(json)).getOrThrow();
                 assertEquals(FarmToolState.INVALID,state,json);

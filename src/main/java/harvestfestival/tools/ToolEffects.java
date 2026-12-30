@@ -24,6 +24,13 @@ public final class ToolEffects {
                     -0.50000000596046448D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
             .addAttributeModifier(Attributes.ATTACK_SPEED, Identifier.parse("harvestfestival:exhaustion_attack"),
                     -0.50000000596046448D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    public static final DeferredHolder<MobEffect, MobEffect> CURSED = EFFECTS.register("cursed", () -> new Effect(0x660000)
+            .addAttributeModifier(Attributes.MAX_HEALTH, Identifier.parse("harvestfestival:cursed_health"),
+                    -0.33D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.parse("harvestfestival:cursed_speed"),
+                    -0.03000000596046448D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(Attributes.ATTACK_DAMAGE, Identifier.parse("harvestfestival:cursed_attack"),
+                    -0.20000000596046448D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     private ToolEffects() {}
     public static void register(IEventBus bus) { EFFECTS.register(bus); }
 }

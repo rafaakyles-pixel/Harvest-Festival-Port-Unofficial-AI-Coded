@@ -59,7 +59,7 @@ public abstract class SmashingToolItem extends Item {
         int damage = tool.getOrDefault(DataComponents.DAMAGE, 0);
         FarmToolState state = tool.getOrDefault(ToolContent.FARM_TOOL_STATE.get(), FarmToolState.NEW);
         boolean usable = state.validFor(smashing.tier) && damage < smashing.tier.durability();
-        return new SmashableContract.ToolMatch(smashing.smashToolType(), smashing.tier.ordinal(), usable);
+        return new SmashableContract.ToolMatch(smashing.smashToolType(), smashing.tier.toolLevel(), usable);
     }
 
     public static boolean allowsTierHarvest(ToolTier tier, BlockState state) {
@@ -67,7 +67,7 @@ public abstract class SmashingToolItem extends Item {
             case BASIC -> !state.is(BlockTags.INCORRECT_FOR_STONE_TOOL);
             case COPPER -> !state.is(BlockTags.INCORRECT_FOR_IRON_TOOL);
             case SILVER -> !state.is(BlockTags.INCORRECT_FOR_DIAMOND_TOOL);
-            case GOLD, MYSTRIL -> !state.is(BlockTags.INCORRECT_FOR_NETHERITE_TOOL);
+            case GOLD, MYSTRIL, CURSED, BLESSED, MYTHIC -> !state.is(BlockTags.INCORRECT_FOR_NETHERITE_TOOL);
         };
     }
 

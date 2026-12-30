@@ -5,6 +5,9 @@
     "harvestfestival:sickle_copper",
     "harvestfestival:sickle_silver",
     "harvestfestival:sickle_gold",
-    "harvestfestival:sickle_mystril"
+    "harvestfestival:sickle_mystril",
+    "harvestfestival:sickle_cursed",
+    "harvestfestival:sickle_blessed",
+    "harvestfestival:sickle_mythic"
   ]
 }

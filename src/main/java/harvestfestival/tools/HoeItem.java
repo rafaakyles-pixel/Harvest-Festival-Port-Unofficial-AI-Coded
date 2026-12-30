@@ -69,9 +69,12 @@ public final class HoeItem extends Item {
         int elapsed = USE_DURATION - remaining;
         if (!level.isClientSide() && entity instanceof Player player && elapsed > 0 && elapsed % 20 == 0) {
             int charge = FarmToolState.get(stack).charge(tier, elapsed).charge();
-            if (charge != FarmToolState.get(stack).charge())
-                player.sendOverlayMessage(Component.translatable("tooltip.harvestfestival.hoe.charging", 1 + ToolTier.charged(charge).hoeFront())
+            if (charge != FarmToolState.get(stack).charge()) {
+                ToolTier charged = ToolTier.forChargeLevel(charge);
+                player.sendOverlayMessage(Component.translatable("tooltip.harvestfestival.hoe.charging",
+                        1 + 2 * charged.hoeSides(), 1 + charged.hoeFront())
                         .withStyle(ChatFormatting.GREEN));
+            }
         }
     }
     @Override public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {

@@ -1,5 +1,6 @@
 package harvestfestival.tools;
 
+import harvestfestival.core.HfCommonConfig;
 import harvestfestival.core.SmashableContract;
 import harvestfestival.core.SoilContract;
 import harvestfestival.player.PlayerTracking;
@@ -110,7 +111,7 @@ public final class SmashingArea {
                 continue;
             }
             SmashableContract.Smashable smashable = SmashableContract.asSmashable(state);
-            if (smashable == null || !smashable.canSmashWith(state, tool.smashToolType(), tool.tier().ordinal())) {
+            if (smashable == null || !smashable.canSmashWith(state, tool.smashToolType(), tool.tier().toolLevel())) {
                 continue;
             }
             if (!target.canBreak(pos, state)) {
@@ -118,7 +119,7 @@ public final class SmashingArea {
             }
             List<ItemStack> drops = creative
                     ? List.of()
-                    : target.computeSmashDrops(pos, state, smashable, tool.tier().ordinal(), random);
+                    : target.computeSmashDrops(pos, state, smashable, tool.tier().toolLevel(), random);
             if (target.remove(pos)) {
                 if (!creative) {
                     target.dropSmashed(pos, state, smashable, drops);
@@ -130,6 +131,18 @@ public final class SmashingArea {
             }
         }
         return count;
+    }
+
+    public static BlockPos resolveDropPos(
+            HfCommonConfig.SmashDropLocation mode,
+            BlockPos brokenPos,
+            BlockPos anchorPos,
+            BlockPos playerPos) {
+        return switch (mode) {
+            case BLOCK -> brokenPos;
+            case ANCHOR -> anchorPos;
+            case PLAYER -> playerPos;
+        };
     }
 
     public static int performJumpSmash(
@@ -145,7 +158,7 @@ public final class SmashingArea {
                 stack,
                 creative,
                 level.getRandom(),
-                world(level, player, stack),
+                world(level, player, stack, anchor),
                 () -> SmashingToolItem.performTask(
                         stack,
                         tool.tier(),
@@ -186,7 +199,7 @@ public final class SmashingArea {
         return count;
     }
 
-    private static Target world(ServerLevel level, ServerPlayer player, ItemStack stack) {
+    private static Target world(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos anchor) {
         return new Target() {
             @Override
             public boolean available(BlockPos pos) {
@@ -228,9 +241,11 @@ public final class SmashingArea {
 
             @Override
             public void drop(BlockPos pos, List<ItemStack> drops) {
+                BlockPos dropPos = resolveDropPos(
+                        HfCommonConfig.smashDropLocation(), pos, anchor, player.blockPosition());
                 for (ItemStack drop : drops) {
                     if (!drop.isEmpty()) {
-                        Block.popResource(level, pos, drop.copy());
+                        Block.popResource(level, dropPos, drop.copy());
                     }
                 }
             }

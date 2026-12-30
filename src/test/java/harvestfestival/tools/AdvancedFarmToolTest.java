@@ -54,7 +54,7 @@ class AdvancedFarmToolTest {
             assertEquals(HoeItem.UseAction.APPLY,HoeItem.startAction(tier,full,false));
             assertEquals(HoeItem.UseAction.DISCHARGE,HoeItem.startAction(tier,full,true));
             assertEquals(0,full.discharge().charge());
-            for(int count=0;count<=4;count++) {
+            for(int count=0;count<=ToolTier.MAX_CHARGE;count++) {
                 var state=FarmToolState.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseString("{\"level\":42,\"charge\":"+count+"}")).getOrThrow();
                 assertEquals(new FarmToolState(42,count,false),state);
                 var stack=new ItemStack(item);stack.set(ToolContent.FARM_TOOL_STATE.get(),state);
@@ -65,7 +65,7 @@ class AdvancedFarmToolTest {
                     codec.encode(buffer,state);assertEquals(state,codec.decode(buffer));
                 } finally {buffer.release();}
             }
-            assertEquals(FarmToolState.INVALID,FarmToolState.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseString("{\"level\":42,\"charge\":5}")).getOrThrow());
+            assertEquals(FarmToolState.INVALID,FarmToolState.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseString("{\"level\":42,\"charge\":7}")).getOrThrow());
         }
     }
     private void water(WateringCanItem item,int soils) throws Exception {

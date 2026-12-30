@@ -280,6 +280,28 @@ class NotesKnowledgeTest {
         assertTrue(chickenHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_happiness")));
         assertTrue(chickenHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:care_stress")));
 
+        // 8. Mining declarative note triggers (meet_brandon, general axe/hammer, miner mine_elevator)
+        QuestDefinition meetBrandon = QuestDefinition.CODEC.parse(
+                JsonOps.INSTANCE, readJson("data/harvestfestival/quests/meet_brandon.json")).getOrThrow();
+        var brandonHolder = new AttachmentHolder() {};
+        assertTrue(QuestActions.grantStartNoteRewards(brandonHolder, meetBrandon));
+        assertTrue(brandonHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:hammer")));
+        assertTrue(QuestActions.grantNoteRewards(brandonHolder, meetBrandon));
+        assertTrue(brandonHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:mining")));
+
+        var axeHolder = new AttachmentHolder() {};
+        assertTrue(ShopTransactions.recordPurchasedNotes(axeHolder, general.findListing("axe").orElseThrow()));
+        assertTrue(axeHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:axe")));
+        var hammerHolder = new AttachmentHolder() {};
+        assertTrue(ShopTransactions.recordPurchasedNotes(hammerHolder, general.findListing("hammer").orElseThrow()));
+        assertTrue(hammerHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:hammer")));
+
+        ShopDefinition miner = ShopDefinition.CODEC.parse(
+                JsonOps.INSTANCE, readJson("data/harvestfestival/shops/miner.json")).getOrThrow();
+        var elevHolder = new AttachmentHolder() {};
+        assertTrue(ShopTransactions.recordPurchasedNotes(elevHolder, miner.findListing("mine_elevator").orElseThrow()));
+        assertTrue(elevHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:elevator")));
+
         // Verify chat notification formatting for normal vs secret note
         Component normalMsg = NoteDefinition.buildLearnedMessage(
                 Identifier.parse("harvestfestival:farming"),

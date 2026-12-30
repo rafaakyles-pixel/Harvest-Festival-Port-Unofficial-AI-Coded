@@ -1,10 +1,13 @@
 {
+  "replace": false,
   "values": [
     "harvestfestival:hoe",
     "harvestfestival:hoe_copper",
     "harvestfestival:hoe_silver",
     "harvestfestival:hoe_gold",
-    "harvestfestival:hoe_mystril"
-  ],
-  "replace": false
+    "harvestfestival:hoe_mystril",
+    "harvestfestival:hoe_cursed",
+    "harvestfestival:hoe_blessed",
+    "harvestfestival:hoe_mythic"
+  ]
 }

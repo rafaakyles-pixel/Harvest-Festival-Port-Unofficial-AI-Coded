@@ -25,6 +25,7 @@ class QuestRegistryTest {
             "meet_ashlee",
             "open_wednesdays",
             "sell_sprinkler",
+            "sell_ores",
             "tutorial_intro",
             "tutorial_carpenter",
             "trade_carpenter",
@@ -222,6 +223,56 @@ class QuestRegistryTest {
         assertEquals(15_000, sprinkler.minRelationship());
         assertEquals(List.of(Identifier.parse("harvestfestival:tutorial_carpenter")), sprinkler.requiresQuests());
         assertEquals(Identifier.parse("harvestfestival:iron_sprinkler"), sprinkler.reward().items().getFirst().item());
+
+        QuestDefinition meetBrandon = table.byId().get(Identifier.parse("harvestfestival:meet_brandon"));
+        assertNotNull(meetBrandon);
+        assertEquals(Identifier.parse("harvestfestival:brandon"), meetBrandon.npcId());
+        assertFalse(meetBrandon.realQuest());
+        assertEquals(QuestDefinition.ObjectiveType.DELIVER, meetBrandon.objective().type());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:junk_ore")),
+                meetBrandon.objective().item().orElseThrow().item());
+        assertEquals(3, meetBrandon.objective().count());
+        assertFalse(meetBrandon.objective().consume());
+        assertEquals(1, meetBrandon.startReward().items().size());
+        assertEquals(Identifier.parse("harvestfestival:hammer"), meetBrandon.startReward().items().getFirst().item());
+        assertEquals(List.of(Identifier.parse("harvestfestival:hammer")), meetBrandon.startReward().notes());
+        assertEquals(1, meetBrandon.reward().items().size());
+        assertEquals(Identifier.parse("harvestfestival:junk_ore"), meetBrandon.reward().items().getFirst().item());
+        assertEquals(10, meetBrandon.reward().items().getFirst().count());
+        assertEquals(List.of(
+                Identifier.parse("harvestfestival:mining"),
+                Identifier.parse("harvestfestival:hammer")), meetBrandon.reward().notes());
+
+        // Verify QuestEngine flow for meet_brandon: ACCEPT -> STARTED(startReward) -> REMINDER -> DELIVER -> COMPLETED(consume=false)
+        QuestProgressData empty = QuestProgressData.EMPTY;
+        var offerAccept = QuestEngine.selectOffer(List.of(meetBrandon), empty, 0, q -> false).orElseThrow();
+        assertEquals(QuestEngine.ActionKind.ACCEPT, offerAccept.kind());
+        var started = QuestEngine.evaluateAction(meetBrandon, empty, 0, false);
+        assertEquals(QuestEngine.TransitionResultKind.STARTED, started.kind());
+        assertTrue(started.shouldGrantStartRewards());
+        QuestProgressData active = empty.start(meetBrandon.id());
+        var offerReminder = QuestEngine.selectOffer(List.of(meetBrandon), active, 0, q -> false).orElseThrow();
+        assertEquals(QuestEngine.ActionKind.REMINDER, offerReminder.kind());
+        var reminder = QuestEngine.evaluateAction(meetBrandon, active, 0, false);
+        assertEquals(QuestEngine.TransitionResultKind.REMINDER, reminder.kind());
+        var offerDeliver = QuestEngine.selectOffer(List.of(meetBrandon), active, 0, q -> true).orElseThrow();
+        assertEquals(QuestEngine.ActionKind.DELIVER, offerDeliver.kind());
+        var completed = QuestEngine.evaluateAction(meetBrandon, active, 0, true);
+        assertEquals(QuestEngine.TransitionResultKind.COMPLETED, completed.kind());
+        assertFalse(completed.shouldConsumeItems());
+        assertTrue(completed.shouldGrantRewards());
+        assertTrue(completed.markCompleted());
+
+        QuestDefinition sellOres = table.byId().get(Identifier.parse("harvestfestival:sell_ores"));
+        assertNotNull(sellOres);
+        assertEquals(Identifier.parse("harvestfestival:brandon"), sellOres.npcId());
+        assertTrue(sellOres.realQuest());
+        assertEquals(15_000, sellOres.minRelationship());
+        assertEquals(List.of(Identifier.parse("harvestfestival:meet_brandon")), sellOres.requiresQuests());
+        assertEquals(QuestDefinition.ObjectiveType.TALK, sellOres.objective().type());
+        assertEquals(1, sellOres.reward().items().size());
+        assertEquals(Identifier.parse("minecraft:diamond"), sellOres.reward().items().getFirst().item());
+        assertEquals(1, sellOres.reward().items().getFirst().count());
 
         for (String suffix : List.of("talk", "accept", "deliver", "reminder")) {
             String key = "harvestfestival.npc.tooltip.quest." + suffix;

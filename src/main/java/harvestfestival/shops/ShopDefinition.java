@@ -177,25 +177,49 @@ public record ShopDefinition(
 
     public List<ShopListing> buyListingsFor(
             Season season, Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return buyListingsFor(season, completedQuests, marriageEligible, id -> false);
+    }
+
+    public List<ShopListing> buyListingsFor(
+            Season season,
+            Predicate<Identifier> completedQuests,
+            boolean marriageEligible,
+            Predicate<Identifier> obtainedItems) {
         return listings.stream()
                 .filter(listing -> !listing.isDemolition()
-                        && listing.isAvailableFor(season, completedQuests, marriageEligible))
+                        && listing.isAvailableFor(season, completedQuests, marriageEligible, obtainedItems))
                 .toList();
     }
 
     public List<ShopListing> buyListingsFor(
             CalendarDate date, Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return buyListingsFor(date, completedQuests, marriageEligible, id -> false);
+    }
+
+    public List<ShopListing> buyListingsFor(
+            CalendarDate date,
+            Predicate<Identifier> completedQuests,
+            boolean marriageEligible,
+            Predicate<Identifier> obtainedItems) {
         return listings.stream()
                 .filter(listing -> !listing.isDemolition()
-                        && listing.isAvailableFor(date, completedQuests, marriageEligible))
+                        && listing.isAvailableFor(date, completedQuests, marriageEligible, obtainedItems))
                 .toList();
     }
 
     public List<ShopListing> demolishListingsFor(
             Season season, Predicate<Identifier> completedQuests, boolean marriageEligible) {
+        return demolishListingsFor(season, completedQuests, marriageEligible, id -> false);
+    }
+
+    public List<ShopListing> demolishListingsFor(
+            Season season,
+            Predicate<Identifier> completedQuests,
+            boolean marriageEligible,
+            Predicate<Identifier> obtainedItems) {
         return listings.stream()
                 .filter(listing -> listing.isDemolition()
-                        && listing.isAvailableFor(season, completedQuests, marriageEligible))
+                        && listing.isAvailableFor(season, completedQuests, marriageEligible, obtainedItems))
                 .toList();
     }
 

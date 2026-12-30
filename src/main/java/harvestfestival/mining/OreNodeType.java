@@ -85,7 +85,7 @@ public enum OreNodeType {
         return toolLevel;
     }
 
-    /** ToolTier ordinal required by SmashableContract (BASIC=0, COPPER=1, SILVER=2, GOLD=3). */
+    /** ToolTier toolLevel required by SmashableContract (BASIC=0, COPPER=1, SILVER=2, GOLD=3). */
     public int requiredSmashTier() {
         return toolLevel - 1;
     }

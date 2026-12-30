@@ -157,6 +157,7 @@ public final class CropTestSupport implements AutoCloseable {
         files.add("harvestfestival/tags/block/smashable/hammer.json");
         files.add("harvestfestival/tags/block/hammer_mineable_stone.json");
         files.add("minecraft/tags/item/axes.json");
+        files.add("minecraft/tags/item/hoes.json");
         files.add("minecraft/tags/item/pickaxes.json");
         files.add("minecraft/tags/block/mineable/axe.json");
         files.add("minecraft/tags/block/mineable/pickaxe.json");
@@ -254,7 +255,17 @@ public final class CropTestSupport implements AutoCloseable {
                 harvestfestival.mining.MiningContent.MINE_LADDER.get().asItem(),
                 harvestfestival.mining.MiningContent.MINE_LADDER_DECORATIVE.get().asItem(),
                 harvestfestival.mining.MiningContent.ESCAPE_ROPE.get(),
-                harvestfestival.mining.MiningContent.ELEVATOR_CABLE.get())) {
+                harvestfestival.mining.MiningContent.ELEVATOR_CABLE.get(),
+                harvestfestival.mining.MiningContent.BLACK_FEATHER.get(),
+                harvestfestival.mining.MiningContent.BLACK_LEATHER.get(),
+                harvestfestival.mining.MiningContent.DARK_COW_SPAWNER.get(),
+                harvestfestival.mining.MiningContent.DARK_SHEEP_SPAWNER.get(),
+                harvestfestival.mining.MiningContent.DARK_CHICKEN_SPAWNER.get(),
+                harvestfestival.mining.MiningContent.DARK_CHICK_SPAWNER.get(),
+                net.minecraft.world.item.Items.CHICKEN,
+                net.minecraft.world.item.Items.BEEF,
+                net.minecraft.world.item.Items.WOOL.gray(),
+                net.minecraft.world.item.Items.MUTTON)) {
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
         }
         harvestfestival.mining.MiningContent.MINE_ELEVATOR_ITEM.get().builtInRegistryHolder()
@@ -311,19 +322,34 @@ public final class CropTestSupport implements AutoCloseable {
         }
         harvestfestival.tools.ToolContent.SICKLE.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder()
                 .set(DataComponents.MAX_STACK_SIZE, 1).set(DataComponents.MAX_DAMAGE, 128).set(DataComponents.DAMAGE, 0).build());
-        for (var sickle : List.of(harvestfestival.tools.ToolContent.SICKLE_COPPER.get(),harvestfestival.tools.ToolContent.SICKLE_SILVER.get(), harvestfestival.tools.ToolContent.SICKLE_GOLD.get(), harvestfestival.tools.ToolContent.SICKLE_MYSTRIL.get())) {
+        for (var sickle : List.of(
+                harvestfestival.tools.ToolContent.SICKLE_COPPER.get(),
+                harvestfestival.tools.ToolContent.SICKLE_SILVER.get(),
+                harvestfestival.tools.ToolContent.SICKLE_GOLD.get(),
+                harvestfestival.tools.ToolContent.SICKLE_MYSTRIL.get(),
+                harvestfestival.tools.ToolContent.SICKLE_CURSED.get(),
+                harvestfestival.tools.ToolContent.SICKLE_BLESSED.get(),
+                harvestfestival.tools.ToolContent.SICKLE_MYTHIC.get())) {
             sickle.builtInRegistryHolder().bindComponents(DataComponentMap.builder()
                     .set(DataComponents.MAX_STACK_SIZE, 1).set(DataComponents.MAX_DAMAGE, sickle.tier().durability()).set(DataComponents.DAMAGE, 0).build());
         }
-        for (var item : List.of(harvestfestival.tools.ToolContent.HOE.get(), harvestfestival.tools.ToolContent.HOE_COPPER.get(),
-                harvestfestival.tools.ToolContent.HOE_SILVER.get(), harvestfestival.tools.ToolContent.HOE_GOLD.get(), harvestfestival.tools.ToolContent.HOE_MYSTRIL.get())) {
+        for (var item : List.of(
+                harvestfestival.tools.ToolContent.HOE.get(),
+                harvestfestival.tools.ToolContent.HOE_COPPER.get(),
+                harvestfestival.tools.ToolContent.HOE_SILVER.get(),
+                harvestfestival.tools.ToolContent.HOE_GOLD.get(),
+                harvestfestival.tools.ToolContent.HOE_MYSTRIL.get(),
+                harvestfestival.tools.ToolContent.HOE_CURSED.get(),
+                harvestfestival.tools.ToolContent.HOE_BLESSED.get(),
+                harvestfestival.tools.ToolContent.HOE_MYTHIC.get())) {
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1)
                     .set(DataComponents.MAX_DAMAGE, item.tier().durability()).set(DataComponents.DAMAGE, 0).build());
         }
         for (var item : List.of(
                 harvestfestival.tools.ToolContent.AXE.get(), harvestfestival.tools.ToolContent.AXE_COPPER.get(),
                 harvestfestival.tools.ToolContent.AXE_SILVER.get(), harvestfestival.tools.ToolContent.AXE_GOLD.get(),
-                harvestfestival.tools.ToolContent.AXE_MYSTRIL.get())) {
+                harvestfestival.tools.ToolContent.AXE_MYSTRIL.get(), harvestfestival.tools.ToolContent.AXE_CURSED.get(),
+                harvestfestival.tools.ToolContent.AXE_BLESSED.get(), harvestfestival.tools.ToolContent.AXE_MYTHIC.get())) {
             var modifiers = net.minecraft.world.item.component.ItemAttributeModifiers.builder()
                     .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
                             new net.minecraft.world.entity.ai.attributes.AttributeModifier(
@@ -346,7 +372,8 @@ public final class CropTestSupport implements AutoCloseable {
         for (var item : List.of(
                 harvestfestival.tools.ToolContent.HAMMER.get(), harvestfestival.tools.ToolContent.HAMMER_COPPER.get(),
                 harvestfestival.tools.ToolContent.HAMMER_SILVER.get(), harvestfestival.tools.ToolContent.HAMMER_GOLD.get(),
-                harvestfestival.tools.ToolContent.HAMMER_MYSTRIL.get())) {
+                harvestfestival.tools.ToolContent.HAMMER_MYSTRIL.get(), harvestfestival.tools.ToolContent.HAMMER_CURSED.get(),
+                harvestfestival.tools.ToolContent.HAMMER_BLESSED.get(), harvestfestival.tools.ToolContent.HAMMER_MYTHIC.get())) {
             var modifiers = net.minecraft.world.item.component.ItemAttributeModifiers.builder()
                     .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
                             new net.minecraft.world.entity.ai.attributes.AttributeModifier(
@@ -375,6 +402,7 @@ public final class CropTestSupport implements AutoCloseable {
         }
         for (var item : List.of(harvestfestival.tools.ToolContent.WATERING_CAN.get(), harvestfestival.tools.ToolContent.WATERING_CAN_COPPER.get(),
                 harvestfestival.tools.ToolContent.WATERING_CAN_SILVER.get(), harvestfestival.tools.ToolContent.WATERING_CAN_GOLD.get(), harvestfestival.tools.ToolContent.WATERING_CAN_MYSTRIL.get(),
+                harvestfestival.tools.ToolContent.WATERING_CAN_CURSED.get(), harvestfestival.tools.ToolContent.WATERING_CAN_BLESSED.get(), harvestfestival.tools.ToolContent.WATERING_CAN_MYTHIC.get(),
                 harvestfestival.npcs.NpcContent.BLUE_FEATHER.get(),
                 harvestfestival.knowledge.KnowledgeContent.STATS_BOOK.get(),
                 harvestfestival.buildings.BuildingContent.BLUEPRINT.get(),

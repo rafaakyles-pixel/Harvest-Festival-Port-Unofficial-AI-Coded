@@ -35,6 +35,7 @@ public final class HarvestFestival {
         OwnerAttachmentSync.register();
         harvestfestival.core.SizeableContract.register(modBus);
         container.registerConfig(ModConfig.Type.CLIENT, harvestfestival.core.HfClientConfig.SPEC);
+        container.registerConfig(ModConfig.Type.COMMON, harvestfestival.core.HfCommonConfig.SPEC);
         harvestfestival.crops.FieldResources.register(modBus);
         harvestfestival.crops.OrchardContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.crops.TreeDefinitions::register);
@@ -61,6 +62,7 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.crops.CropGrowth::afterTick);
         NeoForge.EVENT_BUS.addListener(harvestfestival.crops.CropGrowth::stopped);
         ToolContent.register(modBus);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.tools.ToolCommands::register);
         NeoForge.EVENT_BUS.addListener(ToolActionRules::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.tools.MoistureRules::register);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) ->
@@ -93,6 +95,17 @@ public final class HarvestFestival {
         harvestfestival.mining.MiningContent.register(modBus);
         harvestfestival.mining.MiningContent.setNpcEntityCheck(
                 entity -> entity instanceof harvestfestival.npcs.HfNpcEntity);
+        var brandonId = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "brandon");
+        harvestfestival.mining.MiningContent.setMineEntryHook((mineLevel, mineId) ->
+                harvestfestival.mining.MineCampGenerator.generateIfNeeded(
+                        mineLevel,
+                        mineId,
+                        (level, pos) -> harvestfestival.npcs.NpcContent.spawnMineNpc(
+                                level,
+                                brandonId,
+                                pos,
+                                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH),
+                                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE))));
         NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineOreRegistry::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.mining.command.MineCommands::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineSavedData::onLevelLoad);

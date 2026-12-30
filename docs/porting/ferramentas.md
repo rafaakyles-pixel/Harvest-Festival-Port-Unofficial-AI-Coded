@@ -1,5 +1,40 @@
 # Ferramentas e solo — contratos vigentes
 
+## Fatia 50-A — Tiers finais (`cursed`, `blessed`, `mythic`), efeito `cursed` e `/hf tool`
+
+Implementada em 28/12/2026 em `harvestfestival.tools`, `harvestfestival.CreativeTabs` e `data/harvestfestival/loot_table/gameplay/mining/junk.json`, sem novos pacotes nem mixins (DAG intacto: `tools → {core, calendar, player}`).
+
+- **Fontes originais comprovadas (leitura estática):** `api/core/ITiered.java` (`ToolTier`: níveis `5/5/6`, durabilidades `6912/6912/13824`), `tools/{HFTools,ToolEvents,HFPotion}.java` (`CURSED` em `HFTools.java:68–77`, `ToolEvents.CursedTools`), `tools/command/HFCommandTool.java`, `core/base/item/{ItemTool,ItemToolSmashing,ItemToolChargeable}.java`, `tools/item/{ItemHoe,ItemWateringCan,ItemSickle,ItemAxe,ItemHammer}.java`, `textures/items/tools/*_{cursed,blessed,mythic}.png`, `textures/gui/potions.png` (`36, 198, 18×18`) e `lang/{en_US,pt_BR}.lang`.
+- **Tiers finais em `ToolTier` + `data/harvestfestival/tool_settings/tiers.json`:**
+  - Nível explícito desacoplado de `ordinal()`: `BASIC(0)..MYSTRIL(4)`, `CURSED(5)`, `BLESSED(5)`, `MYTHIC(6)` (`MAX_CHARGE = 6`), com `toolLevel()`, `chargeLimit()`, `hoeSides()`, `isAtLeast(ToolTier)` e `forChargeLevel(int)` (`charged(int)` delega a `forChargeLevel`, mapeando `5 -> CURSED`, `6 -> MYTHIC`).
+  - `SmashingToolItem.resolve`, `SmashingArea.perform` e `OreNodeType` passaram a usar `toolLevel()` em vez de `ordinal()`, garantindo paridade entre `CURSED` e `BLESSED` (nível `5`) e `MYTHIC` (nível `6`). `SmashingToolItem.allowsTierHarvest` inclui os 3 novos tiers no ramo `INCORRECT_FOR_NETHERITE_TOOL`.
+  - Valores exatos: `durability` `6912/6912/13824`, `effort` `25.0/1.0/0.5`, `smashing_effort` `25.0/0.02/0.005`, `level_increase` `0.0784313725490196` / `0.0392156862745098`, `efficiency` `15.0/15.0/20.0`, `hoe_front` `11/11/17` + `hoe_sides` `0..0/1/1/2` (áreas `3×12` e `5×18`), `water_front`/`sides` `5/6` e `11/10` (`13×6` e `21×12`), `sickle_front`/`sides` `8/4` e `14/7` (`9×9` e `15×15`), `smash_front` `7/7/15` (`15×15` e `31×31`), `hammer_width_height`/`depth` `1/5` e `1/11` (`3×3×6` e `3×3×12`), `axe_damage` `8.0`, `axe_speed` `-2.9/-2.9/-2.8`, `hammer_damage` `5.5/5.5/6.0`, `hammer_speed` `-3.0` e `axe_tree_hits` `2/2/1`.
+- **Persistência, área e tooltips:**
+  - `FarmToolState` e `SickleState` ampliados de `charge 0..4` para `0..6` (`ToolTier.MAX_CHARGE`), mantendo retrocompatibilidade integral (`SickleState` legado sem `charge` lê `0`, `FarmToolState` ausente lê `NEW`; `7`/`-1` rejeitados como `INVALID`).
+  - `ToolArea.positions` e `ToolAreaPreview` passam a usar `tier.hoeSides()` nas 4 direções horizontais.
+  - `ToolTooltipFormatter` colore `CURSED` (`DARK_RED`), `BLESSED` (`LIGHT_PURPLE`) e `MYTHIC` (`GREEN`) e exibe `%s×%s` em `tooltip.harvestfestival.hoe.{area,area_basic,charging}` (`en_us`/`pt_br`).
+- **15 novas ferramentas, tags, aba criativa e assets MIT:**
+  - Registradas em `ToolContent`: `{hoe,watering_can,sickle,axe,hammer}_{cursed,blessed,mythic}` (mais utilitário público `ToolContent.tierOf(ItemStack)`).
+  - Inseridas em `CreativeTabs.TOOLS_AND_BLOCKS` logo após cada `*_mystril` (aba passa de `33` para **`48`** itens).
+  - Tags `harvestfestival:{hoes,watering_cans,sickles,axes,hammers}` atualizadas (incluindo os 15 itens em `harvestfestival:gifts/blacklist`, `minecraft:{axes,pickaxes}` e exceção `disable_growth` dos regadores); criada `data/minecraft/tags/item/hoes.json` apontando para `#harvestfestival:hoes`.
+  - 15 PNGs `16×16` MIT copiados byte-a-byte (incluindo `wateringcan_{cursed,blessed,mythic}.png` sem underscore), 15 `items/*.json`, 15 `models/item/*.json` (preservando `handheld`/`generated`/`handheld_rotated`), traduções `en_us`/`pt_br` (`Mítica`/`Mítico` alinhado a `Pedra Mítica`) e `textures/mob_effect/cursed.png` recortado pixel-a-pixel de `potions.png` `(36, 198, 18×18)`.
+- **Efeito `harvestfestival:cursed` (`ToolEffects` + `ToolEffortEvents`):**
+  - `MobEffect` `harvestfestival:cursed` (`0x660000`, `HARMFUL`) com `MAX_HEALTH -0.33`, `MOVEMENT_SPEED -0.03000000596046448` e `ATTACK_DAMAGE -0.20000000596046448` (`ADD_MULTIPLIED_TOTAL`).
+  - A cada `200` ticks no servidor (`!creative && !spectator`, independente de `ToolEffortSettings`), conta `Item` distintos de tier `CURSED` nos slots `0..35` + offhand e aplica `CURSED` por `200` ticks com amplificador `min(3, count) - 1` (`I..III`, ambient `true`, partículas `false`, ícone HUD `true`).
+- **Comando `/hf tool [player] <value>` (`harvestfestival.tools.ToolCommands`):**
+  - OP nível 2 (`LEVEL_GAMEMASTERS`), aceita `0.0..100.0`, tenta offhand primeiro e depois mainhand (fiel a `HFCommandTool`), preserva `charge`/`water`/`damage` e envia `commands.harvestfestival.tool.{set,no_tool}` (`en_us`/`pt_br`). Mantido em `harvestfestival.tools` para preservar `APPROVED_PACKAGES`.
+- **Divergências registradas:** inclusão de `player.getOffhandItem()` na contagem de ferramentas `CURSED` (no 1.12.2 iterava apenas `mainInventory`); `ToolCommands` retorna mensagem traduzida em falha/sucesso (em vez de silêncio no original); `data/minecraft/tags/item/hoes.json` adicionado para interoperabilidade vanilla moderna; `MobEffectInstance` de 6 argumentos `(..., true, false, true)` mantém ícone HUD visível sem partículas.
+- **APIs MC 26.2 / NeoForge 26.2.0.93 verificadas:** `MobEffectInstance(Holder<MobEffect>, int, int, boolean, boolean, boolean)`, `Inventory.INVENTORY_SIZE`, `DoubleArgumentType.doubleArg(0.0, 100.0)`, `EntityArgument.player()`.
+- **Validação (`.\gradlew.bat build test --rerun`):** `6` novos testes em `FinalToolTiersAndCursedTest` + atualizações em `CreativeTabsTest`, `FarmToolTest`, `AdvancedFarmToolTest`, `AdvancedSickleTest`, `SickleAreaTest`, `VanillaCropPolicyTest`, `MiningBaseTest`, `MiningLoopAndElevatorTest` e `CropTestSupport`; suíte total: **130 suítes / 666 testes, 0 falhas, 0 erros, 0 ignorados**. `runClient` não executado pelo agente; pendente validação manual.
+
+### Correções pós-teste (29/12/2026)
+
+- **Itens fantasmas no Inventário Criativo (sem mixin):** `ToolAreaWireframeClient.onScreenOpening` (`ScreenEvent.Opening`) chama `player.inventoryMenu.broadcastChanges()` quando `CreativeModeInventoryScreen` abre pela primeira vez em Criativo, sincronizando `lastSlots` antes de `CreativeInventoryListener` ser anexado (contorna `ClientPacketListener.handleContainerSetSlot` do MC 26.2 que atualiza `slots` sem atualizar `lastSlots`).
+- **Efeito `harvestfestival:cursed` sem piscar:** `CURSED_DURATION_TICKS` ajustado de `200` para `205` (intervalo `200`) e troca explícita (`removeEffect` antes de `addEffect`) quando o amplificador muda (`I..III`). Nota: níveis `II`/`III` exigem `2`/`3` ferramentas amaldiçoadas **distintas** (cópias do mesmo item contam como `1`, fiel a `ToolEvents.CursedTools`).
+- **Configuração de queda dos drops do *jump-smash* (`HfCommonConfig`):** `[tools].smashDropLocation` (`ANCHOR` padrão, `PLAYER` nos pés do jogador, `BLOCK` em cada bloco quebrado) aplicada via `SmashingArea.resolveDropPos` (partículas permanecem no bloco quebrado e `obtained`/Cesta seguem inalterados).
+- **Traduções e `/hf tool`:** singular `tooltip.harvestfestival.axe.chops_one` (`1 golpe` / `1 hit`), capitalização padronizada em `pt_br.json` para enxadas e regadores (`Enxada/Regador de Cobre/Prata/Ouro/Mystril`), `tooltip.harvestfestival.tool.broken` neutro (`Sem durabilidade — precisa de reparo`), traduções `harvestfestival.configuration.*` de `common.toml`, e `source.getPlayerOrException()` em `ToolCommands.setSelf` (exibe erro no console/bloco de comando sem `<player>`).
+- **Validação (`.\gradlew.bat build test --rerun`):** **130 suítes / 666 testes, 0 falhas, 0 erros, 0 ignorados**.
+
 ## Fatia 47-A — Machado, Martelo e `ISmashable`
 
 Implementada em 25/12/2026 em `harvestfestival.tools`, `harvestfestival.core` (`SmashableContract` e novas tags em `HfTags`) e `harvestfestival.crops` (`FieldResourceBlock`/`FieldResources`), sem novos pacotes nem mixins.

@@ -54,3 +54,8 @@ Consultar para constantes compartilhadas sem dependência de gameplay, contratos
 - `HfClientSettings` (`record` imutável com bounds de HUD e padrões `true` para exibições/recursos) e `HfClientConfig` (`ModConfigSpec SPEC` registrado como `ModConfig.Type.CLIENT` em `HarvestFestival`, substituindo o `SPEC` isolado de `CalendarHudConfig`) organizam `harvestfestival-client.toml` em 5 seções traduzidas (`hud`, `tools`, `buildings`, `dialogue`, `tooltips`), sem dependências de `harvestfestival.core` sobre outros pacotes do mod.
 - `CalendarHudConfig` delega integralmente a `HfClientConfig` preservando todas as chaves `[hud]`, limites e assinaturas públicas; `NpcDialogueCamera` e `NpcClient` consomem `enableDialogueCamera` e `hideHudDuringDialogue`; tooltips e wireframe consomem `showSeedTooltips`, `showToolTooltips`, `showShippingValueTooltips` e `showToolWireframe`.
 - **Validação (`.\gradlew.bat build test --rerun`):** `2` testes em `HfClientConfigTest` (padrões, clamps, isolamento do fallback e chaves `harvestfestival.configuration.*` em `en_us`/`pt_br`) + `ArchitectureBoundaryTest` (7 testes) sem violações.
+
+## Configuração comum consolidada (Fatia 50-A pós-teste)
+
+- `HfCommonConfig` (`ModConfigSpec SPEC`, registrado como `ModConfig.Type.COMMON` em `HarvestFestival`, gerando `harvestfestival-common.toml`) expõe `[tools].smashDropLocation` (`SmashDropLocation { ANCHOR, PLAYER, BLOCK }`, padrão `ANCHOR`), definindo onde caem os itens do *jump-smash* de Machado/Martelo (`ANCHOR` = bloco atingido, `PLAYER` = pés do jogador, `BLOCK` = cada bloco quebrado).
+- `setSmashDropLocationForTest`/`resetForTest` atualizam tanto o `fallback` quanto `SMASH_DROP_LOCATION` quando `SPEC.isLoaded()`, seguindo o mesmo padrão de `HfClientConfig`.

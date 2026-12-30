@@ -68,7 +68,7 @@ class ShopRegistryTest {
         ShopDefinition general = table.byId().get(Identifier.parse("harvestfestival:general"));
         assertNotNull(general);
         assertEquals(Identifier.parse("harvestfestival:jenni"), general.npcId());
-        assertEquals(29, general.listings().size());
+        assertEquals(31, general.listings().size());
         assertEquals(Optional.of(Identifier.parse("harvestfestival:meet_jenni")), general.requiresQuest());
         assertTrue(general.hours().isOpen(DayOfWeek.MONDAY, 9000));
         assertTrue(general.hours().isOpen(DayOfWeek.TUESDAY, 17000));
@@ -107,6 +107,16 @@ class ShopRegistryTest {
         assertEquals(List.of(Season.AUTUMN), general.findListing("apple_seeds").orElseThrow().seasons());
         assertEquals(1, general.findListing("hoe").orElseThrow().stock().orElseThrow());
         assertEquals(750L, general.findListing("watering_can").orElseThrow().cost());
+        ShopListing axeListing = general.findListing("axe").orElseThrow();
+        assertEquals(Identifier.parse("harvestfestival:axe"), axeListing.item());
+        assertEquals(1000L, axeListing.cost());
+        assertEquals(Optional.of(1), axeListing.stock());
+        assertEquals(List.of(Identifier.parse("harvestfestival:axe")), axeListing.notes());
+        ShopListing hammerListing = general.findListing("hammer").orElseThrow();
+        assertEquals(Identifier.parse("harvestfestival:hammer"), hammerListing.item());
+        assertEquals(1000L, hammerListing.cost());
+        assertEquals(Optional.of(1), hammerListing.stock());
+        assertEquals(List.of(Identifier.parse("harvestfestival:hammer")), hammerListing.notes());
         assertEquals(25L, general.findListing("sugar").orElseThrow().cost());
         assertTrue(general.findListing("tutorial_turnip_seeds").isEmpty());
         ShopListing blueFeather = general.findListing("blue_feather").orElseThrow();
@@ -339,6 +349,16 @@ class ShopRegistryTest {
         ShopListing ironSprinkler = carpenter.findListing("iron_sprinkler").orElseThrow();
         assertEquals(0L, ironSprinkler.cost());
         assertEquals(2, ironSprinkler.materials().size());
+        assertEquals("c:gems/adamantite", ironSprinkler.materials().get(0).tag().orElseThrow().location().toString());
+        assertEquals(1, ironSprinkler.materials().get(0).count());
+        assertEquals(Identifier.parse("harvestfestival:adamantite"), ironSprinkler.materials().get(0).resolveIcon());
+        assertEquals("c:ingots/silver", ironSprinkler.materials().get(1).tag().orElseThrow().location().toString());
+        assertEquals(5, ironSprinkler.materials().get(1).count());
+        assertEquals(Identifier.parse("harvestfestival:silver"), ironSprinkler.materials().get(1).resolveIcon());
+        assertTrue(enUs.has("tag.item.c.gems.adamantite"));
+        assertTrue(ptBr.has("tag.item.c.gems.adamantite"));
+        assertTrue(enUs.has("tag.item.c.ingots.silver"));
+        assertTrue(ptBr.has("tag.item.c.ingots.silver"));
         assertEquals(java.util.Optional.of(sellSprinkler), ironSprinkler.requiresQuest());
         assertFalse(ironSprinkler.isUnlocked(q -> false));
         assertTrue(ironSprinkler.isUnlocked(sellSprinkler::equals));
@@ -358,6 +378,47 @@ class ShopRegistryTest {
         assertTrue(miner.hours().isOpen(DayOfWeek.SATURDAY, 11000));
         assertFalse(miner.hours().isOpen(DayOfWeek.SUNDAY, 12000));
         assertEquals(160, miner.findListing("torch").orElseThrow().stock().orElseThrow());
+        assertEquals(10, miner.listings().size());
+        assertEquals(250L, miner.findListing("escape_rope").orElseThrow().cost());
+        assertEquals(Optional.of(10), miner.findListing("escape_rope").orElseThrow().stock());
+        assertEquals(1000L, miner.findListing("mine_ladder_decorative").orElseThrow().cost());
+        assertEquals(Optional.of(3), miner.findListing("mine_ladder_decorative").orElseThrow().stock());
+
+        ShopListing cable = miner.findListing("elevator_cable").orElseThrow();
+        assertEquals(8, cable.count());
+        assertEquals(200L, cable.cost());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:adamantite")), cable.requiresObtained());
+        assertEquals(1, cable.materials().size());
+        assertEquals("c:ingots/copper", cable.materials().get(0).tag().orElseThrow().location().toString());
+        assertEquals(1, cable.materials().get(0).count());
+
+        ShopListing elevator = miner.findListing("mine_elevator").orElseThrow();
+        assertEquals(1000L, elevator.cost());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:adamantite")), elevator.requiresObtained());
+        assertEquals(List.of(Identifier.parse("harvestfestival:elevator")), elevator.notes());
+        assertEquals(3, elevator.materials().size());
+        assertEquals("minecraft:logs", elevator.materials().get(0).tag().orElseThrow().location().toString());
+        assertEquals(3, elevator.materials().get(0).count());
+        assertEquals("c:ingots/copper", elevator.materials().get(1).tag().orElseThrow().location().toString());
+        assertEquals(2, elevator.materials().get(1).count());
+        assertEquals("c:gems/adamantite", elevator.materials().get(2).tag().orElseThrow().location().toString());
+        assertEquals(1, elevator.materials().get(2).count());
+
+        assertEquals(100L, miner.findListing("copper_ingot").orElseThrow().cost());
+        assertEquals(Optional.of(Identifier.parse("minecraft:copper_ingot")),
+                miner.findListing("copper_ingot").orElseThrow().requiresObtained());
+        assertEquals(200L, miner.findListing("silver").orElseThrow().cost());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:silver")),
+                miner.findListing("silver").orElseThrow().requiresObtained());
+        assertEquals(400L, miner.findListing("gold_ingot").orElseThrow().cost());
+        assertEquals(Optional.of(Identifier.parse("minecraft:gold_ingot")),
+                miner.findListing("gold_ingot").orElseThrow().requiresObtained());
+        assertEquals(150L, miner.findListing("coal").orElseThrow().cost());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:sell_ores")),
+                miner.findListing("coal").orElseThrow().requiresQuest());
+        assertEquals(300L, miner.findListing("iron_ingot").orElseThrow().cost());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:sell_ores")),
+                miner.findListing("iron_ingot").orElseThrow().requiresQuest());
         assertEquals(6, miner.sellRules().size());
         assertTrue(miner.canSell());
 

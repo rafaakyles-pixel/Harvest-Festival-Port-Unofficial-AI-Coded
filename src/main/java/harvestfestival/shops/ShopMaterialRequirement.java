@@ -23,17 +23,19 @@ public record ShopMaterialRequirement(
     public static final int MAX_COUNT = 10_000;
     private static final Identifier FALLBACK_ICON = Identifier.parse("minecraft:oak_log");
 
-    private static final Map<Identifier, Identifier> DEFAULT_TAG_ICONS = Map.of(
-            Identifier.parse("minecraft:logs"), Identifier.parse("minecraft:oak_log"),
-            Identifier.parse("c:stones"), Identifier.parse("minecraft:stone"),
-            Identifier.parse("c:ingots/iron"), Identifier.parse("minecraft:iron_ingot"),
-            Identifier.parse("c:ingots/copper"), Identifier.parse("minecraft:copper_ingot"),
-            Identifier.parse("c:ingots/gold"), Identifier.parse("minecraft:gold_ingot"),
-            Identifier.parse("c:glass_blocks"), Identifier.parse("minecraft:glass"),
-            Identifier.parse("minecraft:planks"), Identifier.parse("minecraft:oak_planks"),
-            Identifier.parse("c:bricks/normal"), Identifier.parse("minecraft:brick"),
-            Identifier.parse("c:bricks"), Identifier.parse("minecraft:brick"),
-            Identifier.parse("minecraft:saplings"), Identifier.parse("minecraft:oak_sapling")
+    private static final Map<Identifier, Identifier> DEFAULT_TAG_ICONS = Map.ofEntries(
+            Map.entry(Identifier.parse("minecraft:logs"), Identifier.parse("minecraft:oak_log")),
+            Map.entry(Identifier.parse("c:stones"), Identifier.parse("minecraft:stone")),
+            Map.entry(Identifier.parse("c:ingots/iron"), Identifier.parse("minecraft:iron_ingot")),
+            Map.entry(Identifier.parse("c:ingots/copper"), Identifier.parse("minecraft:copper_ingot")),
+            Map.entry(Identifier.parse("c:ingots/silver"), Identifier.parse("harvestfestival:silver")),
+            Map.entry(Identifier.parse("c:ingots/gold"), Identifier.parse("minecraft:gold_ingot")),
+            Map.entry(Identifier.parse("c:gems/adamantite"), Identifier.parse("harvestfestival:adamantite")),
+            Map.entry(Identifier.parse("c:glass_blocks"), Identifier.parse("minecraft:glass")),
+            Map.entry(Identifier.parse("minecraft:planks"), Identifier.parse("minecraft:oak_planks")),
+            Map.entry(Identifier.parse("c:bricks/normal"), Identifier.parse("minecraft:brick")),
+            Map.entry(Identifier.parse("c:bricks"), Identifier.parse("minecraft:brick")),
+            Map.entry(Identifier.parse("minecraft:saplings"), Identifier.parse("minecraft:oak_sapling"))
     );
 
     public static final Codec<TagKey<Item>> ITEM_TAG_CODEC = Codec.STRING.comapFlatMap(

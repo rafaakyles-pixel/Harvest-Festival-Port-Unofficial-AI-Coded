@@ -13,9 +13,35 @@
   ],
   "listings": [
     { "id": "torch", "item": "minecraft:torch", "cost": 40, "stock": 160 },
-    { "id": "coal", "item": "minecraft:coal", "cost": 150 },
-    { "id": "iron_ingot", "item": "minecraft:iron_ingot", "cost": 300 },
-    { "id": "gold_ingot", "item": "minecraft:gold_ingot", "cost": 500 }
+    { "id": "escape_rope", "item": "harvestfestival:escape_rope", "cost": 250, "stock": 10 },
+    { "id": "mine_ladder_decorative", "item": "harvestfestival:mine_ladder_decorative", "cost": 1000, "stock": 3 },
+    {
+      "id": "elevator_cable",
+      "item": "harvestfestival:elevator_cable",
+      "count": 8,
+      "cost": 200,
+      "materials": [
+        { "tag": "c:ingots/copper", "count": 1 }
+      ],
+      "requires_obtained": "harvestfestival:adamantite"
+    },
+    {
+      "id": "mine_elevator",
+      "item": "harvestfestival:mine_elevator",
+      "cost": 1000,
+      "materials": [
+        { "tag": "minecraft:logs", "count": 3 },
+        { "tag": "c:ingots/copper", "count": 2 },
+        { "tag": "c:gems/adamantite", "count": 1 }
+      ],
+      "requires_obtained": "harvestfestival:adamantite",
+      "notes": ["harvestfestival:elevator"]
+    },
+    { "id": "copper_ingot", "item": "minecraft:copper_ingot", "cost": 100, "requires_obtained": "minecraft:copper_ingot" },
+    { "id": "silver", "item": "harvestfestival:silver", "cost": 200, "requires_obtained": "harvestfestival:silver" },
+    { "id": "gold_ingot", "item": "minecraft:gold_ingot", "cost": 400, "requires_obtained": "minecraft:gold_ingot" },
+    { "id": "coal", "item": "minecraft:coal", "cost": 150, "requires_quest": "harvestfestival:sell_ores" },
+    { "id": "iron_ingot", "item": "minecraft:iron_ingot", "cost": 300, "requires_quest": "harvestfestival:sell_ores" }
   ],
   "sell_rules": [
     { "id": "sell_charcoal", "item": "minecraft:charcoal", "price": 10, "stock": 10 },

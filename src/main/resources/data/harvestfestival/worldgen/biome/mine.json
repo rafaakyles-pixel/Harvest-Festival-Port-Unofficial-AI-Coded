@@ -16,7 +16,38 @@
     "axolotls": [],
     "creature": [],
     "misc": [],
-    "monster": [],
+    "monster": [
+      {
+        "type": "harvestfestival:dark_chick",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 26
+      },
+      {
+        "type": "harvestfestival:dark_chicken",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 25
+      },
+      {
+        "type": "harvestfestival:dark_sheep",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 24
+      },
+      {
+        "type": "harvestfestival:dark_cow",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 23
+      },
+      {
+        "type": "minecraft:bat",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 2
+      }
+    ],
     "underground_water_creature": [],
     "water_ambient": [],
     "water_creature": []

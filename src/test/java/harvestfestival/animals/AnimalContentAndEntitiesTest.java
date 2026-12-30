@@ -84,12 +84,6 @@ class AnimalContentAndEntitiesTest {
             assertTrue(Files.isRegularFile(port), "Missing entity texture: " + port);
             assertEquals(sha256(orig), sha256(port), "SHA256 mismatch for " + tex);
         }
-
-        // No dark animal orphan textures copied
-        assertFalse(Files.exists(root.resolve("src/main/resources/assets/harvestfestival/textures/entity/dark_cow.png")));
-        assertFalse(Files.exists(root.resolve("src/main/resources/assets/harvestfestival/textures/entity/dark_sheep.png")));
-        assertFalse(Files.exists(root.resolve("src/main/resources/assets/harvestfestival/textures/entity/dark_chicken.png")));
-        assertFalse(Files.exists(root.resolve("src/main/resources/assets/harvestfestival/textures/entity/dark_chick.png")));
     }
 
     private static Path findProjectRoot() {

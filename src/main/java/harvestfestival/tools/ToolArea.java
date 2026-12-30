@@ -13,7 +13,7 @@ public final class ToolArea {
     private ToolArea() {}
     public static List<BlockPos> positions(BlockPos anchor, Direction facing, ToolAction action, ToolTier tier) {
         int front = action == ToolAction.HOE ? tier.hoeFront() : tier.waterFront();
-        int sides = action == ToolAction.HOE ? 0 : tier.waterSides();
+        int sides = action == ToolAction.HOE ? tier.hoeSides() : tier.waterSides();
         int minX = anchor.getX(), maxX = minX, minZ = anchor.getZ(), maxZ = minZ;
         switch (facing) {
             case SOUTH -> { minX -= sides; maxX += sides; maxZ += front; }

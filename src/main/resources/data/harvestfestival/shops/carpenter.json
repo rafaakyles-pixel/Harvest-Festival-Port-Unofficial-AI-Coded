@@ -162,8 +162,8 @@
       "item": "harvestfestival:iron_sprinkler",
       "cost": 0,
       "materials": [
-        { "tag": "c:ingots/gold", "count": 1 },
-        { "tag": "c:ingots/iron", "count": 5 }
+        { "tag": "c:gems/adamantite", "count": 1 },
+        { "tag": "c:ingots/silver", "count": 5 }
       ],
       "requires_quest": "harvestfestival:sell_sprinkler"
     },

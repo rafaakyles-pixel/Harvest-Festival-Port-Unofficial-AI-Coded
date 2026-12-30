@@ -19,6 +19,9 @@ public final class ToolTooltipFormatter {
             case SILVER -> ChatFormatting.WHITE;
             case GOLD -> ChatFormatting.YELLOW;
             case MYSTRIL -> ChatFormatting.AQUA;
+            case CURSED -> ChatFormatting.DARK_RED;
+            case BLESSED -> ChatFormatting.LIGHT_PURPLE;
+            case MYTHIC -> ChatFormatting.GREEN;
         };
         return Component.translatable("harvestfestival.tool.tier." + tier.name().toLowerCase(Locale.ROOT))
                 .withStyle(color);
@@ -43,10 +46,11 @@ public final class ToolTooltipFormatter {
         if (state.validFor(tier)) {
             if (tier == ToolTier.BASIC) {
                 lines.add(Component.translatable("tooltip.harvestfestival.hoe.area_basic",
-                        1 + tier.hoeFront()).withStyle(ChatFormatting.GOLD));
+                        1 + 2 * tier.hoeSides(), 1 + tier.hoeFront()).withStyle(ChatFormatting.GOLD));
             } else {
+                ToolTier charged = ToolTier.forChargeLevel(state.charge());
                 lines.add(Component.translatable("tooltip.harvestfestival.hoe.area",
-                        1 + ToolTier.charged(state.charge()).hoeFront()).withStyle(ChatFormatting.GOLD));
+                        1 + 2 * charged.hoeSides(), 1 + charged.hoeFront()).withStyle(ChatFormatting.GOLD));
                 if (state.charge() < tier.chargeLimit()) {
                     lines.add(Component.translatable("tooltip.harvestfestival.hoe.charge")
                             .withStyle(ChatFormatting.AQUA));
@@ -118,8 +122,13 @@ public final class ToolTooltipFormatter {
         int area = 1 + 2 * tier.smashFront();
         lines.add(Component.translatable("tooltip.harvestfestival.axe.smash", area, area)
                 .withStyle(ChatFormatting.GOLD));
-        lines.add(Component.translatable("tooltip.harvestfestival.axe.chops", tier.axeTreeHits())
-                .withStyle(ChatFormatting.GREEN));
+        if (tier.axeTreeHits() == 1) {
+            lines.add(Component.translatable("tooltip.harvestfestival.axe.chops_one")
+                    .withStyle(ChatFormatting.GREEN));
+        } else {
+            lines.add(Component.translatable("tooltip.harvestfestival.axe.chops", tier.axeTreeHits())
+                    .withStyle(ChatFormatting.GREEN));
+        }
         lines.add(Component.translatable("tooltip.harvestfestival.axe.sneak")
                 .withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
         lines.add(Component.translatable("tooltip.harvestfestival.axe.jump_hint")

@@ -8,15 +8,25 @@ import java.util.Locale;
 
 /** Bundled item definitions, loaded equally on both sides before item registration (not reloadable rules). */
 public enum ToolTier {
-    BASIC, COPPER, SILVER, GOLD, MYSTRIL;
+    BASIC(0), COPPER(1), SILVER(2), GOLD(3), MYSTRIL(4), CURSED(5), BLESSED(5), MYTHIC(6);
 
+    public static final int MAX_CHARGE = 6;
+
+    private final int toolLevel;
     private final Definition definition;
-    ToolTier() { definition = Definitions.read(name().toLowerCase(Locale.ROOT)); }
-    public int chargeLimit() { return ordinal(); }
+
+    ToolTier(int toolLevel) {
+        this.toolLevel = toolLevel;
+        this.definition = Definitions.read(name().toLowerCase(Locale.ROOT));
+    }
+
+    public int toolLevel() { return toolLevel; }
+    public int chargeLimit() { return toolLevel; }
     public int durability() { return definition.durability; }
     public float effort() { return definition.effort; }
     public double levelIncrease() { return definition.levelIncrease; }
     public int hoeFront() { return definition.hoeFront; }
+    public int hoeSides() { return definition.hoeSides; }
     public int waterFront() { return definition.waterFront; }
     public int waterSides() { return definition.waterSides; }
     public int sickleFront() { return definition.sickleFront; }
@@ -31,13 +41,29 @@ public enum ToolTier {
     public float hammerDamage() { return definition.hammerDamage; }
     public float hammerSpeed() { return definition.hammerSpeed; }
     public int axeTreeHits() { return definition.axeTreeHits; }
-    public static ToolTier charged(int charge) { return values()[charge]; }
+    public boolean isAtLeast(ToolTier other) { return this.toolLevel >= other.toolLevel; }
+
+    public static ToolTier forChargeLevel(int charge) {
+        return switch (charge) {
+            case 0 -> BASIC;
+            case 1 -> COPPER;
+            case 2 -> SILVER;
+            case 3 -> GOLD;
+            case 4 -> MYSTRIL;
+            case 5 -> CURSED;
+            case 6 -> MYTHIC;
+            default -> throw new IllegalArgumentException("Invalid tool charge level: " + charge);
+        };
+    }
+
+    public static ToolTier charged(int charge) { return forChargeLevel(charge); }
 
     private record Definition(
             int durability,
             float effort,
             double levelIncrease,
             int hoeFront,
+            int hoeSides,
             int waterFront,
             int waterSides,
             int sickleFront,
@@ -70,6 +96,7 @@ public enum ToolTier {
                     json.get("effort").getAsFloat(),
                     json.get("level_increase").getAsDouble(),
                     json.get("hoe_front").getAsInt(),
+                    json.get("hoe_sides").getAsInt(),
                     json.get("water_front").getAsInt(),
                     json.get("water_sides").getAsInt(),
                     json.get("sickle_front").getAsInt(),
@@ -86,7 +113,8 @@ public enum ToolTier {
                     json.get("axe_tree_hits").getAsInt());
             if (result.durability <= 0 || !Float.isFinite(result.effort) || result.effort <= 0
                     || !Double.isFinite(result.levelIncrease) || result.levelIncrease <= 0
-                    || result.hoeFront < 0 || result.waterFront < 0 || result.waterSides < 0
+                    || result.hoeFront < 0 || result.hoeSides < 0
+                    || result.waterFront < 0 || result.waterSides < 0
                     || result.sickleFront < 0 || result.sickleSides < 0
                     || !Float.isFinite(result.smashingEffort) || result.smashingEffort <= 0
                     || result.smashFront < 0

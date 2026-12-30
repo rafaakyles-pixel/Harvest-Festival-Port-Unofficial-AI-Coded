@@ -5,6 +5,7 @@ import harvestfestival.core.HfCore;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -22,6 +23,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /** Client-only wireframe outline renderer for charged hoes, watering cans, and sickles. */
 @EventBusSubscriber(modid = HfCore.MOD_ID, value = Dist.CLIENT)
@@ -35,6 +37,18 @@ public final class ToolAreaWireframeClient {
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         ToolActionSync.clearClient();
+    }
+
+    /** Syncs client inventoryMenu.lastSlots before CreativeInventoryListener attaches, preventing ghost items after deleting slots. */
+    @SubscribeEvent
+    public static void onScreenOpening(ScreenEvent.Opening event) {
+        if (event.getNewScreen() instanceof CreativeModeInventoryScreen
+                && !(event.getCurrentScreen() instanceof CreativeModeInventoryScreen)) {
+            Player player = Minecraft.getInstance().player;
+            if (player != null && player.hasInfiniteMaterials()) {
+                player.inventoryMenu.broadcastChanges();
+            }
+        }
     }
 
     @SubscribeEvent

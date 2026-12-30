@@ -456,8 +456,27 @@ class MiningDimensionTest {
 
         JsonObject biome = readJson(portData.resolve("harvestfestival/worldgen/biome/mine.json"));
         assertEquals(0, biome.getAsJsonArray("features").size());
+        Map<String, Integer> expectedMonsterWeights = Map.of(
+                "harvestfestival:dark_chick", 26,
+                "harvestfestival:dark_chicken", 25,
+                "harvestfestival:dark_sheep", 24,
+                "harvestfestival:dark_cow", 23,
+                "minecraft:bat", 2);
         for (var entry : biome.getAsJsonObject("spawners").entrySet()) {
-            assertEquals(0, entry.getValue().getAsJsonArray().size(), "Spawner not empty: " + entry.getKey());
+            var arr = entry.getValue().getAsJsonArray();
+            if ("monster".equals(entry.getKey())) {
+                assertEquals(5, arr.size(), "Expected 5 monster spawners in biome/mine.json");
+                Map<String, Integer> actual = new LinkedHashMap<>();
+                for (var elem : arr) {
+                    JsonObject sp = elem.getAsJsonObject();
+                    actual.put(sp.get("type").getAsString(), sp.get("weight").getAsInt());
+                    assertEquals(1, sp.get("minCount").getAsInt());
+                    assertEquals(1, sp.get("maxCount").getAsInt());
+                }
+                assertEquals(expectedMonsterWeights, actual);
+            } else {
+                assertEquals(0, arr.size(), "Spawner not empty: " + entry.getKey());
+            }
         }
 
         JsonObject dim = readJson(portData.resolve("harvestfestival/dimension/mine.json"));

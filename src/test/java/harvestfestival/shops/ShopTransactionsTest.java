@@ -55,10 +55,10 @@ class ShopTransactionsTest {
     @Test
     void seasonalListingFilterAndStockDataPersistenceAndDailyReset() throws Exception {
         ShopDefinition general = loadRealShop("general");
-        assertEquals(12, general.listingsForSeason(Season.SPRING).size());
-        assertEquals(16, general.listingsForSeason(Season.SUMMER).size());
-        assertEquals(15, general.listingsForSeason(Season.AUTUMN).size());
-        assertEquals(5, general.listingsForSeason(Season.WINTER).size());
+        assertEquals(14, general.listingsForSeason(Season.SPRING).size());
+        assertEquals(18, general.listingsForSeason(Season.SUMMER).size());
+        assertEquals(17, general.listingsForSeason(Season.AUTUMN).size());
+        assertEquals(7, general.listingsForSeason(Season.WINTER).size());
 
         ShopListing hoe = general.findListing("hoe").orElseThrow();
         ShopListing sugar = general.findListing("sugar").orElseThrow();
@@ -445,10 +445,10 @@ class ShopTransactionsTest {
             winterMonday = CalendarDate.of(winterMonday.day() + 1, Season.WINTER, 1);
         }
 
-        assertEquals(4, general.listingsFor(Season.WINTER, q -> false, false).size());
+        assertEquals(6, general.listingsFor(Season.WINTER, q -> false, false).size());
         assertTrue(general.listingsFor(Season.WINTER, q -> false, false).stream()
                 .noneMatch(l -> "blue_feather".equals(l.id())));
-        assertEquals(5, general.listingsFor(Season.WINTER, q -> false, true).size());
+        assertEquals(7, general.listingsFor(Season.WINTER, q -> false, true).size());
         assertTrue(general.listingsFor(Season.WINTER, q -> false, true).stream()
                 .anyMatch(l -> "blue_feather".equals(l.id())));
 
@@ -512,5 +512,52 @@ class ShopTransactionsTest {
         var ok = ShopTransactions.validatePurchase(barn, cow, springMonday, 12000L, 0, 10_000L, 1, meetJim::equals);
         assertTrue(ok.isAllowed());
         assertEquals(3000L, ok.totalCost());
+    }
+
+    @Test
+    void minerShopGatesListingsByRequiresObtainedAndSellOresQuest() throws Exception {
+        ShopDefinition miner = loadRealShop("miner");
+        Identifier meetBrandon = Identifier.parse("harvestfestival:meet_brandon");
+        Identifier sellOres = Identifier.parse("harvestfestival:sell_ores");
+        Identifier adamantite = Identifier.parse("harvestfestival:adamantite");
+        Identifier copper = Identifier.parse("minecraft:copper_ingot");
+        Identifier silver = Identifier.parse("harvestfestival:silver");
+        Identifier gold = Identifier.parse("minecraft:gold_ingot");
+        CalendarDate springMonday = CalendarDate.of(1, Season.SPRING, 1);
+
+        // Fresh player with meet_brandon sees only torch, escape_rope, mine_ladder_decorative
+        assertEquals(3, miner.buyListingsFor(springMonday, meetBrandon::equals, false, id -> false).size());
+        // Obtaining adamantite unlocks elevator_cable and mine_elevator (3 -> 5)
+        assertEquals(5, miner.buyListingsFor(springMonday, meetBrandon::equals, false, adamantite::equals).size());
+        // Obtaining adamantite + copper + silver + gold unlocks 8 total
+        var allObtained = java.util.Set.of(adamantite, copper, silver, gold);
+        assertEquals(8, miner.buyListingsFor(springMonday, meetBrandon::equals, false, allObtained::contains).size());
+        // Completing sell_ores unlocks coal and iron_ingot (8 -> 10)
+        var allQuests = java.util.Set.of(meetBrandon, sellOres);
+        assertEquals(10, miner.buyListingsFor(springMonday, allQuests::contains, false, allObtained::contains).size());
+
+        // Direct purchase validation checks ITEM_NOT_OBTAINED and QUEST_REQUIRED
+        ShopListing elevator = miner.findListing("mine_elevator").orElseThrow();
+        assertEquals(ShopTransactions.RejectionReason.ITEM_NOT_OBTAINED,
+                ShopTransactions.validatePurchase(miner, elevator, springMonday, 12000L, 0, 5000L, 1,
+                        meetBrandon::equals, false, Optional.empty(), id -> false).reason());
+        assertTrue(ShopTransactions.validatePurchase(miner, elevator, springMonday, 12000L, 0, 5000L, 1,
+                meetBrandon::equals, false, Optional.empty(), adamantite::equals).isAllowed());
+
+        ShopListing goldIngot = miner.findListing("gold_ingot").orElseThrow();
+        assertEquals(ShopTransactions.RejectionReason.ITEM_NOT_OBTAINED,
+                ShopTransactions.validatePurchase(miner, goldIngot, springMonday, 12000L, 0, 5000L, 1,
+                        meetBrandon::equals, false, Optional.empty(), id -> false).reason());
+        var goldOk = ShopTransactions.validatePurchase(miner, goldIngot, springMonday, 12000L, 0, 5000L, 1,
+                meetBrandon::equals, false, Optional.empty(), gold::equals);
+        assertTrue(goldOk.isAllowed());
+        assertEquals(400L, goldOk.totalCost());
+
+        ShopListing coal = miner.findListing("coal").orElseThrow();
+        assertEquals(ShopTransactions.RejectionReason.QUEST_REQUIRED,
+                ShopTransactions.validatePurchase(miner, coal, springMonday, 12000L, 0, 5000L, 1,
+                        meetBrandon::equals, false, Optional.empty(), id -> false).reason());
+        assertTrue(ShopTransactions.validatePurchase(miner, coal, springMonday, 12000L, 0, 5000L, 1,
+                allQuests::contains, false, Optional.empty(), id -> false).isAllowed());
     }
 }

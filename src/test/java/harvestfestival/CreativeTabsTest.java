@@ -46,18 +46,21 @@ class CreativeTabsTest {
                     "peach_seeds", "orange_seeds", "banana_seeds", "apple_seeds", "grape_seeds"), ids(visible));
             assertTrue(searchOnly.isEmpty());
 
-            // 2. Tools & Blocks (33 items)
+            // 2. Tools & Blocks (48 items)
             visible.clear();
             CreativeTabs.toolsAndBlocks(output);
             assertEquals(List.of(
-                    "hoe", "hoe_copper", "hoe_silver", "hoe_gold", "hoe_mystril",
+                    "hoe", "hoe_copper", "hoe_silver", "hoe_gold", "hoe_mystril", "hoe_cursed", "hoe_blessed", "hoe_mythic",
                     "watering_can", "watering_can_copper", "watering_can_silver", "watering_can_gold", "watering_can_mystril",
+                    "watering_can_cursed", "watering_can_blessed", "watering_can_mythic",
                     "sickle", "sickle_copper", "sickle_silver", "sickle_gold", "sickle_mystril",
-                    "axe", "axe_copper", "axe_silver", "axe_gold", "axe_mystril",
+                    "sickle_cursed", "sickle_blessed", "sickle_mythic",
+                    "axe", "axe_copper", "axe_silver", "axe_gold", "axe_mystril", "axe_cursed", "axe_blessed", "axe_mythic",
                     "hammer", "hammer_copper", "hammer_silver", "hammer_gold", "hammer_mystril",
+                    "hammer_cursed", "hammer_blessed", "hammer_mythic",
                     "shipping_box", "basket", "old_sprinkler", "iron_sprinkler",
                     "blue_feather", "calendar", "stats_book", "blueprint"), ids(visible));
-            assertEquals(33, ids(visible).stream().distinct().count());
+            assertEquals(48, ids(visible).stream().distinct().count());
             assertTrue(searchOnly.isEmpty());
 
             for (var stack : visible) {
@@ -123,7 +126,7 @@ class CreativeTabsTest {
             assertEquals(SizeableSize.LARGE, SizeableContract.getSize(visible.get(12)));
             assertTrue(searchOnly.isEmpty());
 
-            // 5. Mining (45 entries: 19 materials + 12 ores + 8 stones + 2 dirts + mine_ladder_decorative + escape_rope + mine_elevator + elevator_cable)
+            // 5. Mining (51 entries: 19 materials + 12 ores + 8 stones + 2 dirts + mine_ladder_decorative + escape_rope + mine_elevator + elevator_cable + 2 dark drops + 4 dark spawners)
             visible.clear();
             CreativeTabs.mining(output);
             List<String> miningIds = ids(visible);
@@ -140,8 +143,10 @@ class CreativeTabsTest {
                     "mine_ladder_hole",
                     "mine_dirt", "mine_dirt_decorative",
                     "mine_ladder_decorative", "escape_rope",
-                    "mine_elevator", "elevator_cable"), miningIds);
-            assertEquals(45, miningIds.stream().distinct().count());
+                    "mine_elevator", "elevator_cable",
+                    "black_feather", "black_leather",
+                    "dark_cow_spawner", "dark_sheep_spawner", "dark_chicken_spawner", "dark_chick_spawner"), miningIds);
+            assertEquals(51, miningIds.stream().distinct().count());
             assertFalse(miningIds.contains("mine_portal"));
             assertFalse(miningIds.contains("mine_ladder"));
             assertTrue(searchOnly.isEmpty());

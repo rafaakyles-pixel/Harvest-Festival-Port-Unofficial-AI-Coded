@@ -250,22 +250,25 @@ class MiningBaseTest {
             assertEquals(type.toolLevel() - 1, block.requiredSmashTier(state));
         }
 
-        // Exact 5x12 tier matrix matching BlockOre.java:59-107
+        // Exact 8x12 tier matrix matching BlockOre.java:59-107 (CURSED and BLESSED share toolLevel=5; MYTHIC=6)
         List<ToolStack> hammers = List.of(
                 new ToolStack(ToolTier.BASIC, new ItemStack(ToolContent.HAMMER.get())),
                 new ToolStack(ToolTier.COPPER, new ItemStack(ToolContent.HAMMER_COPPER.get())),
                 new ToolStack(ToolTier.SILVER, new ItemStack(ToolContent.HAMMER_SILVER.get())),
                 new ToolStack(ToolTier.GOLD, new ItemStack(ToolContent.HAMMER_GOLD.get())),
-                new ToolStack(ToolTier.MYSTRIL, new ItemStack(ToolContent.HAMMER_MYSTRIL.get())));
+                new ToolStack(ToolTier.MYSTRIL, new ItemStack(ToolContent.HAMMER_MYSTRIL.get())),
+                new ToolStack(ToolTier.CURSED, new ItemStack(ToolContent.HAMMER_CURSED.get())),
+                new ToolStack(ToolTier.BLESSED, new ItemStack(ToolContent.HAMMER_BLESSED.get())),
+                new ToolStack(ToolTier.MYTHIC, new ItemStack(ToolContent.HAMMER_MYTHIC.get())));
         for (ToolStack h : hammers) {
             SmashableContract.ToolMatch match = SmashableContract.resolveTool(h.stack());
             for (OreNodeType type : OreNodeType.values()) {
                 OreBlock block = MiningContent.ALL_ORES.get(type).get();
-                boolean expectedCanBreak = h.tier().ordinal() >= type.requiredSmashTier();
+                boolean expectedCanBreak = h.tier().toolLevel() >= type.requiredSmashTier();
                 assertEquals(expectedCanBreak, SmashableContract.canSmash(block.defaultBlockState(), h.stack()),
                         h.tier() + " on " + type);
                 float expectedProgress = expectedCanBreak
-                        ? ((h.tier().ordinal() + 2) - type.toolLevel()) * 0.025F
+                        ? ((h.tier().toolLevel() + 2) - type.toolLevel()) * 0.025F
                         : 0.0F;
                 assertEquals(expectedProgress, OreBlock.destroyProgressFor(type, match), 1e-6F,
                         h.tier() + " progress on " + type);

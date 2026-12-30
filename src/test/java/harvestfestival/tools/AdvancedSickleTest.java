@@ -83,12 +83,12 @@ class AdvancedSickleTest {
             var tier=item.tier();
             for(int elapsed=0;elapsed<=100;elapsed++) assertEquals(Math.min(tier.chargeLimit(),elapsed/20),SickleState.NEW.charge(tier,elapsed).charge());
             assertEquals(new SickleState(42,0,false),SickleState.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseString("{\"level\":42}")).getOrThrow());
-            for(int charge=0;charge<=4;charge++) {
+            for(int charge=0;charge<=ToolTier.MAX_CHARGE;charge++) {
                 var state=new SickleState(42,charge,false);var stack=new ItemStack(item);stack.set(ToolContent.SICKLE_STATE.get(),state);
                 assertEquals(charge<=tier.chargeLimit(),SickleItem.canUse(stack));assertEquals(charge<=2,state.validFor(ToolTier.SILVER));
                 assertEquals(0,state.discharge().charge());assertEquals(42,state.discharge().level());
             }
-            assertEquals(SickleState.INVALID,SickleState.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseString("{\"level\":42,\"charge\":5}")).getOrThrow());
+            assertEquals(SickleState.INVALID,SickleState.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseString("{\"level\":42,\"charge\":7}")).getOrThrow());
             var stack=charged(item,tier.chargeLimit());stack.setDamageValue(tier.durability()-1);
             var costs=new ArrayList<Float>();assertTrue(SickleItem.performTask(stack,false,SickleAreaTest.RULE,x->0,costs::add));
             assertEquals(tier.durability()-1,stack.getDamageValue());assertEquals(1,costs.size());

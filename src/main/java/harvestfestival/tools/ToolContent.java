@@ -9,12 +9,14 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.jspecify.annotations.Nullable;
 
 public final class ToolContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HfCore.MOD_ID);
@@ -75,30 +77,58 @@ public final class ToolContent {
     public static final DeferredItem<WateringCanItem> WATERING_CAN_GOLD = can("watering_can_gold", ToolTier.GOLD);
 
     public static final DeferredItem<HoeItem> HOE_MYSTRIL = hoe("hoe_mystril", ToolTier.MYSTRIL);
+    public static final DeferredItem<HoeItem> HOE_CURSED = hoe("hoe_cursed", ToolTier.CURSED);
+    public static final DeferredItem<HoeItem> HOE_BLESSED = hoe("hoe_blessed", ToolTier.BLESSED);
+    public static final DeferredItem<HoeItem> HOE_MYTHIC = hoe("hoe_mythic", ToolTier.MYTHIC);
 
     public static final DeferredItem<WateringCanItem> WATERING_CAN_MYSTRIL = can("watering_can_mystril", ToolTier.MYSTRIL);
+    public static final DeferredItem<WateringCanItem> WATERING_CAN_CURSED = can("watering_can_cursed", ToolTier.CURSED);
+    public static final DeferredItem<WateringCanItem> WATERING_CAN_BLESSED = can("watering_can_blessed", ToolTier.BLESSED);
+    public static final DeferredItem<WateringCanItem> WATERING_CAN_MYTHIC = can("watering_can_mythic", ToolTier.MYTHIC);
 
     public static final DeferredItem<SickleItem> SICKLE_GOLD = ITEMS.registerItem("sickle_gold", props -> new SickleItem(props, ToolTier.GOLD), props -> props.durability(ToolTier.GOLD.durability()));
 
     public static final DeferredItem<SickleItem> SICKLE_MYSTRIL = ITEMS.registerItem("sickle_mystril", props -> new SickleItem(props, ToolTier.MYSTRIL), props -> props.durability(ToolTier.MYSTRIL.durability()));
+    public static final DeferredItem<SickleItem> SICKLE_CURSED = ITEMS.registerItem("sickle_cursed", props -> new SickleItem(props, ToolTier.CURSED), props -> props.durability(ToolTier.CURSED.durability()));
+    public static final DeferredItem<SickleItem> SICKLE_BLESSED = ITEMS.registerItem("sickle_blessed", props -> new SickleItem(props, ToolTier.BLESSED), props -> props.durability(ToolTier.BLESSED.durability()));
+    public static final DeferredItem<SickleItem> SICKLE_MYTHIC = ITEMS.registerItem("sickle_mythic", props -> new SickleItem(props, ToolTier.MYTHIC), props -> props.durability(ToolTier.MYTHIC.durability()));
 
     public static final DeferredItem<AxeItem> AXE = axe("axe", ToolTier.BASIC);
     public static final DeferredItem<AxeItem> AXE_COPPER = axe("axe_copper", ToolTier.COPPER);
     public static final DeferredItem<AxeItem> AXE_SILVER = axe("axe_silver", ToolTier.SILVER);
     public static final DeferredItem<AxeItem> AXE_GOLD = axe("axe_gold", ToolTier.GOLD);
     public static final DeferredItem<AxeItem> AXE_MYSTRIL = axe("axe_mystril", ToolTier.MYSTRIL);
+    public static final DeferredItem<AxeItem> AXE_CURSED = axe("axe_cursed", ToolTier.CURSED);
+    public static final DeferredItem<AxeItem> AXE_BLESSED = axe("axe_blessed", ToolTier.BLESSED);
+    public static final DeferredItem<AxeItem> AXE_MYTHIC = axe("axe_mythic", ToolTier.MYTHIC);
 
     public static final DeferredItem<HammerItem> HAMMER = hammer("hammer", ToolTier.BASIC);
     public static final DeferredItem<HammerItem> HAMMER_COPPER = hammer("hammer_copper", ToolTier.COPPER);
     public static final DeferredItem<HammerItem> HAMMER_SILVER = hammer("hammer_silver", ToolTier.SILVER);
     public static final DeferredItem<HammerItem> HAMMER_GOLD = hammer("hammer_gold", ToolTier.GOLD);
     public static final DeferredItem<HammerItem> HAMMER_MYSTRIL = hammer("hammer_mystril", ToolTier.MYSTRIL);
+    public static final DeferredItem<HammerItem> HAMMER_CURSED = hammer("hammer_cursed", ToolTier.CURSED);
+    public static final DeferredItem<HammerItem> HAMMER_BLESSED = hammer("hammer_blessed", ToolTier.BLESSED);
+    public static final DeferredItem<HammerItem> HAMMER_MYTHIC = hammer("hammer_mythic", ToolTier.MYTHIC);
 
     private static DeferredItem<AxeItem> axe(String id, ToolTier tier) {
         return ITEMS.registerItem(id, properties -> new AxeItem(properties, tier), props -> props.durability(tier.durability()));
     }
     private static DeferredItem<HammerItem> hammer(String id, ToolTier tier) {
         return ITEMS.registerItem(id, properties -> new HammerItem(properties, tier), props -> props.durability(tier.durability()));
+    }
+
+    public static @Nullable ToolTier tierOf(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return null;
+        }
+        return switch (stack.getItem()) {
+            case HoeItem hoe -> hoe.tier();
+            case WateringCanItem can -> can.tier();
+            case SickleItem sickle -> sickle.tier();
+            case SmashingToolItem smashing -> smashing.tier();
+            default -> null;
+        };
     }
 
     private ToolContent() {}

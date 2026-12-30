@@ -75,6 +75,7 @@ public final class ShopTransactions {
         DATE_LOCKED,
         QUEST_REQUIRED,
         MARRIAGE_ELIGIBILITY_REQUIRED,
+        ITEM_NOT_OBTAINED,
         OUT_OF_STOCK,
         INSUFFICIENT_GOLD,
         INSUFFICIENT_MATERIALS,
@@ -154,6 +155,23 @@ public final class ShopTransactions {
             Predicate<Identifier> completedQuests,
             boolean marriageEligible,
             Optional<FestivalDefinition> activeFestival) {
+        return validatePurchase(
+                shop, listing, date, timeOfDay, purchasedToday, playerGold, quantity,
+                completedQuests, marriageEligible, activeFestival, id -> false);
+    }
+
+    public static PurchaseCheck validatePurchase(
+            ShopDefinition shop,
+            ShopListing listing,
+            CalendarDate date,
+            long timeOfDay,
+            int purchasedToday,
+            long playerGold,
+            int quantity,
+            Predicate<Identifier> completedQuests,
+            boolean marriageEligible,
+            Optional<FestivalDefinition> activeFestival,
+            Predicate<Identifier> obtainedItems) {
         if (quantity < 1 || quantity > MAX_PURCHASE_QUANTITY) {
             return new PurchaseCheck(RejectionReason.INVALID_QUANTITY, 0L);
         }
@@ -174,6 +192,10 @@ public final class ShopTransactions {
         }
         if (listing.requiresMarriageEligible() && !marriageEligible) {
             return new PurchaseCheck(RejectionReason.MARRIAGE_ELIGIBILITY_REQUIRED, 0L);
+        }
+        if (listing.requiresObtained().isPresent()
+                && (obtainedItems == null || !obtainedItems.test(listing.requiresObtained().get()))) {
+            return new PurchaseCheck(RejectionReason.ITEM_NOT_OBTAINED, 0L);
         }
         if (listing.hasStockLimit()) {
             int remaining = listing.remainingStock(purchasedToday);
@@ -477,6 +499,7 @@ public final class ShopTransactions {
         ShopStockData stockData = ShopStockData.get(server.overworld());
         int purchasedToday = stockData.getPurchased(shop.id(), listing.id());
         boolean marriageEligible = isMarriageEligible(player);
+        Predicate<Identifier> obtainedItems = itemId -> PlayerTracking.hasObtained(player, itemId);
         PurchaseCheck check = validatePurchase(
                 shop,
                 listing,
@@ -487,7 +510,8 @@ public final class ShopTransactions {
                 payload.quantity(),
                 completedQuests,
                 marriageEligible,
-                activeFestival);
+                activeFestival,
+                obtainedItems);
         if (!check.isAllowed()) {
             if (ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
                 sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, false);
@@ -603,9 +627,10 @@ public final class ShopTransactions {
             Optional<FestivalDefinition> activeFestival,
             int quantity) {
         boolean marriageEligible = isMarriageEligible(player);
+        Predicate<Identifier> obtainedItems = itemId -> PlayerTracking.hasObtained(player, itemId);
         PurchaseCheck check = validatePurchase(
                 shop, listing, date, timeOfDay, 0, EconomyService.get().getGold(player),
-                quantity, completedQuests, marriageEligible, activeFestival);
+                quantity, completedQuests, marriageEligible, activeFestival, obtainedItems);
         if (!check.isAllowed()) {
             if (ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
                 sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, true);
@@ -832,6 +857,7 @@ public final class ShopTransactions {
             boolean startInSellMode) {
         ShopStockData stockData = ShopStockData.get(server.overworld());
         boolean marriageEligible = isMarriageEligible(player);
+        Predicate<Identifier> obtainedItems = itemId -> PlayerTracking.hasObtained(player, itemId);
         List<ItemStack> inventoryStacks = collectInventoryStacks(player.getInventory());
         Optional<Town> townOpt = player.level() instanceof ServerLevel serverLevel
                 ? TownSavedData.get(serverLevel).findClosest(player.blockPosition())
@@ -839,7 +865,7 @@ public final class ShopTransactions {
         ServerLevel serverLevel = player.level() instanceof ServerLevel sl ? sl : null;
 
         List<ShopOfferSnapshot> offers = new ArrayList<>();
-        for (ShopListing listing : shop.buyListingsFor(date, completedQuests, marriageEligible)) {
+        for (ShopListing listing : shop.buyListingsFor(date, completedQuests, marriageEligible, obtainedItems)) {
             List<MaterialCost> materials = buildMaterialCosts(inventoryStacks, listing.materials());
             if (listing.isBlueprint()) {
                 Identifier buildingId = listing.buildingId().orElseThrow();
@@ -912,7 +938,7 @@ public final class ShopTransactions {
         }
 
         List<ShopOfferSnapshot> demolishOffers = new ArrayList<>();
-        for (ShopListing listing : shop.demolishListingsFor(date.season(), completedQuests, marriageEligible)) {
+        for (ShopListing listing : shop.demolishListingsFor(date.season(), completedQuests, marriageEligible, obtainedItems)) {
             Identifier buildingId = listing.demolishBuilding().orElseThrow();
             Optional<BuildingDefinition> defOpt = TownBuildingService.get().getDefinition(buildingId);
             if (checkDemolitionEligibility(defOpt, townOpt) != RejectionReason.OK) {

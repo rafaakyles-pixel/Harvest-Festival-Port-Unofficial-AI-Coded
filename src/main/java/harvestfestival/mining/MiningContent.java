@@ -11,17 +11,25 @@ import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -73,6 +81,8 @@ public final class MiningContent {
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HfCore.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HfCore.MOD_ID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, HfCore.MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, HfCore.MOD_ID);
     private static final DeferredRegister<MapCodec<? extends ChunkGenerator>> CHUNK_GENERATORS =
@@ -187,6 +197,59 @@ public final class MiningContent {
     public static final DeferredItem<ElevatorCableItem> ELEVATOR_CABLE = ITEMS.registerItem(
             "elevator_cable",
             ElevatorCableItem::new,
+            props -> props);
+
+    // Dark mine creatures, drops & spawners (Fatia 49-C)
+    public static final DeferredHolder<EntityType<?>, EntityType<DarkChickEntity>> DARK_CHICK = ENTITIES.register(
+            "dark_chick",
+            () -> EntityType.Builder.of(DarkChickEntity::new, MobCategory.MONSTER)
+                    .sized(0.4F, 0.7F)
+                    .eyeHeight(0.7F)
+                    .clientTrackingRange(8)
+                    .notInPeaceful()
+                    .build(entityKey("dark_chick")));
+    public static final DeferredHolder<EntityType<?>, EntityType<DarkChickenEntity>> DARK_CHICKEN = ENTITIES.register(
+            "dark_chicken",
+            () -> EntityType.Builder.of(DarkChickenEntity::new, MobCategory.MONSTER)
+                    .sized(0.4F, 0.7F)
+                    .eyeHeight(0.7F)
+                    .clientTrackingRange(8)
+                    .notInPeaceful()
+                    .build(entityKey("dark_chicken")));
+    public static final DeferredHolder<EntityType<?>, EntityType<DarkSheepEntity>> DARK_SHEEP = ENTITIES.register(
+            "dark_sheep",
+            () -> EntityType.Builder.of(DarkSheepEntity::new, MobCategory.MONSTER)
+                    .sized(1.4F, 1.4F)
+                    .eyeHeight(0.95F * 1.4F)
+                    .clientTrackingRange(8)
+                    .notInPeaceful()
+                    .build(entityKey("dark_sheep")));
+    public static final DeferredHolder<EntityType<?>, EntityType<DarkCowEntity>> DARK_COW = ENTITIES.register(
+            "dark_cow",
+            () -> EntityType.Builder.of(DarkCowEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.4F)
+                    .eyeHeight(1.3F)
+                    .clientTrackingRange(8)
+                    .notInPeaceful()
+                    .build(entityKey("dark_cow")));
+
+    public static final DeferredItem<Item> BLACK_FEATHER = ITEMS.registerSimpleItem("black_feather");
+    public static final DeferredItem<Item> BLACK_LEATHER = ITEMS.registerSimpleItem("black_leather");
+    public static final DeferredItem<DarkSpawnerItem> DARK_COW_SPAWNER = ITEMS.registerItem(
+            "dark_cow_spawner",
+            props -> new DarkSpawnerItem(DarkMobType.COW, props),
+            props -> props);
+    public static final DeferredItem<DarkSpawnerItem> DARK_SHEEP_SPAWNER = ITEMS.registerItem(
+            "dark_sheep_spawner",
+            props -> new DarkSpawnerItem(DarkMobType.SHEEP, props),
+            props -> props);
+    public static final DeferredItem<DarkSpawnerItem> DARK_CHICKEN_SPAWNER = ITEMS.registerItem(
+            "dark_chicken_spawner",
+            props -> new DarkSpawnerItem(DarkMobType.CHICKEN, props),
+            props -> props);
+    public static final DeferredItem<DarkSpawnerItem> DARK_CHICK_SPAWNER = ITEMS.registerItem(
+            "dark_chick_spawner",
+            props -> new DarkSpawnerItem(DarkMobType.CHICK, props),
             props -> props);
 
     public static final Map<String, DeferredItem<MiningMaterialItem>> ALL_MATERIALS =
@@ -304,12 +367,57 @@ public final class MiningContent {
 
     private MiningContent() {}
 
+    private static ResourceKey<EntityType<?>> entityKey(String name) {
+        return ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, name));
+    }
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        ENTITIES.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         CHUNK_GENERATORS.register(modBus);
         LOOT_CONDITIONS.register(modBus);
+        modBus.addListener(MiningContent::registerAttributes);
+        modBus.addListener(MiningContent::registerSpawnPlacements);
+    }
+
+    private static void registerAttributes(EntityAttributeCreationEvent event) {
+        event.put(DARK_CHICK.get(), DarkChickEntity.createAttributes().build());
+        event.put(DARK_CHICKEN.get(), DarkChickenEntity.createAttributes().build());
+        event.put(DARK_SHEEP.get(), DarkSheepEntity.createAttributes().build());
+        event.put(DARK_COW.get(), DarkCowEntity.createAttributes().build());
+    }
+
+    private static void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(
+                DARK_CHICK.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> DarkMobSpawnRules.checkDarkMobSpawnRules(
+                        DarkMobType.CHICK, DarkChickEntity.class, type, level, reason, pos, random),
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                DARK_CHICKEN.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> DarkMobSpawnRules.checkDarkMobSpawnRules(
+                        DarkMobType.CHICKEN, DarkChickenEntity.class, type, level, reason, pos, random),
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                DARK_SHEEP.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> DarkMobSpawnRules.checkDarkMobSpawnRules(
+                        DarkMobType.SHEEP, DarkSheepEntity.class, type, level, reason, pos, random),
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                DARK_COW.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> DarkMobSpawnRules.checkDarkMobSpawnRules(
+                        DarkMobType.COW, DarkCowEntity.class, type, level, reason, pos, random),
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     public static void setObtainedListener(ObtainedListener listener) {

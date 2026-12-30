@@ -275,7 +275,7 @@ class MiningLoopAndElevatorTest {
         assertFalse(multZero.test(floorContext(registry, 10)));
 
         // 7. obtained (unregistered item safely returns false; registered checks hook)
-        var obtainedMissing = parseCondition(ops, "{\"condition\":\"harvestfestival:obtained\",\"item\":\"harvestfestival:hoe_blessed\"}");
+        var obtainedMissing = parseCondition(ops, "{\"condition\":\"harvestfestival:obtained\",\"item\":\"harvestfestival:nonexistent_tool_item\"}");
         assertFalse(obtainedMissing.test(floorContext(registry, 30)));
         var obtainedReal = parseCondition(ops, "{\"condition\":\"harvestfestival:obtained\",\"item\":\"harvestfestival:silver\"}");
         MiningContent.setObtainedCheck((p, id) -> true);
@@ -347,17 +347,86 @@ class MiningLoopAndElevatorTest {
         assertTrue(f127Junk.contains(MiningContent.COIN_COPPER.get()));
         assertTrue(f127Junk.contains(MiningContent.COIN_SILVER.get()));
         assertTrue(f127Junk.contains(MiningContent.COIN_GOLD.get()));
-        // mythic_stone remains strictly locked until blessed tools are registered & obtained in 50-A
+        // mythic_stone remains strictly locked without blessed tools obtained
         assertFalse(f127Junk.contains(MiningContent.MYTHIC_STONE.get()));
         Set<Item> f255Junk = rollMany(junkTable, registry, 255, 500);
         assertFalse(f255Junk.contains(MiningContent.MYTHIC_STONE.get()));
 
-        // Verify junk.json omits the 6 cursed tools (deferred to 50-A) and fishing_rod_blessed
+        // Verify junk.json reactivates the 5 cursed tools and omits fishing_rod_{cursed,blessed}
         String junkRaw = Files.readString(
                 root.resolve("src/main/resources/data/harvestfestival/loot_table/gameplay/mining/junk.json"),
                 StandardCharsets.UTF_8);
-        assertFalse(junkRaw.contains("_cursed"));
+        for (String id : List.of(
+                "harvestfestival:hoe_cursed",
+                "harvestfestival:axe_cursed",
+                "harvestfestival:hammer_cursed",
+                "harvestfestival:watering_can_cursed",
+                "harvestfestival:sickle_cursed")) {
+            assertTrue(junkRaw.contains(id), "Missing reactivated entry " + id + " in junk.json");
+        }
+        assertFalse(junkRaw.contains("fishing_rod_cursed"));
         assertFalse(junkRaw.contains("fishing_rod_blessed"));
+
+        // Verify real rolling of the 5 *_cursed tools (winter, floors 39/49/59/69/79, all 5 *_mystril obtained)
+        net.minecraft.server.level.ServerPlayer dummyPlayer = allocateDummyServerPlayer();
+        Set<Identifier> mystrilSet = Set.of(
+                Identifier.parse("harvestfestival:hoe_mystril"),
+                Identifier.parse("harvestfestival:axe_mystril"),
+                Identifier.parse("harvestfestival:hammer_mystril"),
+                Identifier.parse("harvestfestival:watering_can_mystril"),
+                Identifier.parse("harvestfestival:sickle_mystril"));
+        Set<Identifier> blessedSet = Set.of(
+                Identifier.parse("harvestfestival:hoe_blessed"),
+                Identifier.parse("harvestfestival:axe_blessed"),
+                Identifier.parse("harvestfestival:hammer_blessed"),
+                Identifier.parse("harvestfestival:watering_can_blessed"),
+                Identifier.parse("harvestfestival:sickle_blessed"));
+
+        Map<Integer, Item> cursedByFloor = Map.of(
+                39, ToolContent.HOE_CURSED.get(),
+                49, ToolContent.AXE_CURSED.get(),
+                59, ToolContent.HAMMER_CURSED.get(),
+                69, ToolContent.WATERING_CAN_CURSED.get(),
+                79, ToolContent.SICKLE_CURSED.get());
+
+        // Set WINTER + all 5 mystril obtained -> each cursed tool drops on its exact floor only
+        SeasonService.register(new SeasonService() {
+            @Override public Season getSeason(MinecraftServer server) { return Season.WINTER; }
+            @Override public Season getSeason(Level level) { return Season.WINTER; }
+        });
+        MiningContent.setObtainedCheck((p, id) -> mystrilSet.contains(id));
+        for (var entry : cursedByFloor.entrySet()) {
+            int floor = entry.getKey();
+            Item expected = entry.getValue();
+            Set<Item> rolled = rollManyWithPlayer(junkTable, registry, floor, dummyPlayer, 2500);
+            assertTrue(rolled.contains(expected), "Expected " + expected + " on winter floor " + floor);
+            // Wrong floor must not drop it
+            Set<Item> wrongFloor = rollManyWithPlayer(junkTable, registry, floor + 1, dummyPlayer, 1000);
+            assertFalse(wrongFloor.contains(expected), "Unexpected " + expected + " on floor " + (floor + 1));
+        }
+
+        // Missing any one mystril tool blocks cursed drops
+        Set<Identifier> incompleteMystril = new HashSet<>(mystrilSet);
+        incompleteMystril.remove(Identifier.parse("harvestfestival:sickle_mystril"));
+        MiningContent.setObtainedCheck((p, id) -> incompleteMystril.contains(id));
+        assertFalse(rollManyWithPlayer(junkTable, registry, 39, dummyPlayer, 1500).contains(ToolContent.HOE_CURSED.get()));
+
+        // Wrong season blocks cursed drops even with all mystril obtained
+        SeasonService.register(new SeasonService() {
+            @Override public Season getSeason(MinecraftServer server) { return Season.SPRING; }
+            @Override public Season getSeason(Level level) { return Season.SPRING; }
+        });
+        MiningContent.setObtainedCheck((p, id) -> mystrilSet.contains(id));
+        assertFalse(rollManyWithPlayer(junkTable, registry, 39, dummyPlayer, 1500).contains(ToolContent.HOE_CURSED.get()));
+
+        // mythic_stone unlocks with all 5 *_blessed obtained and stays locked if one is missing
+        MiningContent.setObtainedCheck((p, id) -> blessedSet.contains(id));
+        assertTrue(rollManyWithPlayer(junkTable, registry, 30, dummyPlayer, 2500).contains(MiningContent.MYTHIC_STONE.get()));
+        assertTrue(rollManyWithPlayer(junkTable, registry, 255, dummyPlayer, 500).contains(MiningContent.MYTHIC_STONE.get()));
+        Set<Identifier> incompleteBlessed = new HashSet<>(blessedSet);
+        incompleteBlessed.remove(Identifier.parse("harvestfestival:hammer_blessed"));
+        MiningContent.setObtainedCheck((p, id) -> incompleteBlessed.contains(id));
+        assertFalse(rollManyWithPlayer(junkTable, registry, 255, dummyPlayer, 500).contains(MiningContent.MYTHIC_STONE.get()));
 
         // Verify SmashingArea routes computeSmashDrops and calls dropSmashed even when drops are empty (min: 0)
         BlockPos anchor = BlockPos.ZERO;
@@ -652,10 +721,27 @@ class MiningLoopAndElevatorTest {
     }
 
     private static Set<Item> rollMany(LootTable table, RegistryAccess registry, int floor, int rolls) throws Exception {
+        return rollManyWithPlayer(table, registry, floor, null, rolls);
+    }
+
+    private static Set<Item> rollManyWithPlayer(
+            LootTable table,
+            RegistryAccess registry,
+            int floor,
+            net.minecraft.world.entity.player.Player player,
+            int rolls) throws Exception {
         Set<Item> seen = new HashSet<>();
         RandomSource rng = RandomSource.create(123456L);
+        BlockPos pos = posForFloor(floor);
+        assertEquals(floor, MineMath.getFloor(pos), "posForFloor mismatch for floor " + floor);
+        var ctor = LootContext.class.getDeclaredConstructor(LootParams.class, RandomSource.class, HolderGetter.Provider.class);
+        ctor.setAccessible(true);
         for (int i = 0; i < rolls; i++) {
-            LootContext ctx = floorContext(registry, floor, rng);
+            var params = new LootParams.Builder(null)
+                    .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                    .withOptionalParameter(LootContextParams.THIS_ENTITY, player)
+                    .create(LootContextParamSets.COMMAND);
+            LootContext ctx = ctor.newInstance(params, rng, registry);
             List<ItemStack> out = new ArrayList<>();
             table.getRandomItemsRaw(ctx, out::add);
             for (ItemStack stack : out) {
@@ -665,6 +751,16 @@ class MiningLoopAndElevatorTest {
             }
         }
         return seen;
+    }
+
+    private static net.minecraft.server.level.ServerPlayer allocateDummyServerPlayer() throws Exception {
+        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
+        var field = unsafeClass.getDeclaredField("theUnsafe");
+        field.setAccessible(true);
+        Object unsafe = field.get(null);
+        return (net.minecraft.server.level.ServerPlayer) unsafeClass
+                .getMethod("allocateInstance", Class.class)
+                .invoke(unsafe, net.minecraft.server.level.ServerPlayer.class);
     }
 
     private static void assertMitTexture(MessageDigest sha, Path orig, Path port, int w, int h) throws Exception {

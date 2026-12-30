@@ -152,7 +152,87 @@ Sistema de mineração restaurado no núcleo por decisão do responsável em **2
 - **Limitação:** `runClient` e validação visual/em jogo não executados pelo agente; pendente roteiro manual.
 - **Validação automatizada (`.\gradlew.bat build test --rerun`):** `+5` novos testes em `MiningLoopAndElevatorTest` + atualizações em `CropTestSupport`, `CreativeTabsTest`, `NotesKnowledgeTest` e `MiningBaseTest`; total: **127 suítes / 650 testes, 0 falhas, 0 erros, 0 ignorados**.
 
+## Fatia 49-C — Criaturas Sombrias (`EntityDark*`), Spawn por Andar e Drops Sombrios (28/12/2026)
+
+### Referência 1.12.2 consultada (leitura estática)
+- `mining/entity/{EntityDarkCow,EntityDarkSheep,EntityDarkChicken,EntityDarkChick}.java`
+- `mining/item/{ItemDarkDrop,ItemDarkSpawner}.java`
+- `mining/HFMining.java` (`75–155`, `219–227`), `mining/gen/MiningChunk.java` (`47–55`, `616–620`)
+- `mining/render/{RenderDarkMob,RenderDarkCow,RenderDarkSheep,RenderDarkChicken,RenderDarkChick}.java`
+- `core/helpers/EntityHelper.java` (`72–82`: caixa de densidade vertical `±3.0`)
+- `npcs/gift/init/HFGiftsVanillaItems.java` (`22`, `34`: `feather`/`leather` em `GiftCategory.MEAT`)
+- Recursos: `loot_tables/gameplay/entities/dark_{cow,sheep,chicken,chick}.json`, `textures/entity/dark_*.png`, `textures/items/{feather,leather}.png`, `blockstates/dark_drop.json`, `lang/{en_US,pt_BR}.lang`
+
+### Fronteiras (DAG) e renderização isolada
+- Mantido `mining → {"core", "calendar", "tools", "town"}` intacto (zero mixins, zero novas arestas no DAG; **sem importar `animals` ou `animals.client`**).
+- Modelos e renderers 3D isolados em `harvestfestival.mining.client` (`DarkCowModel`, `DarkSheepModel`, `DarkChickenModel`, `DarkChickenRenderState`, `DarkCowRenderer`, `DarkSheepRenderer`, `DarkChickenRenderer`, `DarkChickRenderer`), reutilizando a geometria MIT fiel de vaca adulta (`128×128`), ovelha lanuda (`128×64`), galinha adulta (`64×32`) e pintinho (`64×32`) com as 4 texturas `dark_*.png` originais.
+
+### 4 criaturas hostis (`Monster`) e regras de spawn
+- Base compartilhada `DarkMobType` + `DarkMobEntity` (`PathType.WATER = 0.0F`, `getMaxSpawnClusterSize() = 1`, IA: `FloatGoal`, `MeleeAttackGoal`, `WaterAvoidingRandomStrollGoal`, `LookAtPlayerGoal 8.0F`, `RandomLookAroundGoal`, `NearestAttackableTargetGoal<Player>`) + `DarkPoultryEntity` (queda lenta `velocity.y * 0.6`, animação de asas `flap`/`flapSpeed`, `causeFallDamage(...) = false` e sons de galinha).
+- `harvestfestival:dark_chick`: `2.0 HP`, `0.5 atk`, `0.25 speed`, melee `1.15`, `0.4×0.7` (eye `0.7`), passo pitch `1.1F`; spawn `floor >= 10`, `(floor - 3) % 7 == 0`, `< 2` em raio `16` (`Y ± 3`).
+- `harvestfestival:dark_chicken`: `8.0 HP`, `1.0 atk`, `0.23 speed`, melee `1.10`, `0.4×0.7` (eye `0.7`); spawn `floor >= 43`, `(floor + 1) % 11 == 0`, `< 1` em raio `16` (`Y ± 3`).
+- `harvestfestival:dark_sheep`: `20.0 HP`, `2.5 atk`, `0.21 speed`, melee `1.10`, `1.4×1.4` (eye `1.33`), sons de ovelha; spawn `floor >= 85`, `(floor + 6) % 13 == 0`, `< 1` em raio `24` (`Y ± 3`).
+- `harvestfestival:dark_cow`: `30.0 HP`, `5.0 atk`, `0.20 speed`, melee `1.05`, `0.9×1.4` (eye `1.3`, alinhada à revisão de vaca HF para corredores da mina), sons de vaca volume `0.4F`; spawn `floor >= 127`, `(floor - 8) % 17 == 0`, `< 1` em raio `32` (`Y ± 3`).
+- Todas usam `.clientTrackingRange(8).notInPeaceful()`, `getPickResult()` apontando ao seu invocador, `EntityAttributeCreationEvent` e `RegisterSpawnPlacementsEvent` com `DarkMobSpawnRules.checkDarkMobSpawnRules` (exige `Difficulty != PEACEFUL`, `MiningDimension.isMine`, solo `mine_dirt`, andar/módulo e densidade, substituindo `isValidLightLevel()` sem bloquear por tochas). Sobrecarga pura aceita `animalsOnEveryFloor` (padrão `false`).
+
+### Spawners, loot tables, drops, invocadores, tags e assets
+- `data/harvestfestival/worldgen/biome/mine.json`: `spawners.monster` populado com pesos exatos `26` (`dark_chick`), `25` (`dark_chicken`), `24` (`dark_sheep`), `23` (`dark_cow`), `2` (`minecraft:bat`), todos `1..1`; demais categorias vazias.
+- 4 loot tables em `data/harvestfestival/loot_table/entities/`:
+  - `dark_chick.json`: `1` `harvestfestival:black_feather` (`+0..2` Looting).
+  - `dark_chicken.json`: `0..2` `harvestfestival:black_feather` (`+0..1` Looting) + `1` `minecraft:chicken` (`furnace_smelt` se `is_on_fire`, `+0..1` Looting).
+  - `dark_sheep.json`: `1` `minecraft:gray_wool` + `minecraft:loot_table` (`value: "minecraft:entities/sheep"`).
+  - `dark_cow.json`: `0..2` `harvestfestival:black_leather` (`+0..1` Looting) + `1..3` `minecraft:beef` (`furnace_smelt` se `is_on_fire`, `+0..1` Looting).
+- 2 drops vendáveis (`black_feather` `50G` em `#c:feathers`, `black_leather` `150G` em `#c:leathers`), fora de `#harvestfestival:materials` (entram em `shipping` e herdam `gifts/meat.json`).
+- 4 invocadores (`DarkSpawnerItem`: `dark_cow_spawner`, `dark_sheep_spawner`, `dark_chicken_spawner`, `dark_chick_spawner`) com consumo `1` fora do Criativo, bloqueio em `PEACEFUL`, `gifts/blacklist.json` e render moderno via spawn egg vanilla (sem TEISR `FakeAnimalsItemRenderer`).
+- Tag `data/minecraft/tags/entity_type/fall_damage_immune.json` (`dark_chicken`, `dark_chick`).
+- **6 novos PNGs MIT** (`dark_cow.png` `128×128`, `dark_sheep.png` `128×64`, `dark_chicken.png`/`dark_chick.png` `64×32`, `black_feather.png`/`black_leather.png` `16×16`), validados por `ImageIO` e SHA-256. Total da mina: **71 PNGs MIT**.
+- Aba criativa `mining`: **51 entradas** (`+6`). Traduções `en_us`/`pt_br` para as 4 entidades e 6 itens.
+
+### Divergências intencionais registradas (49-C)
+- `dark_cow` usa hitbox `0.9×1.4` em vez de `1.4×1.4` do 1.12.2 (alinhada à revisão de vaca HF para navegar corredores da mina).
+- **Rebalanceamento de velocidades (decisão do responsável em 28/12/2026):** `MOVEMENT_SPEED` / `MELEE_SPEED` elevados de `0.25×0.8`, `0.20×0.7`, `0.15×0.6`, `0.15×0.5` para `0.25×1.15`, `0.23×1.10`, `0.21×1.10`, `0.20×1.05`, corrigindo a lentidão quadrática (`speed²` em `Mob.setSpeed`/`getInputVector`) e restaurando o movimento visível das patas da `dark_cow`.
+- `DarkCowModel`, `DarkSheepModel` e `DarkChickenModel` ficam duplicados/isolados em `harvestfestival.mining.client` para não criar aresta `mining → animals` no DAG.
+- Invocadores usam definições de spawn egg vanilla (`minecraft:item/{cow,sheep,chicken}_spawn_egg`) em vez do `FakeAnimalsItemRenderer` (TEISR legado 1.12.2).
+- `black_feather`/`black_leather` e os 4 invocadores são itens próprios achatados em vez de sub-itens por metadata (`dark_drop`/`dark_spawner`).
+- Spawn natural usa `RegisterSpawnPlacementsEvent` com predicado próprio em vez de sobrescrever `isValidLightLevel()`.
+- Corrigida tradução `pt_BR.lang:426` do original (`entity.harvestfestival.dark_sheep.name=Vaca Sombria` → `Ovelha Sombria`).
+- `black_feather`/`black_leather` usam nomes e tags `#c:feathers`/`#c:leathers` e ficam fora de `#harvestfestival:materials` (fiel a `CollectionHelper`).
+
+### APIs MC 26.2 / NeoForge 26.2.0.93 verificadas e validação
+- `Monster`, `EntityType.Builder.notInPeaceful`, `RegisterSpawnPlacementsEvent` (`Operation.REPLACE`), `SpawnPlacementTypes.ON_GROUND`, `LivingEntity.causeFallDamage(double, float, DamageSource)`, `SoundEvents.{CHICKEN_SOUNDS,COW_SOUNDS,SHEEP_*}`, `MobSpawnSettings.CODEC`, `LootTable.DIRECT_CODEC`, `minecraft:enchanted_count_increase`, `minecraft:furnace_smelt`, `NestedLootTable` (`value`), `Items.WOOL.gray()`.
+- **Limitação:** `runClient` e validação visual/em jogo não executados pelo agente; pendente roteiro manual.
+- **Validação automatizada (`.\gradlew.bat build test --rerun`):** `+4` novos testes em `MiningDarkMobsTest` + atualizações em `CropTestSupport`, `MiningDimensionTest`, `AnimalContentAndEntitiesTest` e `CreativeTabsTest`; total: **128 suítes / 654 testes, 0 falhas, 0 erros, 0 ignorados**.
+
+## Fatia 49-D — Acampamento do Brandon, Integração Comercial e Missões da Mina (28/12/2026)
+
+### Referência 1.12.2 consultada (leitura estática)
+- `mining/gen/MineManager.java` (`70–145`: spawn do Brandon, tocha, baú `chests/miner.json` com orientação de parede e placa de 4 linhas)
+- `shops/HFShops.java` (`347–376`, `426–450`, `462–474`), `shops/purchasable/{PurchasableObtained,PurchasableObtainedMaterial,PurchasableOre}.java`
+- `quests/player/meetings/QuestMeetBrandon.java`, `quests/player/friendship/QuestBrandon15KOres.java`, `quests/town/friendship/QuestOres.java`
+- Recursos: `loot_tables/chests/miner.json`, `lang/{en_US,pt_BR}.lang` (`shop.miner.sign*`, `quest.tutorial.mining.*`, `quest.friendship.brandon.ore.*`)
+
+### Fronteiras (DAG) e acampamento inicial do Brandon
+- Mantido `mining → {"core", "calendar", "tools", "town"}` intacto (zero mixins, zero novas arestas no DAG).
+- `MineCampGenerator` (`harvestfestival.mining`) usa a interface funcional `MinerNpcSpawner` e é ligado exclusivamente em `HarvestFestival.java` via `MiningContent.setMineEntryHook` → `NpcContent.spawnMineNpc` (`harvestfestival:brandon` persistente com `minecraft:torch` na mão principal, `minecraft:iron_pickaxe` na secundária e `dropChance = 0.0F`).
+- Executado **uma única vez por `mineId`** (`MineSavedData.markGeneratedMiner(mineId)` somente após plano válido e spawn bem-sucedido).
+- `planCamp` exige `air` em `pos`/`pos.above()` e `mine_dirt` em `pos.below()` (preservando integralmente `mine_portal`, `mine_ladder`, `mine_ladder_decorative`, `mine_elevator`, `mine_stone`, `mine_ladder_hole`, `mine_dirt` e nós de minério).
+- Gera tocha, baú (`chooseChestFacing` fiel a `MineManager.java:105–115`) com loot table `data/harvestfestival/loot_table/chests/miner.json` (`type: "minecraft:chest"`, `rolls: 7`, 6 entradas com `minecraft:set_count` / `minecraft:uniform`: `iron_ore`, `diamond_ore`, `gold_ore`, `coal_ore`, `lapis_ore`, `stone`) e placa `oak_sign` com as 4 linhas traduzidas (`harvestfestival.shop.miner` e `harvestfestival.shop.miner.sign1..3`).
+
+### Divergências intencionais registradas (49-D)
+- **Unificação de `gold_ingot` em `miner.json`:** no 1.12.2 coexistiam `Material.GOLD` (`400G`, `PurchasableObtained`) e `Items.GOLD_INGOT` (`500G`, `PurchasableOre`); no port ambos correspondem a `minecraft:gold_ingot`, mantido como oferta única (`400G` com `requires_obtained: minecraft:gold_ingot`), preservando `coal` (`150G`) e `iron_ingot` (`300G`) atrás de `sell_ores`.
+- `MineCampGenerator` faz varredura determinística de fallback (raio `1..12` para Brandon, `1..6` para props) caso as `128` tentativas aleatórias não encontrem 3 espaços livres próximos.
+- `meet_brandon` adaptada ao motor declarativo data-driven (`deliver` `3× junk_ore`, `consume: false`, `start_reward` com `hammer` + nota, `reward` com `10× junk_ore` + notas `mining`/`hammer`), sem menu `@HAMMER TIME pls` / tutorial multi-etapa do 1.12.2.
+- `sell_ores` exige `meet_brandon` + `15000` RP (omitindo `BRANDON_5K`/`BRANDON_10K` de culinária descartada, mesmo padrão de `sell_sprinkler`).
+
+### Validação (49-D)
+- **Limitação:** `runClient` e validação visual/em jogo não executados pelo agente; pendente roteiro manual.
+- **Validação automatizada (`.\gradlew.bat build test --rerun`):** `+5` novos testes em `MineCampAndProgressionTest` + `+1` em `ShopTransactionsTest` + atualizações em `ShopRegistryTest`, `QuestRegistryTest` e `NotesKnowledgeTest`; total: **129 suítes / 660 testes, 0 falhas, 0 erros, 0 ignorados**.
+
+## Atualização Fatia 50-A — Reativação de `*_cursed` em `junk.json` (28/12/2026)
+
+- Reativadas em `data/harvestfestival/loot_table/gameplay/mining/junk.json` as **5 entradas `*_cursed`** (`hoe_cursed` andar `39`, `axe_cursed` `49`, `hammer_cursed` `59`, `watering_can_cursed` `69`, `sickle_cursed` `79`), com `weight: 1`, `set_count 0..1`, `season: "winter"`, `exact` e as 5 condições `obtained` das ferramentas `*_mystril` (omitindo `fishing_rod_cursed` e `fishing_rod_mystril`, pesca descartada do núcleo).
+- Confirmado via `LootTable.DIRECT_CODEC` e rolagem simulada em `MiningLoopAndElevatorTest` que as **7 faixas de `mythic_stone`** agora desbloqueiam quando as 5 ferramentas `*_blessed` foram obtidas (e permanecem bloqueadas caso falte qualquer uma delas).
+- `OreNodeType` / `OreBlock` passam a comparar contra `ToolTier.toolLevel()` (`CURSED` e `BLESSED` = `5`; `MYTHIC` = `6`) em vez de `ordinal()`.
+
 ## Checklist do que fica para as próximas fatias
-- **Fatia `49-C` (Criaturas Sombrias):** `EntityDarkCow`, `EntityDarkSheep`, `EntityDarkChicken`, `EntityDarkChick`, spawners/drops sombrios e integração de spawn por andar.
-- **Fatia `49-D` (Integração de Vila e Comércio):** `miner.json` (loja do Brandon), acampamento inicial do Brandon (via `MiningContent.setMineEntryHook`, `chests/miner.json`, placa), `iron_sprinkler`, `requires_obtained`, missões `meet_brandon`/`sell_ores` e gatilhos comerciais das notas `mining`/`hammer`/`axe`/`elevator`.
-- **Fatia `50-A/B` (Tiers Finais e Serviços):** Ferreiro (upgrade/reparo), Padre (bênção), tiers `cursed`/`blessed`/`mythic` (reativando as 6 entradas `*_cursed` em `junk.json`) e notas/renders correspondentes.
+- **Fatia `50-B` (Serviços de Ferramentas):** Ferreiro (`Daniel` — upgrade/reparo), Padre (`Thomas` — bênção de ferramentas amaldiçoadas e reparo), missões/trocas correspondentes e notas `upgrading`/`repairing`/`cursed_tools`.

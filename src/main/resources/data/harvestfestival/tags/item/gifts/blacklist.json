@@ -88,6 +88,10 @@
                    "harvestfestival:mine_ladder_decorative",
                    "harvestfestival:escape_rope",
                    "harvestfestival:mine_elevator",
-                   "harvestfestival:elevator_cable"
+                   "harvestfestival:elevator_cable",
+                   "harvestfestival:dark_cow_spawner",
+                   "harvestfestival:dark_sheep_spawner",
+                   "harvestfestival:dark_chicken_spawner",
+                   "harvestfestival:dark_chick_spawner"
                ]
 }

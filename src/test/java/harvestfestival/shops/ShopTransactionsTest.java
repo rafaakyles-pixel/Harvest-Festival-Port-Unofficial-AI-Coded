@@ -186,14 +186,14 @@ class ShopTransactionsTest {
                 general, strawberrySeeds, CalendarDate.of(3, Season.SPRING, 3), 12000L, 0, 1000L, 1,
                 q -> meetJenni.equals(q) || openWednesdays.equals(q)).isAllowed());
 
-        assertEquals(18, carpenter.listingsFor(Season.SPRING, q -> false).size());
-        assertEquals(19, carpenter.listingsFor(Season.SPRING, sellSprinkler::equals).size());
+        assertEquals(20, carpenter.listingsFor(Season.SPRING, q -> false).size());
+        assertEquals(21, carpenter.listingsFor(Season.SPRING, sellSprinkler::equals).size());
         // Demolition listings are excluded from buy catalog and exposed separately.
         assertEquals(13, carpenter.buyListingsFor(Season.SPRING, q -> false, false).stream()
                 .filter(ShopListing::isBlueprint).count());
         assertEquals(14, carpenter.demolishListingsFor(Season.SPRING, q -> false, false).size());
-        assertEquals(18, carpenter.buyListingsFor(Season.SPRING, q -> false, false).size());
-        assertEquals(19, carpenter.buyListingsFor(Season.SPRING, sellSprinkler::equals, false).size());
+        assertEquals(20, carpenter.buyListingsFor(Season.SPRING, q -> false, false).size());
+        assertEquals(21, carpenter.buyListingsFor(Season.SPRING, sellSprinkler::equals, false).size());
         ShopListing oldSprinkler = carpenter.findListing("old_sprinkler").orElseThrow();
         ShopListing ironSprinkler = carpenter.findListing("iron_sprinkler").orElseThrow();
         CalendarDate mondaySpring = CalendarDate.of(1, Season.SPRING, 1);

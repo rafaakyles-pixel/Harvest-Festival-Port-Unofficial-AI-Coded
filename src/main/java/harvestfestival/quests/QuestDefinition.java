@@ -2,6 +2,7 @@ package harvestfestival.quests;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import harvestfestival.calendar.Season;
 import harvestfestival.player.RelationshipData;
@@ -33,8 +34,48 @@ public record QuestDefinition(
         boolean autoTrigger,
         List<Identifier> requiresNotQuests,
         List<Season> seasons,
-        Optional<TradeLimit> tradeLimit
+        Optional<TradeLimit> tradeLimit,
+        WorldConditions worldConditions
 ) {
+    public record SeasonalShippedRequirement(Season season, int count) {
+        public static final Codec<SeasonalShippedRequirement> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Season.CODEC.fieldOf("season").forGetter(SeasonalShippedRequirement::season),
+                Codec.INT.validate(v -> v >= 1
+                        ? DataResult.success(v)
+                        : DataResult.error(() -> "min_seasonal_crops_shipped.count must be >= 1: " + v))
+                        .fieldOf("count").forGetter(SeasonalShippedRequirement::count)
+        ).apply(i, SeasonalShippedRequirement::new));
+
+        public SeasonalShippedRequirement {
+            if (season == null) {
+                throw new IllegalArgumentException("season is required");
+            }
+            if (count < 1) {
+                throw new IllegalArgumentException("count must be >= 1: " + count);
+            }
+        }
+    }
+
+    /** Optional flat world conditions grouped in a MapCodec to stay within DFU's 16-field limit. */
+    public record WorldConditions(
+            List<Identifier> requiresBuildings,
+            Optional<SeasonalShippedRequirement> minSeasonalCropsShipped
+    ) {
+        public static final WorldConditions NONE = new WorldConditions(List.of(), Optional.empty());
+
+        public static final MapCodec<WorldConditions> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Identifier.CODEC.listOf().optionalFieldOf("requires_buildings", List.of())
+                        .forGetter(WorldConditions::requiresBuildings),
+                SeasonalShippedRequirement.CODEC.optionalFieldOf("min_seasonal_crops_shipped")
+                        .forGetter(WorldConditions::minSeasonalCropsShipped)
+        ).apply(i, WorldConditions::new));
+
+        public WorldConditions {
+            requiresBuildings = requiresBuildings == null ? List.of() : List.copyOf(requiresBuildings);
+            minSeasonalCropsShipped = minSeasonalCropsShipped == null ? Optional.empty() : minSeasonalCropsShipped;
+        }
+    }
+
     public static final int MAX_DELIVER_COUNT = 640;
     public static final int MAX_ITEM_REWARD_COUNT = 64;
 
@@ -55,7 +96,8 @@ public record QuestDefinition(
             Codec.BOOL.optionalFieldOf("auto_trigger", false).forGetter(RawQuest::autoTrigger),
             Identifier.CODEC.listOf().optionalFieldOf("requires_not_quests", List.of()).forGetter(RawQuest::requiresNotQuests),
             Season.CODEC.listOf().optionalFieldOf("seasons", List.of()).forGetter(RawQuest::seasons),
-            TradeLimit.CODEC.optionalFieldOf("trade_limit").forGetter(RawQuest::tradeLimit)
+            TradeLimit.CODEC.optionalFieldOf("trade_limit").forGetter(RawQuest::tradeLimit),
+            WorldConditions.MAP_CODEC.forGetter(RawQuest::worldConditions)
     ).apply(i, RawQuest::new)).flatXmap(
             raw -> {
                 String resolvedTitleKey = raw.titleKey()
@@ -76,7 +118,8 @@ public record QuestDefinition(
                         raw.autoTrigger(),
                         raw.requiresNotQuests(),
                         raw.seasons(),
-                        raw.tradeLimit()
+                        raw.tradeLimit(),
+                        raw.worldConditions()
                 ));
             },
             def -> DataResult.success(new RawQuest(
@@ -94,9 +137,39 @@ public record QuestDefinition(
                     def.autoTrigger(),
                     def.requiresNotQuests(),
                     def.seasons(),
-                    def.tradeLimit()
+                    def.tradeLimit(),
+                    def.worldConditions()
             ))
     );
+
+    public QuestDefinition(
+            Identifier id,
+            Identifier npcId,
+            String titleKey,
+            List<Identifier> requiresQuests,
+            int minRelationship,
+            Objective objective,
+            Dialogues dialogues,
+            Reward reward,
+            boolean realQuest,
+            Reward startReward,
+            boolean repeatable,
+            boolean autoTrigger,
+            List<Identifier> requiresNotQuests,
+            List<Season> seasons,
+            Optional<TradeLimit> tradeLimit) {
+        this(id, npcId, titleKey, requiresQuests, minRelationship, objective, dialogues, reward,
+                realQuest, startReward, repeatable, autoTrigger, requiresNotQuests, seasons, tradeLimit,
+                WorldConditions.NONE);
+    }
+
+    public List<Identifier> requiresBuildings() {
+        return worldConditions.requiresBuildings();
+    }
+
+    public Optional<SeasonalShippedRequirement> minSeasonalCropsShipped() {
+        return worldConditions.minSeasonalCropsShipped();
+    }
 
     public QuestDefinition(
             Identifier id,
@@ -169,6 +242,7 @@ public record QuestDefinition(
         requiresNotQuests = requiresNotQuests == null ? List.of() : List.copyOf(requiresNotQuests);
         seasons = seasons == null ? List.of() : List.copyOf(seasons);
         tradeLimit = tradeLimit == null ? Optional.empty() : tradeLimit;
+        worldConditions = worldConditions == null ? WorldConditions.NONE : worldConditions;
         if (minRelationship < 0 || minRelationship > RelationshipData.MAX_POINTS) {
             throw new IllegalArgumentException("minRelationship out of range: " + minRelationship);
         }
@@ -500,6 +574,7 @@ public record QuestDefinition(
             boolean autoTrigger,
             List<Identifier> requiresNotQuests,
             List<Season> seasons,
-            Optional<TradeLimit> tradeLimit
+            Optional<TradeLimit> tradeLimit,
+            WorldConditions worldConditions
     ) {}
 }

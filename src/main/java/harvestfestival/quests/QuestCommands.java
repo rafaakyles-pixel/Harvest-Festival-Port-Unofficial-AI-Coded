@@ -30,6 +30,10 @@ public final class QuestCommands {
         var player = Commands.argument("player", EntityArgument.player());
         addOperations(player, true);
         quest.then(player);
+        quest.then(Commands.literal("board")
+                .then(Commands.literal("info").executes(QuestCommands::boardInfo))
+                .then(Commands.literal("roll").executes(QuestCommands::boardRoll))
+                .then(Commands.literal("clear").executes(QuestCommands::boardClear)));
         event.getDispatcher().register(Commands.literal("hf").then(quest));
     }
 
@@ -138,6 +142,67 @@ public final class QuestCommands {
         ctx.getSource().sendSuccess(() -> Component.translatable(
                 "commands.harvestfestival.quest.purge",
                 player.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int boardInfo(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        var refOpt = DailyQuestService.bridge().resolveTown(player.level(), player.blockPosition());
+        if (refOpt.isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatable("commands.harvestfestival.quest.board.no_town"));
+            return 0;
+        }
+        var ref = refOpt.get();
+        var state = DailyQuestService.bridge().getTownBoardState(ref.level(), ref.townId());
+        if (state.offered().isPresent()) {
+            var offer = state.offered().get();
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.harvestfestival.quest.board.info_offered",
+                    offer.type().id(), offer.targetAmount(), offer.targetId()), false);
+        } else {
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.harvestfestival.quest.board.info_empty"), false);
+        }
+        for (var active : state.active()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.harvestfestival.quest.board.info_active",
+                    active.type().id(), active.progress(), active.targetAmount(), active.targetId()), false);
+        }
+        return 1;
+    }
+
+    private static int boardRoll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        var refOpt = DailyQuestService.bridge().resolveTown(player.level(), player.blockPosition());
+        if (refOpt.isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatable("commands.harvestfestival.quest.board.no_town"));
+            return 0;
+        }
+        var ref = refOpt.get();
+        var offered = DailyQuestService.forceRollForTown(ref.level(), ref.townId());
+        if (offered.isPresent()) {
+            var q = offered.get();
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.harvestfestival.quest.board.rolled",
+                    q.type().id(), q.targetAmount(), q.targetId()), true);
+        } else {
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.harvestfestival.quest.board.none_available"), true);
+        }
+        return 1;
+    }
+
+    private static int boardClear(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        var refOpt = DailyQuestService.bridge().resolveTown(player.level(), player.blockPosition());
+        if (refOpt.isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatable("commands.harvestfestival.quest.board.no_town"));
+            return 0;
+        }
+        var ref = refOpt.get();
+        DailyQuestService.clearForTown(ref.level(), ref.townId());
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "commands.harvestfestival.quest.board.cleared"), true);
         return 1;
     }
 }

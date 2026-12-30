@@ -1,0 +1,11 @@
+{
+  "id": "harvestfestival:harvest",
+  "text_key": "harvestfestival.letter.harvest",
+  "priority": "normal",
+  "town_letter": true,
+  "rejectable": true,
+  "festival": {
+    "id": "harvestfestival:harvest",
+    "season": "autumn"
+  }
+}

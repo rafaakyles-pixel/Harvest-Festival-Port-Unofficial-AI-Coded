@@ -30,9 +30,26 @@ public final class TownSavedData extends SavedData {
         ).apply(instance, MineIdEntry::new));
     }
 
+    public record TownLetterEntry(UUID townId, Identifier letterId, int days) {
+        public static final Codec<TownLetterEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                UUIDUtil.STRING_CODEC.fieldOf("town_id").forGetter(TownLetterEntry::townId),
+                Identifier.CODEC.fieldOf("letter_id").forGetter(TownLetterEntry::letterId),
+                Codec.INT.optionalFieldOf("days", 0).forGetter(TownLetterEntry::days)
+        ).apply(instance, TownLetterEntry::new));
+    }
+
+    public record TownDailyQuestEntry(UUID townId, TownDailyQuestData data) {
+        public static final Codec<TownDailyQuestEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                UUIDUtil.STRING_CODEC.fieldOf("town_id").forGetter(TownDailyQuestEntry::townId),
+                TownDailyQuestData.CODEC.fieldOf("data").forGetter(TownDailyQuestEntry::data)
+        ).apply(instance, TownDailyQuestEntry::new));
+    }
+
     public static final Codec<TownSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Town.CODEC.listOf().optionalFieldOf("towns", List.of()).forGetter(data -> List.copyOf(data.towns.values())),
-            MineIdEntry.CODEC.listOf().optionalFieldOf("mine_ids", List.of()).forGetter(TownSavedData::encodeMineIds)
+            MineIdEntry.CODEC.listOf().optionalFieldOf("mine_ids", List.of()).forGetter(TownSavedData::encodeMineIds),
+            TownLetterEntry.CODEC.listOf().optionalFieldOf("town_letters", List.of()).forGetter(TownSavedData::encodeTownLetters),
+            TownDailyQuestEntry.CODEC.listOf().optionalFieldOf("daily_quests", List.of()).forGetter(TownSavedData::encodeDailyQuests)
     ).apply(instance, TownSavedData::new));
 
     public static final SavedDataType<TownSavedData> TYPE = new SavedDataType<>(
@@ -43,10 +60,16 @@ public final class TownSavedData extends SavedData {
     private final Map<UUID, Town> towns = new LinkedHashMap<>();
     private final Map<UUID, Integer> townToMineId = new LinkedHashMap<>();
     private final Map<Integer, UUID> mineIdToTown = new LinkedHashMap<>();
+    private final Map<UUID, Map<Identifier, Integer>> townLetters = new LinkedHashMap<>();
+    private final Map<UUID, TownDailyQuestData> dailyQuests = new LinkedHashMap<>();
 
     public TownSavedData() {}
 
-    private TownSavedData(List<Town> loaded, List<MineIdEntry> mineIds) {
+    private TownSavedData(
+            List<Town> loaded,
+            List<MineIdEntry> mineIds,
+            List<TownLetterEntry> loadedLetters,
+            List<TownDailyQuestEntry> loadedDailyQuests) {
         for (Town town : loaded) {
             this.towns.put(town.id(), town);
         }
@@ -60,6 +83,38 @@ public final class TownSavedData extends SavedData {
                 this.mineIdToTown.put(entry.mineId(), entry.townId());
             }
         }
+        for (TownLetterEntry entry : loadedLetters) {
+            if (this.towns.containsKey(entry.townId()) && entry.letterId() != null) {
+                this.townLetters.computeIfAbsent(entry.townId(), k -> new LinkedHashMap<>())
+                        .put(entry.letterId(), Math.max(0, entry.days()));
+            }
+        }
+        for (TownDailyQuestEntry entry : loadedDailyQuests) {
+            if (this.towns.containsKey(entry.townId()) && entry.data() != null && !entry.data().isEmpty()) {
+                this.dailyQuests.put(entry.townId(), entry.data());
+            }
+        }
+    }
+
+    private List<TownDailyQuestEntry> encodeDailyQuests() {
+        List<TownDailyQuestEntry> entries = new ArrayList<>(dailyQuests.size());
+        for (var entry : dailyQuests.entrySet()) {
+            if (!entry.getValue().isEmpty()) {
+                entries.add(new TownDailyQuestEntry(entry.getKey(), entry.getValue()));
+            }
+        }
+        return entries;
+    }
+
+    private List<TownLetterEntry> encodeTownLetters() {
+        List<TownLetterEntry> entries = new ArrayList<>();
+        for (var townEntry : townLetters.entrySet()) {
+            UUID townId = townEntry.getKey();
+            for (var letterEntry : townEntry.getValue().entrySet()) {
+                entries.add(new TownLetterEntry(townId, letterEntry.getKey(), Math.max(0, letterEntry.getValue())));
+            }
+        }
+        return entries;
     }
 
     private List<MineIdEntry> encodeMineIds() {
@@ -362,6 +417,116 @@ public final class TownSavedData extends SavedData {
             return false;
         }
         towns.put(townId, new Town(existing.id(), existing.center(), existing.anchors(), existing.inhabitants(), updated));
+        setDirty();
+        return true;
+    }
+
+    public Map<Identifier, Integer> getLetters(UUID townId) {
+        if (townId == null) {
+            return Map.of();
+        }
+        Map<Identifier, Integer> current = townLetters.get(townId);
+        return current == null || current.isEmpty() ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(current));
+    }
+
+    public boolean hasLetters(UUID townId) {
+        if (townId == null) {
+            return false;
+        }
+        Map<Identifier, Integer> current = townLetters.get(townId);
+        return current != null && !current.isEmpty();
+    }
+
+    public boolean addLetter(UUID townId, Identifier letterId) {
+        if (townId == null || letterId == null || !towns.containsKey(townId)) {
+            return false;
+        }
+        townLetters.computeIfAbsent(townId, k -> new LinkedHashMap<>()).put(letterId, 0);
+        setDirty();
+        return true;
+    }
+
+    public boolean removeLetter(UUID townId, Identifier letterId) {
+        if (townId == null || letterId == null) {
+            return false;
+        }
+        Map<Identifier, Integer> current = townLetters.get(townId);
+        if (current == null || current.remove(letterId) == null) {
+            return false;
+        }
+        if (current.isEmpty()) {
+            townLetters.remove(townId);
+        }
+        setDirty();
+        return true;
+    }
+
+    public boolean clearLetters(UUID townId) {
+        if (townId == null) {
+            return false;
+        }
+        Map<Identifier, Integer> removed = townLetters.remove(townId);
+        if (removed == null || removed.isEmpty()) {
+            return false;
+        }
+        setDirty();
+        return true;
+    }
+
+    public boolean updateLetters(UUID townId, Map<Identifier, Integer> updated) {
+        if (townId == null || !towns.containsKey(townId)) {
+            return false;
+        }
+        Map<Identifier, Integer> normalized = new LinkedHashMap<>();
+        if (updated != null) {
+            for (var entry : updated.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    normalized.put(entry.getKey(), Math.max(0, entry.getValue()));
+                }
+            }
+        }
+        Map<Identifier, Integer> current = townLetters.getOrDefault(townId, Map.of());
+        if (current.equals(normalized)) {
+            return false;
+        }
+        if (normalized.isEmpty()) {
+            townLetters.remove(townId);
+        } else {
+            townLetters.put(townId, normalized);
+        }
+        setDirty();
+        return true;
+    }
+
+    public TownDailyQuestData getDailyQuestData(UUID townId) {
+        if (townId == null) {
+            return TownDailyQuestData.EMPTY;
+        }
+        return dailyQuests.getOrDefault(townId, TownDailyQuestData.EMPTY);
+    }
+
+    public boolean setDailyQuestData(UUID townId, TownDailyQuestData data) {
+        if (townId == null || !towns.containsKey(townId)) {
+            return false;
+        }
+        TownDailyQuestData normalized = data == null ? TownDailyQuestData.EMPTY : data;
+        TownDailyQuestData current = dailyQuests.getOrDefault(townId, TownDailyQuestData.EMPTY);
+        if (current.equals(normalized)) {
+            return false;
+        }
+        if (normalized.isEmpty()) {
+            dailyQuests.remove(townId);
+        } else {
+            dailyQuests.put(townId, normalized);
+        }
+        setDirty();
+        return true;
+    }
+
+    public boolean clearDailyQuestData(UUID townId) {
+        if (townId == null || dailyQuests.remove(townId) == null) {
+            return false;
+        }
         setDirty();
         return true;
     }

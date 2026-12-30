@@ -57,6 +57,7 @@ class ArchitectureBoundaryTest {
             "harvestfestival.npcs",
             "harvestfestival.npcs.client",
             "harvestfestival.quests",
+            "harvestfestival.quests.client",
             "harvestfestival.shops",
             "harvestfestival.shops.client",
             "harvestfestival.knowledge",

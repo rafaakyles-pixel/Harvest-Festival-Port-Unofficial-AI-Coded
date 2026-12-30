@@ -142,6 +142,16 @@
       "notes": ["harvestfestival:shipping"]
     },
     {
+      "id": "mailbox",
+      "item": "harvestfestival:mailbox",
+      "cost": 0,
+      "tooltip_key": "harvestfestival.storage.mailbox.tooltip",
+      "materials": [
+        { "tag": "minecraft:logs", "count": 4 }
+      ],
+      "notes": ["harvestfestival:mailbox"]
+    },
+    {
       "id": "basket",
       "item": "harvestfestival:basket",
       "cost": 5000,
@@ -166,6 +176,17 @@
         { "tag": "c:ingots/silver", "count": 5 }
       ],
       "requires_quest": "harvestfestival:sell_sprinkler"
+    },
+    {
+      "id": "quest_board",
+      "item": "harvestfestival:quest_board",
+      "cost": 500,
+      "stock": 1,
+      "requires_buildings": ["harvestfestival:townhall"],
+      "materials": [
+        { "tag": "minecraft:logs", "count": 4 },
+        { "tag": "c:ingots/gold", "count": 1 }
+      ]
     },
     { "id": "demolish_carpenter", "demolish_building": "harvestfestival:carpenter", "refund": 10 },
     { "id": "demolish_supermarket", "demolish_building": "harvestfestival:supermarket", "refund": 3000 },

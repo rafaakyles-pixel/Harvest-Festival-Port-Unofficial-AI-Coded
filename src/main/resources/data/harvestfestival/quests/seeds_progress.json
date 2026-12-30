@@ -1,0 +1,16 @@
+{
+  "id": "harvestfestival:seeds_progress",
+  "npc": "harvestfestival:jenni",
+  "requires_quests": ["harvestfestival:meet_jenni"],
+  "seasons": ["summer", "autumn"],
+  "requires_buildings": [
+    "harvestfestival:cafe",
+    "harvestfestival:blacksmith",
+    "harvestfestival:fishing_hut",
+    "harvestfestival:festivals"
+  ],
+  "objective": { "type": "talk" },
+  "dialogues": {
+    "complete": "harvestfestival.quest.seeds.progress.complete"
+  }
+}

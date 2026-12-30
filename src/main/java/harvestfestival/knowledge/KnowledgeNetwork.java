@@ -23,6 +23,14 @@ public final class KnowledgeNetwork {
                 OpenStatsBookPayload.TYPE,
                 OpenStatsBookPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> OpenStatsBookPayload.dispatchClient(payload)));
+        registrar.playToClient(
+                OpenLetterPayload.TYPE,
+                OpenLetterPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> OpenLetterPayload.dispatchClient(payload)));
+        registrar.playToClient(
+                SyncTownMailboxPayload.TYPE,
+                SyncTownMailboxPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> SyncTownMailboxPayload.dispatchClient(payload)));
         registrar.playToServer(
                 ChooseBirthdayPayload.TYPE,
                 ChooseBirthdayPayload.STREAM_CODEC,
@@ -39,6 +47,14 @@ public final class KnowledgeNetwork {
                         NoteReadSelection.handleServer(serverPlayer, payload);
                     }
                 }));
+        registrar.playToServer(
+                LetterActionPayload.TYPE,
+                LetterActionPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        LetterService.handleAction(serverPlayer, payload);
+                    }
+                }));
     }
 
     public static void sendOpenCalendar(ServerPlayer player) {
@@ -47,5 +63,13 @@ public final class KnowledgeNetwork {
 
     public static void sendOpenStatsBook(ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, new OpenStatsBookPayload(StatsBookSnapshot.capture(player)));
+    }
+
+    public static void sendOpenLetter(ServerPlayer player, LetterSnapshot snapshot) {
+        PacketDistributor.sendToPlayer(player, new OpenLetterPayload(snapshot));
+    }
+
+    public static void sendSyncTownMailbox(ServerPlayer player, boolean hasTownUnreadLetters) {
+        PacketDistributor.sendToPlayer(player, new SyncTownMailboxPayload(hasTownUnreadLetters));
     }
 }

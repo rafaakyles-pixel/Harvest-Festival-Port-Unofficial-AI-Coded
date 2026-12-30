@@ -1,0 +1,11 @@
+{
+  "id": "harvestfestival:seeds_sweet_potato",
+  "npc": "harvestfestival:jenni",
+  "requires_quests": ["harvestfestival:meet_jenni"],
+  "seasons": ["autumn"],
+  "min_seasonal_crops_shipped": { "season": "autumn", "count": 1000 },
+  "objective": { "type": "talk" },
+  "dialogues": {
+    "complete": "harvestfestival.quest.seeds.sweet_potato.complete"
+  }
+}

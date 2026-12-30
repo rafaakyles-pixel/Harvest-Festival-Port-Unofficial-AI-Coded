@@ -54,7 +54,34 @@ public final class QuestActions {
                 relationshipPoints,
                 quest -> hasRequiredItems(player, quest),
                 currentSeason,
-                currentDay);
+                currentDay,
+                quest -> checkWorldConditions(player, quest));
+    }
+
+    public static boolean checkWorldConditions(ServerPlayer player, QuestDefinition quest) {
+        QuestWorldBridge world = DailyQuestService.bridge();
+        if (!quest.requiresBuildings().isEmpty()) {
+            var refOpt = world.resolveTown(player.level(), player.blockPosition());
+            if (refOpt.isEmpty()) {
+                return false;
+            }
+            var ref = refOpt.get();
+            if (!world.townHasAllBuiltBuildings(ref.level(), ref.townId(), quest.requiresBuildings())) {
+                return false;
+            }
+        }
+        var shippedReqOpt = quest.minSeasonalCropsShipped();
+        if (shippedReqOpt.isPresent()) {
+            var req = shippedReqOpt.get();
+            long total = 0L;
+            for (Identifier cropItemId : world.shippableCropsForSeason(req.season())) {
+                total += PlayerTracking.getShippedCount(player, cropItemId);
+            }
+            if (total < req.count()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static Optional<String> tryAutoTriggerTalkQuest(ServerPlayer player, Identifier npcId) {
@@ -75,7 +102,8 @@ public final class QuestActions {
         Season currentSeason = server != null ? SeasonService.get().getSeason(server) : null;
         long currentDay = server != null ? WorldCalendar.get(server).elapsedDays() : 0L;
         QuestEngine.TransitionResult result = QuestEngine.evaluateAction(
-                quest, progress, relationshipPoints, true, currentSeason, currentDay);
+                quest, progress, relationshipPoints, true, currentSeason, currentDay,
+                q -> checkWorldConditions(player, q));
         if (result.kind() != QuestEngine.TransitionResultKind.COMPLETED) {
             return Optional.empty();
         }
@@ -123,7 +151,8 @@ public final class QuestActions {
         Season currentSeason = server != null ? SeasonService.get().getSeason(server) : null;
         long currentDay = server != null ? WorldCalendar.get(server).elapsedDays() : 0L;
         QuestEngine.TransitionResult result = QuestEngine.evaluateAction(
-                quest, progress, relationshipPoints, hasItems, currentSeason, currentDay);
+                quest, progress, relationshipPoints, hasItems, currentSeason, currentDay,
+                q -> checkWorldConditions(player, q));
         if (result.kind() == QuestEngine.TransitionResultKind.IGNORED) {
             return;
         }

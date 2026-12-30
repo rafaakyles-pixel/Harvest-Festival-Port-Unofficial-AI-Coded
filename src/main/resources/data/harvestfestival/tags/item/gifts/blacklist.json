@@ -52,6 +52,8 @@
                    "#harvestfestival:axes",
                    "#harvestfestival:hammers",
                    "harvestfestival:stats_book",
+                   "harvestfestival:mailbox",
+                   "harvestfestival:quest_board",
                    "harvestfestival:blueprint",
                    "harvestfestival:cow_spawner",
                    "harvestfestival:sheep_spawner",

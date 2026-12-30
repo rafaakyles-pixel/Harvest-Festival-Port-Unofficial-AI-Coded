@@ -927,12 +927,14 @@ class BuildingRegistryAndTemplateTest {
         assertEquals(0L, goddessPond.template().blocks().stream().filter(e -> e.state().is(Blocks.BLUE_ORCHID)).count());
         assertTrue(harvestfestival.npcs.HfNpcEntity.isInvulnerableNpc(Identifier.parse("harvestfestival:goddess")));
 
-        // Verify townhall quest_block substitution at [2, 3, 10]
+        // Verify townhall quest_block now uses real harvestfestival:quest_board[facing=east,active=false] at [2, 3, 10]
         BuildingDefinition townhall = loaded.get(Identifier.parse("harvestfestival:townhall"));
-        BlockState questPlaceholder = townhall.template().blocks().stream()
+        BlockState questBoard = townhall.template().blocks().stream()
                 .filter(e -> e.pos().equals(new BlockPos(2, 3, 10)))
                 .findFirst().orElseThrow().state();
-        assertTrue(questPlaceholder.is(Blocks.SPRUCE_WALL_SIGN));
+        assertTrue(questBoard.is(harvestfestival.quests.QuestContent.QUEST_BOARD.get()));
+        assertEquals(Direction.EAST, questBoard.getValue(harvestfestival.quests.QuestBoardBlock.FACING));
+        assertFalse(questBoard.getValue(harvestfestival.quests.QuestBoardBlock.ACTIVE));
 
         // Verify all 13 new loot tables decode cleanly via LootTable.DIRECT_CODEC and reference registered items
         List<String> newLootTables = List.of(

@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NotesKnowledgeTest {
     private static final List<String> NOTE_FILES = List.of(
-            "goddess", "farming", "sickle", "blueprints", "trees", "shops", "shipping", "supermarket",
+            "goddess", "farming", "sickle", "blueprints", "trees", "shops", "shipping", "mailbox", "supermarket",
             "care_cows", "care_sheep", "care_chickens", "care_happiness", "care_stress",
             "hammer", "axe", "mining", "elevator",
             "upgrading", "repairing", "secret_cursed"
@@ -66,8 +66,8 @@ class NotesKnowledgeTest {
         List<String> warnings = new ArrayList<>();
         NoteRegistry.Table table = NoteRegistry.read(entries, warnings::add);
         assertTrue(warnings.isEmpty(), () -> "Unexpected note warnings: " + warnings);
-        assertEquals(20, table.ordered().size());
-        assertEquals(20, table.byId().size());
+        assertEquals(21, table.ordered().size());
+        assertEquals(21, table.byId().size());
 
         NoteDefinition goddess = table.byId().get(Identifier.parse("harvestfestival:goddess"));
         assertNotNull(goddess);
@@ -113,6 +113,12 @@ class NotesKnowledgeTest {
         assertNotNull(shipping);
         assertEquals(NoteCategory.TOWNSHIP, shipping.category());
         assertEquals(Identifier.parse("harvestfestival:shipping_box"), shipping.icon().itemId());
+
+        NoteDefinition mailbox = table.byId().get(Identifier.parse("harvestfestival:mailbox"));
+        assertNotNull(mailbox);
+        assertEquals(NoteCategory.TOWNSHIP, mailbox.category());
+        assertEquals(Identifier.parse("harvestfestival:mailbox"), mailbox.icon().itemId());
+        assertFalse(mailbox.secret());
 
         NoteDefinition supermarket = table.byId().get(Identifier.parse("harvestfestival:supermarket"));
         assertNotNull(supermarket);
@@ -281,12 +287,15 @@ class NotesKnowledgeTest {
                     .hasLearnedNote(Identifier.parse("harvestfestival:trees")));
         }
 
-        // 6. Buying shipping_box from carpenter teaches shipping
+        // 6. Buying shipping_box or mailbox from carpenter teaches shipping / mailbox
         ShopDefinition carpenter = ShopDefinition.CODEC.parse(
                 JsonOps.INSTANCE, readJson("data/harvestfestival/shops/carpenter.json")).getOrThrow();
         assertTrue(ShopTransactions.recordPurchasedNotes(holder, carpenter.findListing("shipping_box").orElseThrow()));
         assertFalse(ShopTransactions.recordPurchasedNotes(holder, carpenter.findListing("shipping_box").orElseThrow()));
         assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:shipping")));
+        assertTrue(ShopTransactions.recordPurchasedNotes(holder, carpenter.findListing("mailbox").orElseThrow()));
+        assertFalse(ShopTransactions.recordPurchasedNotes(holder, carpenter.findListing("mailbox").orElseThrow()));
+        assertTrue(holder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:mailbox")));
 
         // 7. Buying cow, sheep, or chicken teaches species + happiness + stress notes
         ShopDefinition barn = ShopDefinition.CODEC.parse(

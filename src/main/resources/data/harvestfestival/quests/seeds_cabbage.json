@@ -1,0 +1,11 @@
+{
+  "id": "harvestfestival:seeds_cabbage",
+  "npc": "harvestfestival:jenni",
+  "requires_quests": ["harvestfestival:meet_jenni"],
+  "seasons": ["spring"],
+  "min_seasonal_crops_shipped": { "season": "spring", "count": 1000 },
+  "objective": { "type": "talk" },
+  "dialogues": {
+    "complete": "harvestfestival.quest.seeds.cabbage.complete"
+  }
+}

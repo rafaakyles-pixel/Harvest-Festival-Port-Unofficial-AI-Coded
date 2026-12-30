@@ -34,7 +34,11 @@ class QuestRegistryTest {
             "meet_daniel",
             "daniel_cursed_notes",
             "meet_thomas",
-            "thomas_cheaper_blessing"
+            "thomas_cheaper_blessing",
+            "seeds_cabbage",
+            "seeds_pineapple",
+            "seeds_sweet_potato",
+            "seeds_progress"
     );
 
     private static byte[] readClasspathResource(String path) throws Exception {
@@ -307,6 +311,34 @@ class QuestRegistryTest {
         assertTrue(thomasCheaper.realQuest());
         assertEquals(15_000, thomasCheaper.minRelationship());
         assertEquals(List.of(Identifier.parse("harvestfestival:meet_thomas")), thomasCheaper.requiresQuests());
+
+        QuestDefinition seedsCabbage = table.byId().get(Identifier.parse("harvestfestival:seeds_cabbage"));
+        assertNotNull(seedsCabbage);
+        assertEquals(List.of(harvestfestival.calendar.Season.SPRING), seedsCabbage.seasons());
+        assertEquals(new QuestDefinition.SeasonalShippedRequirement(harvestfestival.calendar.Season.SPRING, 1000),
+                seedsCabbage.minSeasonalCropsShipped().orElseThrow());
+
+        QuestDefinition seedsPineapple = table.byId().get(Identifier.parse("harvestfestival:seeds_pineapple"));
+        assertNotNull(seedsPineapple);
+        assertEquals(List.of(harvestfestival.calendar.Season.SUMMER), seedsPineapple.seasons());
+        assertEquals(new QuestDefinition.SeasonalShippedRequirement(harvestfestival.calendar.Season.SUMMER, 1000),
+                seedsPineapple.minSeasonalCropsShipped().orElseThrow());
+
+        QuestDefinition seedsSweetPotato = table.byId().get(Identifier.parse("harvestfestival:seeds_sweet_potato"));
+        assertNotNull(seedsSweetPotato);
+        assertEquals(List.of(harvestfestival.calendar.Season.AUTUMN), seedsSweetPotato.seasons());
+        assertEquals(new QuestDefinition.SeasonalShippedRequirement(harvestfestival.calendar.Season.AUTUMN, 1000),
+                seedsSweetPotato.minSeasonalCropsShipped().orElseThrow());
+
+        QuestDefinition seedsProgress = table.byId().get(Identifier.parse("harvestfestival:seeds_progress"));
+        assertNotNull(seedsProgress);
+        assertEquals(List.of(harvestfestival.calendar.Season.SUMMER, harvestfestival.calendar.Season.AUTUMN),
+                seedsProgress.seasons());
+        assertEquals(List.of(
+                Identifier.parse("harvestfestival:cafe"),
+                Identifier.parse("harvestfestival:blacksmith"),
+                Identifier.parse("harvestfestival:fishing_hut"),
+                Identifier.parse("harvestfestival:festivals")), seedsProgress.requiresBuildings());
 
         for (String suffix : List.of("talk", "accept", "deliver", "reminder")) {
             String key = "harvestfestival.npc.tooltip.quest." + suffix;

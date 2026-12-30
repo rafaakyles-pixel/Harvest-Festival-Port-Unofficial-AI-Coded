@@ -397,7 +397,8 @@ public final class CropTestSupport implements AutoCloseable {
                 net.minecraft.world.item.Items.OAK_LOG, net.minecraft.world.item.Items.STONE,
                 net.minecraft.world.item.Items.WOODEN_AXE, net.minecraft.world.item.Items.STONE_AXE,
                 net.minecraft.world.item.Items.IRON_AXE, net.minecraft.world.item.Items.GOLDEN_AXE,
-                net.minecraft.world.item.Items.DIAMOND_AXE, net.minecraft.world.item.Items.IRON_PICKAXE)) {
+                net.minecraft.world.item.Items.DIAMOND_AXE, net.minecraft.world.item.Items.IRON_PICKAXE,
+                harvestfestival.quests.QuestContent.QUEST_BOARD_ITEM.get())) {
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
         }
         for (var item : List.of(harvestfestival.tools.ToolContent.WATERING_CAN.get(), harvestfestival.tools.ToolContent.WATERING_CAN_COPPER.get(),
@@ -405,6 +406,7 @@ public final class CropTestSupport implements AutoCloseable {
                 harvestfestival.tools.ToolContent.WATERING_CAN_CURSED.get(), harvestfestival.tools.ToolContent.WATERING_CAN_BLESSED.get(), harvestfestival.tools.ToolContent.WATERING_CAN_MYTHIC.get(),
                 harvestfestival.npcs.NpcContent.BLUE_FEATHER.get(),
                 harvestfestival.knowledge.KnowledgeContent.STATS_BOOK.get(),
+                harvestfestival.knowledge.KnowledgeContent.MAILBOX_ITEM.get(),
                 harvestfestival.buildings.BuildingContent.BLUEPRINT.get(),
                 harvestfestival.shipping.ShippingContent.BASKET_ITEM.get())) {
             item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());

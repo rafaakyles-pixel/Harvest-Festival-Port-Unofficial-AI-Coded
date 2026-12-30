@@ -95,6 +95,16 @@ class ShopRegistryTest {
         assertEquals(3, general.findListing("grape_seeds").orElseThrow().minYear());
         assertEquals(List.of(Identifier.parse("harvestfestival:barn")),
                 general.findListing("grass_seeds").orElseThrow().requiresBuildings());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:seeds_cabbage")),
+                general.findListing("cabbage_seeds").orElseThrow().requiresQuest());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:seeds_pineapple")),
+                general.findListing("pineapple_seeds").orElseThrow().requiresQuest());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:seeds_sweet_potato")),
+                general.findListing("sweet_potato_seeds").orElseThrow().requiresQuest());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:seeds_progress")),
+                general.findListing("watermelon_seeds").orElseThrow().requiresQuest());
+        assertEquals(Optional.of(Identifier.parse("harvestfestival:seeds_progress")),
+                general.findListing("beetroot_seeds").orElseThrow().requiresQuest());
         assertEquals(3000L, general.findListing("peach_seeds").orElseThrow().cost());
         assertEquals(List.of(Season.SUMMER), general.findListing("peach_seeds").orElseThrow().seasons());
         for (String treeSeedId : List.of("banana_seeds", "orange_seeds", "peach_seeds", "apple_seeds", "grape_seeds")) {
@@ -134,7 +144,7 @@ class ShopRegistryTest {
         assertTrue(carpenter.hours().isOpen(DayOfWeek.SUNDAY, 9000));
         assertTrue(carpenter.hours().isOpen(DayOfWeek.FRIDAY, 17500));
         assertFalse(carpenter.hours().isOpen(DayOfWeek.SATURDAY, 12000));
-        assertEquals(33, carpenter.listings().size());
+        assertEquals(35, carpenter.listings().size());
         assertEquals(2, carpenter.sellRules().size());
         assertTrue(carpenter.canSell());
         ShopListing superBp = carpenter.findListing("blueprint_supermarket").orElseThrow();
@@ -336,6 +346,16 @@ class ShopRegistryTest {
         assertEquals(0L, shippingBox.cost());
         assertEquals(1, shippingBox.materials().size());
         assertEquals(List.of(Identifier.parse("harvestfestival:shipping")), shippingBox.notes());
+        ShopListing mailboxListing = carpenter.findListing("mailbox").orElseThrow();
+        assertEquals(Identifier.parse("harvestfestival:mailbox"), mailboxListing.item());
+        assertEquals(0L, mailboxListing.cost());
+        assertEquals("harvestfestival.storage.mailbox.tooltip", mailboxListing.tooltipKey());
+        assertTrue(enUs.has("harvestfestival.storage.mailbox.tooltip"));
+        assertTrue(ptBr.has("harvestfestival.storage.mailbox.tooltip"));
+        assertEquals(1, mailboxListing.materials().size());
+        assertEquals("minecraft:logs", mailboxListing.materials().get(0).tag().orElseThrow().location().toString());
+        assertEquals(4, mailboxListing.materials().get(0).count());
+        assertEquals(List.of(Identifier.parse("harvestfestival:mailbox")), mailboxListing.notes());
         ShopListing basketListing = carpenter.findListing("basket").orElseThrow();
         assertEquals(Identifier.parse("harvestfestival:basket"), basketListing.item());
         assertEquals(5000L, basketListing.cost());
@@ -362,6 +382,16 @@ class ShopRegistryTest {
         assertEquals(java.util.Optional.of(sellSprinkler), ironSprinkler.requiresQuest());
         assertFalse(ironSprinkler.isUnlocked(q -> false));
         assertTrue(ironSprinkler.isUnlocked(sellSprinkler::equals));
+        ShopListing questBoardListing = carpenter.findListing("quest_board").orElseThrow();
+        assertEquals(Identifier.parse("harvestfestival:quest_board"), questBoardListing.item());
+        assertEquals(500L, questBoardListing.cost());
+        assertEquals(Optional.of(1), questBoardListing.stock());
+        assertEquals(List.of(Identifier.parse("harvestfestival:townhall")), questBoardListing.requiresBuildings());
+        assertEquals(2, questBoardListing.materials().size());
+        assertEquals("minecraft:logs", questBoardListing.materials().get(0).tag().orElseThrow().location().toString());
+        assertEquals(4, questBoardListing.materials().get(0).count());
+        assertEquals("c:ingots/gold", questBoardListing.materials().get(1).tag().orElseThrow().location().toString());
+        assertEquals(1, questBoardListing.materials().get(1).count());
         ShopListing demoCarpenter = carpenter.findListing("demolish_carpenter").orElseThrow();
         assertTrue(demoCarpenter.isDemolition());
         assertEquals(10L, demoCarpenter.refund());

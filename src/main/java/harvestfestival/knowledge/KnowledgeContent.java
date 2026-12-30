@@ -1,12 +1,14 @@
 package harvestfestival.knowledge;
 
 import harvestfestival.core.HfCore;
+import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -17,6 +19,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class KnowledgeContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HfCore.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HfCore.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, HfCore.MOD_ID);
 
     public static final TagKey<Block> CALENDAR_BLOCKS =
             TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "calendars"));
@@ -44,11 +48,29 @@ public final class KnowledgeContent {
             StatsBookItem::new,
             props -> props.stacksTo(1));
 
+    public static final DeferredBlock<MailboxBlock> MAILBOX = BLOCKS.registerBlock(
+            "mailbox",
+            MailboxBlock::new,
+            props -> props.strength(1.5F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion());
+
+    public static final DeferredItem<MailboxBlockItem> MAILBOX_ITEM = ITEMS.registerItem(
+            "mailbox",
+            props -> new MailboxBlockItem(MAILBOX.get(), props),
+            props -> props.stacksTo(1).useBlockDescriptionPrefix());
+
+    public static final Supplier<BlockEntityType<MailboxBlockEntity>> MAILBOX_BE =
+            BLOCK_ENTITIES.register("mailbox", () -> new BlockEntityType<>(
+                    MailboxBlockEntity::new, MAILBOX.get()));
+
     private KnowledgeContent() {}
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        PlayerLetters.register(modBus);
         KnowledgeNetwork.register(modBus);
     }
 }

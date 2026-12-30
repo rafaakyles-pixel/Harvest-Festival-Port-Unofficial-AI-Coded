@@ -3,6 +3,8 @@
   "values": [
     "harvestfestival:shipping_box",
     "harvestfestival:basket",
+    "harvestfestival:mailbox",
+    "harvestfestival:quest_board",
     "harvestfestival:trough",
     "harvestfestival:feeding_tray",
     "harvestfestival:nest",

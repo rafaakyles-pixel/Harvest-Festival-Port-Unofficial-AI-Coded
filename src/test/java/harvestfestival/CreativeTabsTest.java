@@ -46,7 +46,7 @@ class CreativeTabsTest {
                     "peach_seeds", "orange_seeds", "banana_seeds", "apple_seeds", "grape_seeds"), ids(visible));
             assertTrue(searchOnly.isEmpty());
 
-            // 2. Tools & Blocks (48 items)
+            // 2. Tools & Blocks (50 items)
             visible.clear();
             CreativeTabs.toolsAndBlocks(output);
             assertEquals(List.of(
@@ -59,8 +59,8 @@ class CreativeTabsTest {
                     "hammer", "hammer_copper", "hammer_silver", "hammer_gold", "hammer_mystril",
                     "hammer_cursed", "hammer_blessed", "hammer_mythic",
                     "shipping_box", "basket", "old_sprinkler", "iron_sprinkler",
-                    "blue_feather", "calendar", "stats_book", "blueprint"), ids(visible));
-            assertEquals(48, ids(visible).stream().distinct().count());
+                    "blue_feather", "calendar", "stats_book", "mailbox", "quest_board", "blueprint"), ids(visible));
+            assertEquals(50, ids(visible).stream().distinct().count());
             assertTrue(searchOnly.isEmpty());
 
             for (var stack : visible) {

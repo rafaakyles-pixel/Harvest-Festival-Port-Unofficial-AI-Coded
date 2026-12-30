@@ -11,9 +11,11 @@ import harvestfestival.player.PlayerTracking;
 import harvestfestival.player.RelationStatus;
 import harvestfestival.player.RelationshipData;
 import harvestfestival.player.TrackingData;
+import harvestfestival.quests.DailyQuestService;
 import harvestfestival.quests.PlayerQuests;
 import harvestfestival.quests.QuestDefinition;
 import harvestfestival.quests.QuestRegistry;
+import harvestfestival.quests.QuestWorldBridge;
 import harvestfestival.shipping.ShippingValueService;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
@@ -150,10 +152,20 @@ public record StatsBookSnapshot(
                 .flatMap(Optional::stream)
                 .filter(def -> def.requiresNotQuests().stream().noneMatch(questProgress::isCompleted))
                 .toList();
-        List<ActiveQuestEntry> quests = buildQuests(
+        List<ActiveQuestEntry> quests = new ArrayList<>(buildQuests(
                 activeQuestDefs,
                 npcNameResolver,
-                def -> resolveQuestIcon(def, items));
+                def -> resolveQuestIcon(def, items)));
+        for (QuestWorldBridge.DailyQuestInstance daily : DailyQuestService.activeQuestsForPlayer(player)) {
+            Identifier npcId = daily.type().npcId();
+            quests.add(new ActiveQuestEntry(
+                    Identifier.fromNamespaceAndPath("harvestfestival", "daily_" + daily.type().id()),
+                    npcId,
+                    npcNameResolver.apply(npcId),
+                    DailyQuestService.titleKeyFor(daily.type()),
+                    DailyQuestService.formatStatsBookDescription(daily),
+                    DailyQuestService.statsBookIcon(daily)));
+        }
 
         List<QuestDefinition> completedQuestDefs = questProgress.completed().stream()
                 .sorted(Comparator.comparing(Identifier::toString))

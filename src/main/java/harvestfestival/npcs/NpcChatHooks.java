@@ -2,9 +2,11 @@ package harvestfestival.npcs;
 
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.FestivalDefinition;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -86,8 +88,8 @@ public final class NpcChatHooks {
         List<NpcSelectionOption> collect(ServerPlayer player, Identifier npcId);
     }
 
-    private static final OptionHandler DEFAULT_OPTION_HANDLER = (player, npc, optionId) -> false;
-    private static final ExtraOptionsProvider DEFAULT_EXTRA_OPTIONS_PROVIDER = (player, npcId) -> List.of();
+    private static final CopyOnWriteArrayList<OptionHandler> OPTION_HANDLERS = new CopyOnWriteArrayList<>();
+    private static final CopyOnWriteArrayList<ExtraOptionsProvider> EXTRA_OPTIONS_PROVIDERS = new CopyOnWriteArrayList<>();
     private static final Predicate<HfNpcEntity> DEFAULT_BUSY_HOOK = npc -> false;
     private static final Function<HfNpcEntity, Optional<String>> DEFAULT_BUSY_DIALOGUE_HOOK = npc -> Optional.empty();
 
@@ -137,10 +139,6 @@ public final class NpcChatHooks {
             new AtomicReference<>(DEFAULT_SHOP_PAYLOAD_FACTORY);
     private static final AtomicReference<BiFunction<Integer, Boolean, CustomPacketPayload>> SHOP_MODE_PAYLOAD_FACTORY =
             new AtomicReference<>(DEFAULT_SHOP_MODE_PAYLOAD_FACTORY);
-    private static final AtomicReference<OptionHandler> OPTION_HANDLER =
-            new AtomicReference<>(DEFAULT_OPTION_HANDLER);
-    private static final AtomicReference<ExtraOptionsProvider> EXTRA_OPTIONS_PROVIDER =
-            new AtomicReference<>(DEFAULT_EXTRA_OPTIONS_PROVIDER);
     private static final AtomicReference<Predicate<HfNpcEntity>> BUSY_HOOK =
             new AtomicReference<>(DEFAULT_BUSY_HOOK);
     private static final AtomicReference<Function<HfNpcEntity, Optional<String>>> BUSY_DIALOGUE_HOOK =
@@ -218,23 +216,34 @@ public final class NpcChatHooks {
     }
 
     public static void registerOptionHandler(OptionHandler handler) {
-        OPTION_HANDLER.set(Objects.requireNonNull(handler, "handler"));
+        OPTION_HANDLERS.addIfAbsent(Objects.requireNonNull(handler, "handler"));
     }
 
     public static boolean handleCustomOption(ServerPlayer player, HfNpcEntity npc, String optionId) {
-        return OPTION_HANDLER.get().handle(player, npc, optionId);
+        for (OptionHandler handler : OPTION_HANDLERS) {
+            if (handler.handle(player, npc, optionId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void registerExtraOptionsProvider(ExtraOptionsProvider provider) {
-        EXTRA_OPTIONS_PROVIDER.set(Objects.requireNonNull(provider, "provider"));
+        EXTRA_OPTIONS_PROVIDERS.addIfAbsent(Objects.requireNonNull(provider, "provider"));
     }
 
     public static List<NpcSelectionOption> collectExtraOptions(ServerPlayer player, Identifier npcId) {
-        if (player == null || npcId == null) {
+        if (player == null || npcId == null || EXTRA_OPTIONS_PROVIDERS.isEmpty()) {
             return List.of();
         }
-        List<NpcSelectionOption> collected = EXTRA_OPTIONS_PROVIDER.get().collect(player, npcId);
-        return (collected == null || collected.isEmpty()) ? List.of() : List.copyOf(collected);
+        List<NpcSelectionOption> result = new ArrayList<>();
+        for (ExtraOptionsProvider provider : EXTRA_OPTIONS_PROVIDERS) {
+            List<NpcSelectionOption> collected = provider.collect(player, npcId);
+            if (collected != null && !collected.isEmpty()) {
+                result.addAll(collected);
+            }
+        }
+        return result.isEmpty() ? List.of() : List.copyOf(result);
     }
 
     public static void registerBusyHook(Predicate<HfNpcEntity> hook) {
@@ -259,8 +268,8 @@ public final class NpcChatHooks {
         QUEST_PAYLOAD_FACTORY.set(DEFAULT_QUEST_PAYLOAD_FACTORY);
         SHOP_PAYLOAD_FACTORY.set(DEFAULT_SHOP_PAYLOAD_FACTORY);
         SHOP_MODE_PAYLOAD_FACTORY.set(DEFAULT_SHOP_MODE_PAYLOAD_FACTORY);
-        OPTION_HANDLER.set(DEFAULT_OPTION_HANDLER);
-        EXTRA_OPTIONS_PROVIDER.set(DEFAULT_EXTRA_OPTIONS_PROVIDER);
+        OPTION_HANDLERS.clear();
+        EXTRA_OPTIONS_PROVIDERS.clear();
         BUSY_HOOK.set(DEFAULT_BUSY_HOOK);
         BUSY_DIALOGUE_HOOK.set(DEFAULT_BUSY_DIALOGUE_HOOK);
     }

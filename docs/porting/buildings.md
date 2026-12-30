@@ -101,7 +101,7 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` e
 
 | Origem (1.12.2) | Substituto (26.2) | Local / Motivo |
 | --- | --- | --- |
-| `harvestfestival:quest_block 5` (1 bloco em `[2, 3, 10]`) | `minecraft:spruce_wall_sign[facing=east]` (`stage: "decorate"`, sem texto) | `townhall.json` — quadro de missões pertence à Fatia 50. |
+| `harvestfestival:quest_block 5` (1 bloco em `[2, 3, 10]`) | `minecraft:spruce_wall_sign[facing=east]` *(substituído na Fatia 51-B por `harvestfestival:quest_board[facing=east,active=false]`)* | `townhall.json` — quadro de missões concluído na Fatia 51-B. |
 | `harvestfestival:stand 1` (`Stand.PLATE`) | `minecraft:heavy_weighted_pressure_plate` (`stage: "decorate"`) | `festival_overlays/{chicken,cooking,harvest,new_years,new_years_eve,starry_night}.json` — utensílios/stands de festival ainda não portados. |
 | `harvestfestival:decorative 1` (`DecorativeBlock.COOKING`, 4 blocos) | `minecraft:spruce_planks` (`stage: "build"`) | `festival_overlays/cooking.json` — bancadas culinárias decorativas fora do núcleo. |
 | `harvestfestival:trough 2..5` (4+4 blocos) | `minecraft:composter` (`stage: "build"`) | `festival_overlays/{cow,sheep}.json` — cocho animal pertence à Fatia 48. |

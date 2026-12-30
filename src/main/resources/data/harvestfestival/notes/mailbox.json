@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:mailbox",
+  "category": "township",
+  "icon": "harvestfestival:mailbox",
+  "secret": false,
+  "order": 25
+}

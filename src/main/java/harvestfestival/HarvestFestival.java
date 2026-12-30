@@ -81,6 +81,9 @@ public final class HarvestFestival {
         harvestfestival.knowledge.KnowledgeContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.knowledge.StatsCollectionRegistry::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.knowledge.NoteRegistry::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.knowledge.LetterRegistry::register);
+        NeoForge.EVENT_BUS.addListener(harvestfestival.knowledge.LetterCommands::register);
+        harvestfestival.knowledge.LetterService.registerEvents();
         harvestfestival.player.PlayerTracking.setNoteLearnedListener(
                 harvestfestival.knowledge.NoteDefinition::notifyLearned);
         var farmingNote = net.minecraft.resources.Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "farming");
@@ -165,8 +168,11 @@ public final class HarvestFestival {
                 harvestfestival.player.PlayerTracking.learnNoteOn(holder, shippingNote);
             }
         });
+        harvestfestival.quests.QuestContent.register(modBus);
         harvestfestival.quests.PlayerQuests.register(modBus);
         harvestfestival.quests.PlayerToolOrders.register(modBus);
+        harvestfestival.quests.DailyQuestService.setBridge(createQuestWorldBridge());
+        harvestfestival.quests.DailyQuestService.registerEvents();
         harvestfestival.quests.NpcToolServices.setBridge(new harvestfestival.quests.ToolServiceBridge() {
             @Override
             public java.util.Optional<RepairSpec> resolveBlacksmithRepair(net.minecraft.world.item.ItemStack stack) {
@@ -237,6 +243,10 @@ public final class HarvestFestival {
                 harvestfestival.quests.NpcToolServices::collectOptions);
         harvestfestival.npcs.NpcChatHooks.registerOptionHandler(
                 harvestfestival.quests.NpcToolServices::handleOption);
+        harvestfestival.npcs.NpcChatHooks.registerExtraOptionsProvider(
+                harvestfestival.quests.DailyQuestService::collectOptions);
+        harvestfestival.npcs.NpcChatHooks.registerOptionHandler(
+                harvestfestival.quests.DailyQuestService::handleOption);
         harvestfestival.quests.QuestNetwork.register(modBus);
         harvestfestival.shops.ShopNetwork.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcRegistry::register);
@@ -292,5 +302,141 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.FestivalData::onNewDay);
         NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.command.FestivalCommands::register);
         LOGGER.info("Harvest Festival loaded with persistent player gold and the world calendar.");
+    }
+
+    private static harvestfestival.quests.QuestWorldBridge createQuestWorldBridge() {
+        return new harvestfestival.quests.QuestWorldBridge() {
+            @Override
+            public java.util.Optional<TownRef> resolveTown(
+                    net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+                var closest = harvestfestival.town.TownSavedData.get(level).findClosest(pos);
+                if (closest.isPresent()) {
+                    return java.util.Optional.of(new TownRef(level, closest.get().id()));
+                }
+                if (level.dimension().equals(harvestfestival.mining.MiningDimension.DIMENSION)
+                        && level.getServer() != null) {
+                    var overworld = level.getServer().overworld();
+                    if (overworld != null) {
+                        int mineId = harvestfestival.mining.MineMath.getMineId(pos);
+                        return harvestfestival.town.TownSavedData.get(overworld)
+                                .findTownIdByMineId(mineId)
+                                .map(townId -> new TownRef(overworld, townId));
+                    }
+                }
+                return java.util.Optional.empty();
+            }
+
+            @Override
+            public java.util.List<java.util.UUID> allTownIds(net.minecraft.server.level.ServerLevel level) {
+                return harvestfestival.town.TownSavedData.get(level).all().stream()
+                        .map(harvestfestival.town.Town::id)
+                        .toList();
+            }
+
+            @Override
+            public boolean townHasInhabitant(
+                    net.minecraft.server.level.ServerLevel level,
+                    java.util.UUID townId,
+                    net.minecraft.resources.Identifier npcId) {
+                return harvestfestival.town.TownSavedData.get(level).findById(townId)
+                        .map(town -> town.hasInhabitant(npcId))
+                        .orElse(false);
+            }
+
+            @Override
+            public boolean townHasAllBuiltBuildings(
+                    net.minecraft.server.level.ServerLevel level,
+                    java.util.UUID townId,
+                    java.util.List<net.minecraft.resources.Identifier> buildingIds) {
+                if (buildingIds == null || buildingIds.isEmpty()) {
+                    return true;
+                }
+                var townOpt = harvestfestival.town.TownSavedData.get(level).findById(townId);
+                if (townOpt.isEmpty()) {
+                    return false;
+                }
+                var town = townOpt.get();
+                for (var id : buildingIds) {
+                    if (!town.hasBuiltBuilding(id)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            public TownBoardState getTownBoardState(
+                    net.minecraft.server.level.ServerLevel level, java.util.UUID townId) {
+                var stored = harvestfestival.town.TownSavedData.get(level).getDailyQuestData(townId);
+                if (stored.isEmpty()) {
+                    return TownBoardState.EMPTY;
+                }
+                java.util.Optional<DailyQuestInstance> offered = stored.offered().flatMap(this::toInstance);
+                java.util.List<DailyQuestInstance> active = new java.util.ArrayList<>(stored.active().size());
+                for (var entry : stored.active()) {
+                    toInstance(entry).ifPresent(active::add);
+                }
+                java.util.Map<DailyQuestType, Long> lastCompleted = new java.util.EnumMap<>(DailyQuestType.class);
+                for (var entry : stored.lastCompletedDay().entrySet()) {
+                    DailyQuestType.fromId(entry.getKey()).ifPresent(t -> lastCompleted.put(t, entry.getValue()));
+                }
+                return new TownBoardState(offered, active, lastCompleted);
+            }
+
+            @Override
+            public void setTownBoardState(
+                    net.minecraft.server.level.ServerLevel level,
+                    java.util.UUID townId,
+                    TownBoardState state) {
+                if (state == null || state.isEmpty()) {
+                    harvestfestival.town.TownSavedData.get(level).clearDailyQuestData(townId);
+                    return;
+                }
+                java.util.Optional<harvestfestival.town.TownDailyQuestData.Entry> offered =
+                        state.offered().map(this::toStored);
+                java.util.List<harvestfestival.town.TownDailyQuestData.Entry> active = state.active().stream()
+                        .map(this::toStored)
+                        .toList();
+                java.util.Map<String, Long> lastCompleted = new java.util.LinkedHashMap<>();
+                for (var entry : state.lastCompletedDay().entrySet()) {
+                    lastCompleted.put(entry.getKey().id(), entry.getValue());
+                }
+                harvestfestival.town.TownSavedData.get(level).setDailyQuestData(
+                        townId, new harvestfestival.town.TownDailyQuestData(offered, active, lastCompleted));
+            }
+
+            @Override
+            public java.util.List<net.minecraft.resources.Identifier> collectableCropsForSeason(
+                    harvestfestival.calendar.Season season) {
+                return harvestfestival.crops.CropCatalog.collectableCropsForSeason(season);
+            }
+
+            @Override
+            public java.util.List<net.minecraft.resources.Identifier> shippableCropsForSeason(
+                    harvestfestival.calendar.Season season) {
+                return harvestfestival.crops.CropCatalog.shippableCropsForSeason(season);
+            }
+
+            @Override
+            public net.minecraft.world.item.ItemStack createToolReward(boolean wood, boolean silver) {
+                net.minecraft.world.item.Item item = wood
+                        ? (silver ? ToolContent.AXE_SILVER.get() : ToolContent.AXE_COPPER.get())
+                        : (silver ? ToolContent.HAMMER_SILVER.get() : ToolContent.HAMMER_COPPER.get());
+                return new net.minecraft.world.item.ItemStack(item, 1);
+            }
+
+            private java.util.Optional<DailyQuestInstance> toInstance(
+                    harvestfestival.town.TownDailyQuestData.Entry entry) {
+                return DailyQuestType.fromId(entry.questType()).map(type -> new DailyQuestInstance(
+                        type, entry.targetAmount(), entry.progress(),
+                        entry.wood(), entry.silver(), entry.targetId(), entry.generatedDay()));
+            }
+
+            private harvestfestival.town.TownDailyQuestData.Entry toStored(DailyQuestInstance inst) {
+                return new harvestfestival.town.TownDailyQuestData.Entry(
+                        inst.type().id(), inst.targetAmount(), inst.progress(),
+                        inst.wood(), inst.silver(), inst.targetId(), inst.generatedDay());
+            }
+        };
     }
 }

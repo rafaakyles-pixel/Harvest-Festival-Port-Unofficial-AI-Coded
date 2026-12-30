@@ -1,0 +1,11 @@
+{
+  "id": "harvestfestival:chicken",
+  "text_key": "harvestfestival.letter.chicken",
+  "priority": "normal",
+  "town_letter": true,
+  "rejectable": true,
+  "festival": {
+    "id": "harvestfestival:chicken",
+    "season": "summer"
+  }
+}

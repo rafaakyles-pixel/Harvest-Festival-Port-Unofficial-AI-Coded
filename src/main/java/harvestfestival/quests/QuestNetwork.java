@@ -73,5 +73,13 @@ public final class QuestNetwork {
                         QuestActions.handle(serverPlayer, payload.entityId(), payload.questId());
                     }
                 }));
+        registrar.playToServer(AcceptDailyQuestPayload.TYPE, AcceptDailyQuestPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        DailyQuestService.handleAcceptQuest(serverPlayer, payload.boardPos());
+                    }
+                }));
+        registrar.playToClient(OpenQuestBoardPayload.TYPE, OpenQuestBoardPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> OpenQuestBoardPayload.handleClient(payload)));
     }
 }

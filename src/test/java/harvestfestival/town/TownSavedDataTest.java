@@ -239,4 +239,97 @@ class TownSavedDataTest {
         assertEquals(0, legacyDecoded.getOrAssignMineId(legacyId));
         assertEquals(Optional.of(legacyId), legacyDecoded.findTownIdByMineId(0));
     }
+
+    @Test
+    void townLettersPersistAcrossCodecsAndStayBackwardCompatible() {
+        var data = new TownSavedData();
+        Town first = data.createTown(new BlockPos(0, 64, 0));
+        Town second = data.createTown(new BlockPos(600, 64, 0));
+        Identifier newYears = Identifier.parse("harvestfestival:new_years");
+        Identifier harvest = Identifier.parse("harvestfestival:harvest");
+
+        assertFalse(data.hasLetters(first.id()));
+        assertFalse(data.addLetter(UUID.randomUUID(), newYears));
+        assertTrue(data.addLetter(first.id(), newYears));
+        assertTrue(data.addLetter(first.id(), harvest));
+        assertTrue(data.hasLetters(first.id()));
+        assertEquals(0, data.getLetters(first.id()).get(newYears));
+        assertFalse(data.hasLetters(second.id()));
+
+        assertTrue(data.updateLetters(first.id(), java.util.Map.of(newYears, 2, harvest, 5)));
+        assertFalse(data.updateLetters(first.id(), java.util.Map.of(newYears, 2, harvest, 5)));
+
+        // Editing town properties must preserve letters stored in TownSavedData
+        assertTrue(data.setCenter(first.id(), new BlockPos(4, 65, 4)));
+        assertTrue(data.setAnchor(first.id(), "park.centre", new BlockPos(8, 64, 8), Direction.SOUTH));
+        assertEquals(2, data.getLetters(first.id()).get(newYears));
+
+        Tag nbtTag = TownSavedData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        TownSavedData decodedNbt = TownSavedData.CODEC.parse(NbtOps.INSTANCE, nbtTag).getOrThrow();
+        assertEquals(java.util.Map.of(newYears, 2, harvest, 5), decodedNbt.getLetters(first.id()));
+        assertTrue(decodedNbt.getLetters(second.id()).isEmpty());
+
+        JsonElement json = TownSavedData.CODEC.encodeStart(JsonOps.INSTANCE, decodedNbt).getOrThrow();
+        TownSavedData decodedJson = TownSavedData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(java.util.Map.of(newYears, 2, harvest, 5), decodedJson.getLetters(first.id()));
+
+        assertTrue(decodedJson.removeLetter(first.id(), newYears));
+        assertFalse(decodedJson.removeLetter(first.id(), newYears));
+        assertEquals(1, decodedJson.getLetters(first.id()).size());
+        assertTrue(decodedJson.clearLetters(first.id()));
+        assertFalse(decodedJson.hasLetters(first.id()));
+        assertFalse(decodedJson.clearLetters(first.id()));
+
+        // Legacy save without "town_letters" still decodes cleanly
+        UUID legacyId = UUID.randomUUID();
+        var legacyJson = new Gson().fromJson(
+                "{\"towns\":[{\"id\":\"" + legacyId + "\",\"center\":[0,64,0],\"anchors\":{}}]}",
+                JsonElement.class);
+        TownSavedData legacyDecoded = TownSavedData.CODEC.parse(JsonOps.INSTANCE, legacyJson).getOrThrow();
+        assertFalse(legacyDecoded.hasLetters(legacyId));
+        assertTrue(legacyDecoded.getLetters(legacyId).isEmpty());
+    }
+
+    @Test
+    void dailyQuestDataPersistsAcrossCodecsAndStaysBackwardCompatible() {
+        var data = new TownSavedData();
+        Town town = data.createTown(new BlockPos(0, 64, 0));
+        assertEquals(TownDailyQuestData.EMPTY, data.getDailyQuestData(town.id()));
+
+        var offered = new TownDailyQuestData.Entry("collect_materials", 64, 0, true, false, "", 12L);
+        var activeSlay = new TownDailyQuestData.Entry("slay", 5, 2, false, false, "harvestfestival:dark_cow", 10L);
+        var questData = new TownDailyQuestData(
+                Optional.of(offered),
+                java.util.List.of(activeSlay),
+                java.util.Map.of("collect_crops", 11L, "slay", 8L));
+
+        assertTrue(data.setDailyQuestData(town.id(), questData));
+        assertFalse(data.setDailyQuestData(town.id(), questData));
+        assertFalse(data.setDailyQuestData(UUID.randomUUID(), questData));
+
+        // Mutating town properties must preserve daily_quests
+        assertTrue(data.setCenter(town.id(), new BlockPos(5, 65, 5)));
+        assertTrue(data.setAnchor(town.id(), "townhall.door", new BlockPos(10, 64, 10), Direction.EAST));
+        assertEquals(questData, data.getDailyQuestData(town.id()));
+
+        Tag nbtTag = TownSavedData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        TownSavedData decodedNbt = TownSavedData.CODEC.parse(NbtOps.INSTANCE, nbtTag).getOrThrow();
+        assertEquals(questData, decodedNbt.getDailyQuestData(town.id()));
+
+        JsonElement json = TownSavedData.CODEC.encodeStart(JsonOps.INSTANCE, decodedNbt).getOrThrow();
+        TownSavedData decodedJson = TownSavedData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(questData, decodedJson.getDailyQuestData(town.id()));
+
+        assertTrue(decodedJson.clearDailyQuestData(town.id()));
+        assertFalse(decodedJson.clearDailyQuestData(town.id()));
+        assertTrue(decodedJson.getDailyQuestData(town.id()).isEmpty());
+
+        // Legacy save without "daily_quests" still decodes cleanly
+        UUID legacyId = UUID.randomUUID();
+        var legacyJson = new Gson().fromJson(
+                "{\"towns\":[{\"id\":\"" + legacyId + "\",\"center\":[0,64,0],\"anchors\":{}}]}",
+                JsonElement.class);
+        TownSavedData legacyDecoded = TownSavedData.CODEC.parse(JsonOps.INSTANCE, legacyJson).getOrThrow();
+        assertTrue(legacyDecoded.getDailyQuestData(legacyId).isEmpty());
+    }
 }

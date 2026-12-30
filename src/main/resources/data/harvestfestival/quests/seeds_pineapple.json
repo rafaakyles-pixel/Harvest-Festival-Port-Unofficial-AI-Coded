@@ -1,0 +1,11 @@
+{
+  "id": "harvestfestival:seeds_pineapple",
+  "npc": "harvestfestival:jenni",
+  "requires_quests": ["harvestfestival:meet_jenni"],
+  "seasons": ["summer"],
+  "min_seasonal_crops_shipped": { "season": "summer", "count": 1000 },
+  "objective": { "type": "talk" },
+  "dialogues": {
+    "complete": "harvestfestival.quest.seeds.pineapple.complete"
+  }
+}

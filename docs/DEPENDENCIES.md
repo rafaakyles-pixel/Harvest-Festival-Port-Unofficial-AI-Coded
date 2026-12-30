@@ -27,7 +27,7 @@ Por decisão explícita do responsável em 13/12/2026, o port adota arquitetura 
 | `harvestfestival.crops` | `.mixin` | `core`, `calendar` (integra solo/ferramentas via tags e contrato mínimo) |
 | `harvestfestival.town` | — | `core` |
 | `harvestfestival.npcs` | `.client` | `core`, `calendar`, `economy`, `player`, `town` (sem depender de `shops` ou `quests`) |
-| `harvestfestival.quests` | — | `core`, `calendar`, `economy`, `player`, `npcs` |
+| `harvestfestival.quests` | `.client` | `core`, `calendar`, `economy`, `player`, `npcs` |
 | `harvestfestival.shops` | `.client` | `core`, `calendar`, `economy`, `player`, `town`, `npcs`, `quests`, `buildings`, `shipping` |
 | `harvestfestival.buildings` | `.client` | `core`, `calendar`, `economy`, `player`, `town`, `npcs` |
 | `harvestfestival.knowledge` | `.client` | Consumidor de topo (`core`, `calendar`, `economy`, `shipping`, `player`, `npcs`, etc.); nenhum sistema de gameplay depende de `knowledge` |

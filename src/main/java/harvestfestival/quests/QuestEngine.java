@@ -105,6 +105,16 @@ public final class QuestEngine {
             int relationshipPoints,
             @Nullable Season currentSeason,
             long currentDay) {
+        return isEligible(quest, progress, relationshipPoints, currentSeason, currentDay, q -> true);
+    }
+
+    public static boolean isEligible(
+            QuestDefinition quest,
+            QuestProgressData progress,
+            int relationshipPoints,
+            @Nullable Season currentSeason,
+            long currentDay,
+            Predicate<QuestDefinition> worldConditionsMet) {
         if (progress.isActive(quest.id())) {
             return false;
         }
@@ -117,7 +127,10 @@ public final class QuestEngine {
         if (!progress.completed().containsAll(quest.requiresQuests())) {
             return false;
         }
-        return !isBlockedOrUnavailable(quest, progress, currentSeason, currentDay);
+        if (isBlockedOrUnavailable(quest, progress, currentSeason, currentDay)) {
+            return false;
+        }
+        return worldConditionsMet == null || worldConditionsMet.test(quest);
     }
 
     /** Selects the highest-priority quest offer for an NPC, keeping non-repeatable quests above repeatable trades. */
@@ -137,6 +150,18 @@ public final class QuestEngine {
             Predicate<QuestDefinition> hasRequiredItems,
             @Nullable Season currentSeason,
             long currentDay) {
+        return selectOffer(npcQuests, progress, relationshipPoints, hasRequiredItems, currentSeason, currentDay, q -> true);
+    }
+
+    /** Selects the highest-priority quest offer for an NPC, including world conditions (buildings, shipped counts). */
+    public static Optional<QuestOffer> selectOffer(
+            List<QuestDefinition> npcQuests,
+            QuestProgressData progress,
+            int relationshipPoints,
+            Predicate<QuestDefinition> hasRequiredItems,
+            @Nullable Season currentSeason,
+            long currentDay,
+            Predicate<QuestDefinition> worldConditionsMet) {
         // 1. Active non-repeatable ready
         for (QuestDefinition quest : npcQuests) {
             if (quest.repeatable()
@@ -169,7 +194,7 @@ public final class QuestEngine {
         for (QuestDefinition quest : npcQuests) {
             if (!quest.repeatable()
                     && quest.objective().type() == QuestDefinition.ObjectiveType.TALK
-                    && isEligible(quest, progress, relationshipPoints, currentSeason, currentDay)) {
+                    && isEligible(quest, progress, relationshipPoints, currentSeason, currentDay, worldConditionsMet)) {
                 return Optional.of(new QuestOffer(quest, ActionKind.TALK));
             }
         }
@@ -177,7 +202,7 @@ public final class QuestEngine {
         for (QuestDefinition quest : npcQuests) {
             if (!quest.repeatable()
                     && quest.objective().type() == QuestDefinition.ObjectiveType.DELIVER
-                    && isEligible(quest, progress, relationshipPoints, currentSeason, currentDay)) {
+                    && isEligible(quest, progress, relationshipPoints, currentSeason, currentDay, worldConditionsMet)) {
                 return Optional.of(new QuestOffer(quest, ActionKind.ACCEPT));
             }
         }
@@ -194,7 +219,7 @@ public final class QuestEngine {
         for (QuestDefinition quest : npcQuests) {
             if (quest.repeatable()
                     && quest.objective().type() == QuestDefinition.ObjectiveType.DELIVER
-                    && isEligible(quest, progress, relationshipPoints, currentSeason, currentDay)) {
+                    && isEligible(quest, progress, relationshipPoints, currentSeason, currentDay, worldConditionsMet)) {
                 return Optional.of(new QuestOffer(
                         quest, hasRequiredItems.test(quest) ? ActionKind.DELIVER : ActionKind.ACCEPT));
             }
@@ -212,7 +237,7 @@ public final class QuestEngine {
         for (QuestDefinition quest : npcQuests) {
             if (quest.repeatable()
                     && quest.objective().type() == QuestDefinition.ObjectiveType.TALK
-                    && isEligible(quest, progress, relationshipPoints, currentSeason, currentDay)) {
+                    && isEligible(quest, progress, relationshipPoints, currentSeason, currentDay, worldConditionsMet)) {
                 return Optional.of(new QuestOffer(quest, ActionKind.TALK));
             }
         }
@@ -234,6 +259,17 @@ public final class QuestEngine {
             boolean hasRequiredItems,
             @Nullable Season currentSeason,
             long currentDay) {
+        return evaluateAction(quest, progress, relationshipPoints, hasRequiredItems, currentSeason, currentDay, q -> true);
+    }
+
+    public static TransitionResult evaluateAction(
+            QuestDefinition quest,
+            QuestProgressData progress,
+            int relationshipPoints,
+            boolean hasRequiredItems,
+            @Nullable Season currentSeason,
+            long currentDay,
+            Predicate<QuestDefinition> worldConditionsMet) {
         if (!quest.repeatable() && progress.isCompleted(quest.id())) {
             return TransitionResult.IGNORED;
         }
@@ -268,7 +304,7 @@ public final class QuestEngine {
                     false,
                     false);
         }
-        if (!isEligible(quest, progress, relationshipPoints, currentSeason, currentDay)) {
+        if (!isEligible(quest, progress, relationshipPoints, currentSeason, currentDay, worldConditionsMet)) {
             return TransitionResult.IGNORED;
         }
         if (type == QuestDefinition.ObjectiveType.TALK) {

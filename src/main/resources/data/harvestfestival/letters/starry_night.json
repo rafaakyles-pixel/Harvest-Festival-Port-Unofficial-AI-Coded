@@ -1,0 +1,11 @@
+{
+  "id": "harvestfestival:starry_night",
+  "text_key": "harvestfestival.letter.starry_night",
+  "priority": "normal",
+  "town_letter": true,
+  "rejectable": true,
+  "festival": {
+    "id": "harvestfestival:starry_night",
+    "season": "winter"
+  }
+}

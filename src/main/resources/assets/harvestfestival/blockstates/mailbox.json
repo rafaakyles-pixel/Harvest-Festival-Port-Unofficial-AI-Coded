@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "harvestfestival:block/mailbox"
+    },
+    "facing=east": {
+      "model": "harvestfestival:block/mailbox",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "harvestfestival:block/mailbox",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "harvestfestival:block/mailbox",
+      "y": 270
+    }
+  }
+}

@@ -126,6 +126,8 @@ public final class CreativeTabs {
         output.accept(harvestfestival.npcs.NpcContent.BLUE_FEATHER.get());
         output.accept(harvestfestival.knowledge.KnowledgeContent.CALENDAR_ITEM.get());
         output.accept(harvestfestival.knowledge.KnowledgeContent.STATS_BOOK.get());
+        output.accept(harvestfestival.knowledge.KnowledgeContent.MAILBOX_ITEM.get());
+        output.accept(harvestfestival.quests.QuestContent.QUEST_BOARD_ITEM.get());
         output.accept(harvestfestival.buildings.BuildingContent.BLUEPRINT.get());
     }
 

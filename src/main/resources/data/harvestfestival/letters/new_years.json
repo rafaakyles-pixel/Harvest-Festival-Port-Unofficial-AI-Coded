@@ -1,0 +1,11 @@
+{
+  "id": "harvestfestival:new_years",
+  "text_key": "harvestfestival.letter.new_years",
+  "priority": "normal",
+  "town_letter": true,
+  "rejectable": true,
+  "festival": {
+    "id": "harvestfestival:new_years",
+    "season": "spring"
+  }
+}

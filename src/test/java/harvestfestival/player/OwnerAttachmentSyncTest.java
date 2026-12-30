@@ -5,6 +5,8 @@ import harvestfestival.calendar.Season;
 import harvestfestival.core.OwnerAttachmentSync;
 import harvestfestival.crops.CropTestSupport;
 import harvestfestival.economy.PlayerGold;
+import harvestfestival.knowledge.LetterData;
+import harvestfestival.knowledge.PlayerLetters;
 import harvestfestival.quests.PlayerQuests;
 import harvestfestival.quests.PlayerToolOrders;
 import harvestfestival.quests.QuestProgressData;
@@ -82,6 +84,15 @@ class OwnerAttachmentSyncTest {
         ), RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
     }
 
+    @Test void lettersNeverEnterUnfilteredInitialPacketButUpdatesRemainComplete() throws Exception {
+        Identifier cow = Identifier.parse("harvestfestival:cow");
+        Identifier harvest = Identifier.parse("harvestfestival:harvest");
+        verify(PlayerLetters.LETTERS.get(), List.of(
+                LetterData.EMPTY,
+                new LetterData(Map.of(cow, 0, harvest, 3))
+        ));
+    }
+
     @Test void allOwnerSyncedAttachmentsAreRegisteredForLifecycleRefresh() {
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerGold.GOLD));
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerBirthday.BIRTHDAY));
@@ -89,6 +100,7 @@ class OwnerAttachmentSyncTest {
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerQuests.QUESTS));
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerTracking.TRACKING));
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerToolOrders.ORDERS));
+        assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerLetters.LETTERS));
     }
 
     private static <T> void verify(AttachmentType<T> type, List<T> values) throws Exception {

@@ -939,7 +939,7 @@ public class StatsBookScreen extends Screen {
                         INK_COLOR,
                         false);
 
-                String descText = Component.translatable(entry.descriptionKey()).getString();
+                String descText = formatQuestDescription(entry.descriptionKey());
                 String clippedDesc = clipToWidth(descText, 101);
                 graphics.text(
                         this.font,
@@ -1064,8 +1064,32 @@ public class StatsBookScreen extends Screen {
                         "harvestfestival.stats.quests.npc",
                         Component.translatable(entry.npcNameKey()))
                 .withStyle(ChatFormatting.AQUA));
-        lines.add(Component.translatable(entry.descriptionKey()).withStyle(ChatFormatting.WHITE));
+        lines.add(Component.literal(formatQuestDescription(entry.descriptionKey())).withStyle(ChatFormatting.WHITE));
         return lines;
+    }
+
+    private static String formatQuestDescription(String key) {
+        if (key == null || key.isEmpty()) {
+            return "";
+        }
+        int sep = key.indexOf('|');
+        if (sep <= 0 || sep >= key.length() - 1) {
+            return Component.translatable(key).getString();
+        }
+        String[] parts = key.split("\\|", -1);
+        net.minecraft.locale.Language lang = net.minecraft.locale.Language.getInstance();
+        String template = lang.getOrDefault(parts[0]);
+        Object[] args = new Object[parts.length - 1];
+        for (int i = 1; i < parts.length; i++) {
+            args[i - 1] = lang.has(parts[i])
+                    ? lang.getOrDefault(parts[i])
+                    : parts[i];
+        }
+        try {
+            return String.format(java.util.Locale.ROOT, template, args);
+        } catch (java.util.IllegalFormatException ex) {
+            return template;
+        }
     }
 
     private @Nullable CollectionCategorySnapshot currentCategory() {

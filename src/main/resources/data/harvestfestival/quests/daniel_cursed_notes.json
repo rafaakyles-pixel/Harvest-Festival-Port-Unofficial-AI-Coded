@@ -1,0 +1,19 @@
+{
+  "id": "harvestfestival:daniel_cursed_notes",
+  "npc": "harvestfestival:daniel",
+  "requires_quests": [
+    "harvestfestival:meet_daniel"
+  ],
+  "min_relationship": 15000,
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.daniel_cursed_notes.complete"
+  },
+  "reward": {
+    "notes": [
+      "harvestfestival:secret_cursed"
+    ]
+  }
+}

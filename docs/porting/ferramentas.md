@@ -1,5 +1,20 @@
 # Ferramentas e solo — contratos vigentes
 
+## Fatia 50-B — Serviços de ferramentas (`ToolServiceOps` e som `blessing`)
+
+Implementada em 30/12/2026 em `harvestfestival.tools` (sem novos pacotes nem mixins; DAG intacto).
+
+- **Fontes originais comprovadas (leitura estática):** `quests/player/trade/{QuestBlacksmithing,QuestBlessing,QuestPriestRepair,QuestToolTrader}.java`, `core/lib/HFSounds.java` (`BLESS_TOOL`) e `sounds/blessing.ogg` (SHA-256 `3F947F2F02D5CC85E2F7C63BAB25C68B5D525618EBBD166D5A159B0135A42D2D`).
+- **Som registrado:** `ToolContent.BLESSING_SOUND` (`harvestfestival:blessing`) adicionado a `assets/harvestfestival/sounds.json` preservando os 6 eventos anteriores (`goddess_spawn`, `smash_wood`, `smash_rock`, `tree_chop`, `tree_fall`, `brush`).
+- **`ToolServiceOps` (fonte única de verdade para reparo, upgrade, bênção e troca da Jade):**
+  - 5 famílias HF (`ToolFamily`: `HAMMER`, `WATERING_CAN`, `AXE`, `HOE`, `SICKLE`, sem `fishing_rod`).
+  - **Reparo (`basic/copper/silver/gold/mystril/mythic`):** exclui `WateringCanItem`, `CURSED` e `BLESSED`; custos `250/500/1000/2000/4000/20000G` + `1×` material (`junk_ore`, `minecraft:copper_ingot`, `silver`, `minecraft:gold_ingot`, `mystril`, `mythic_stone`); preserva nível, carga, encantamentos e nome customizado com dano `0`.
+  - **Upgrade (`basic/copper/silver/gold/blessed` com nível `100%`):** custos `2500/5000/10000/20000/100000G` + `10/10/10/5/1` materiais (`minecraft:copper_ingot`, `silver`, `minecraft:gold_ingot`, `mystril`, `mythic_stone`); produz ferramenta nova do tier seguinte (`0%`, carga `0`, dano `0`).
+  - **Bênção (`CURSED → BLESSED`):** copia apenas `getComponentsPatch()` para a ferramenta `BLESSED` (preservando nível, carga, água, dano, encantamentos e nome customizado sem sobrescrever `ITEM_NAME`/`ITEM_MODEL`/atributos padrão).
+  - **Troca da Jade:** `#minecraft:hoes` (exceto HF) → `hoe`, `minecraft:bucket` vazio → `watering_can`, `minecraft:shears` → `sickle`.
+- **Divergência corrigida:** reparo imediato de `BLESSED` danificada no Padre Thomas unifica diálogo, validação e débito em `5000G` (`2500G` após `thomas_cheaper_blessing`), corrigindo o bug do 1.12.2 em que `QuestPriestRepair.java:84` debitava `2500G`/`1000G`.
+- **Validação (`.\gradlew.bat build test --rerun`):** `ToolServicesTest` (`4` testes) + `OwnerAttachmentSyncTest` (`+1`), suíte total: **131 suítes / 671 testes, 0 falhas, 0 erros, 0 ignorados**. `runClient` não executado pelo agente.
+
 ## Fatia 50-A — Tiers finais (`cursed`, `blessed`, `mythic`), efeito `cursed` e `/hf tool`
 
 Implementada em 28/12/2026 em `harvestfestival.tools`, `harvestfestival.CreativeTabs` e `data/harvestfestival/loot_table/gameplay/mining/junk.json`, sem novos pacotes nem mixins (DAG intacto: `tools → {core, calendar, player}`).

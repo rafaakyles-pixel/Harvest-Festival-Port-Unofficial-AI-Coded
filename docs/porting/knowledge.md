@@ -164,4 +164,17 @@ Leitura estática em `reference/original-1.12.2/src/main/java/joshie/harvest/` e
 ## Coleção `mining` e notas de atividades — Fatias 49-A / 49-B2 (28/12/2026)
 
 - **Coleção `data/harvestfestival/stats_collections/mining.json`:** `id: harvestfestival:mining`, ícone `harvestfestival:adamantite`, `order: 1`, `include_priced_items: false`, `item_tags: ["#harvestfestival:materials"]`. `shipping.json` passou a declarar `"exclude_tags": ["#harvestfestival:materials"]`, separando materiais de mineração da aba de remessas gerais (fiel a `CollectionHelper` / `PageShipping`).
-- **4 notas de atividades (`data/harvestfestival/notes/`, categoria `activities`, não secretas):** `hammer` (ícone `harvestfestival:hammer`, `order: 10`), `axe` (ícone `harvestfestival:axe`, `order: 20`), `mining` (ícone `harvestfestival:ore_copper`, `order: 30`) e `elevator` (ícone `harvestfestival:mine_elevator`, `order: 40` — Fatia `49-B2`), totalizando **17 notas** ativas no port. Gatilhos práticos: `HammerItem.mineBlock`/`SmashingArea.performJumpSmash` (`hammer`), `AxeItem.mineBlock`/`TreeTasks`/`SmashingArea.performJumpSmash` (`axe`), `OreBlock.deliverDrops`/`playerDestroy`/`onSmashedDrops` via `MiningContent.notifyMiningNote` (`mining`) e `MineElevatorBlockItem.useOn`/`ElevatorCableItem.useOn` via `MiningContent.notifyElevatorNote` (`elevator`; gatilho comercial entra na `49-D`).
+- **4 notas de atividades (`data/harvestfestival/notes/`, categoria `activities`, não secretas):** `hammer` (ícone `harvestfestival:hammer`, `order: 10`), `axe` (ícone `harvestfestival:axe`, `order: 20`), `mining` (ícone `harvestfestival:ore_copper`, `order: 30`) e `elevator` (ícone `harvestfestival:mine_elevator`, `order: 40` — Fatia `49-B2`), totalizando **17 notas** antes da 50-B. Gatilhos práticos: `HammerItem.mineBlock`/`SmashingArea.performJumpSmash` (`hammer`), `AxeItem.mineBlock`/`TreeTasks`/`SmashingArea.performJumpSmash` (`axe`), `OreBlock.deliverDrops`/`playerDestroy`/`onSmashedDrops` via `MiningContent.notifyMiningNote` (`mining`) e `MineElevatorBlockItem.useOn`/`ElevatorCableItem.useOn` via `MiningContent.notifyElevatorNote` (`elevator`; gatilho comercial entra na `49-D`).
+
+---
+
+## Notas visuais de ferramentas (`upgrading`, `repairing`, `secret_cursed`) — Fatia 50-B (30/12/2026)
+
+- **3 novas notas (`data/harvestfestival/notes/`, total **20 notas** ativas):**
+  - `upgrading` (`township`, ícone GUI `icons.png` `0,48`, `order: 40`, aprendida em `meet_daniel`);
+  - `repairing` (`township`, ícone `minecraft:anvil`, `order: 50`, aprendida em `meet_daniel`);
+  - `secret_cursed` (`activities`, `secret: true`, ícone `harvestfestival:sickle_cursed`, `order: 50`, aprendida em `daniel_cursed_notes`).
+- **`NoteVisualModel` (`harvestfestival.knowledge`) e `NoteVisualRenderer` (`harvestfestival.knowledge.client`):**
+  - Integrado em `StatsBookScreen.renderNotes` na página `0` da nota selecionada.
+  - Exibe tabela de upgrade (`5` linhas, `basic→copper .. blessed→mythic`), tabela de reparo (`6` linhas, `basic .. mythic`) ciclando nas `5` famílias HF (sem `fishing_rod`) a cada `2s` com moeda de `gui_elements.png` (`244,0`), seta de `book_cooking_left.png` (`0,235`), contagens de material e tooltips; e fileira das `5` ferramentas amaldiçoadas (sem `fishing_rod_cursed`).
+- **Validação (`.\gradlew.bat build test --rerun`):** `NotesKnowledgeTest` atualizado (`20` notas + `NoteVisualModel` + gatilhos `meet_daniel`/`daniel_cursed_notes`); suíte total: **131 suítes / 671 testes, 0 falhas, 0 erros, 0 ignorados**. `runClient` e inspeção visual das 3 notas não executados pelo agente.

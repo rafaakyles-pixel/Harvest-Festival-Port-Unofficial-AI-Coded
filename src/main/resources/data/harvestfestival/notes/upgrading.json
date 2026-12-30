@@ -1,0 +1,12 @@
+{
+  "id": "harvestfestival:upgrading",
+  "category": "township",
+  "icon": {
+    "type": "gui",
+    "texture": "harvestfestival:textures/gui/icons.png",
+    "u": 0,
+    "v": 48
+  },
+  "secret": false,
+  "order": 40
+}

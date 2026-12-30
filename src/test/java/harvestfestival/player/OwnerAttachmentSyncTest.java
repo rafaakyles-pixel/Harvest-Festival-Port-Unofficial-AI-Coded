@@ -3,17 +3,24 @@ package harvestfestival.player;
 import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.Season;
 import harvestfestival.core.OwnerAttachmentSync;
+import harvestfestival.crops.CropTestSupport;
 import harvestfestival.economy.PlayerGold;
 import harvestfestival.quests.PlayerQuests;
+import harvestfestival.quests.PlayerToolOrders;
 import harvestfestival.quests.QuestProgressData;
+import harvestfestival.quests.ToolServiceOrdersData;
+import harvestfestival.quests.ToolServiceOrdersData.PendingOrder;
+import harvestfestival.tools.ToolContent;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.attachment.AttachmentHolder;
 import net.neoforged.neoforge.attachment.AttachmentSyncHandler;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -65,15 +72,30 @@ class OwnerAttachmentSyncTest {
         ));
     }
 
-    @Test void allFiveOwnerSyncedAttachmentsAreRegisteredForLifecycleRefresh() {
+    @Test void toolOrdersNeverEnterUnfilteredInitialPacketButUpdatesRemainComplete() throws Exception {
+        CropTestSupport.bindItems();
+        verify(PlayerToolOrders.ORDERS.get(), List.of(
+                ToolServiceOrdersData.EMPTY,
+                ToolServiceOrdersData.EMPTY
+                        .withBlacksmithOrder(new PendingOrder(new ItemStack(ToolContent.HOE_COPPER.get()), 5L, 3))
+                        .withBlessingOrder(new PendingOrder(new ItemStack(ToolContent.SICKLE_BLESSED.get()), 7L, 3))
+        ), RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+    }
+
+    @Test void allOwnerSyncedAttachmentsAreRegisteredForLifecycleRefresh() {
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerGold.GOLD));
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerBirthday.BIRTHDAY));
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerRelationships.RELATIONSHIPS));
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerQuests.QUESTS));
         assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerTracking.TRACKING));
+        assertTrue(OwnerAttachmentSync.isRegisteredForRefresh(PlayerToolOrders.ORDERS));
     }
 
     private static <T> void verify(AttachmentType<T> type, List<T> values) throws Exception {
+        verify(type, values, RegistryAccess.EMPTY);
+    }
+
+    private static <T> void verify(AttachmentType<T> type, List<T> values, RegistryAccess access) throws Exception {
         // Inspect the registered handler, not a separately constructed test substitute.
         var field = AttachmentType.class.getDeclaredField("syncHandler");
         field.setAccessible(true);
@@ -81,7 +103,7 @@ class OwnerAttachmentSyncTest {
         var handler = (AttachmentSyncHandler<T>) field.get(type);
         var holder = new AttachmentHolder() {};
         assertFalse(handler.sendToPlayer(holder, null));
-        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
         try {
             for (T value : values) {
                 // NeoForge omits this attachment when initial write adds no bytes.

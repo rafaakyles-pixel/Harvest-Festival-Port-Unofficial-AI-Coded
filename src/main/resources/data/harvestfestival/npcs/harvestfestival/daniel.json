@@ -45,7 +45,7 @@
     { "key": "harvestfestival.npc.daniel.gift.terrible", "type": "gift" },
     { "key": "harvestfestival.npc.daniel.marriage.reject", "type": "marriage" },
     { "key": "harvestfestival.npc.daniel.marriage.accept", "type": "marriage" },
-    { "key": "harvestfestival.npc.daniel.shop", "type": "shop", "requires_system": "shops" }
+    { "key": "harvestfestival.npc.daniel.shop", "type": "shop" }
   ],
   "schedule": {
     "default_location": "daniel",

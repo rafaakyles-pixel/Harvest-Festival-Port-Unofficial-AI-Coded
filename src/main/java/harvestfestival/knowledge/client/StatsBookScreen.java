@@ -789,6 +789,18 @@ public class StatsBookScreen extends Screen {
                     INK_COLOR,
                     false);
         }
+        if (this.noteTextPage == 0) {
+            NoteVisualRenderer.render(
+                    graphics,
+                    this.font,
+                    selectedNote.id(),
+                    this.guiLeft + RIGHT_PAGE_X,
+                    this.guiLeft + RIGHT_PAGE_CENTER,
+                    this.guiTop + 28 + (visibleLines.size() * 9),
+                    this.guiTop,
+                    mouseX,
+                    mouseY);
+        }
         renderPageFooter(graphics, bodySlice.page(), bodySlice.totalPages());
     }
 

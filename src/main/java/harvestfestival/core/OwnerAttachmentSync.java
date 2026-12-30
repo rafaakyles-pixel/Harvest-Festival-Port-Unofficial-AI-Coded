@@ -1,6 +1,5 @@
 package harvestfestival.core;
 
-import io.netty.buffer.ByteBuf;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -21,9 +20,9 @@ public final class OwnerAttachmentSync<T> implements AttachmentSyncHandler<T> {
     private static final CopyOnWriteArrayList<Supplier<? extends AttachmentType<?>>> REFRESH_ATTACHMENTS =
             new CopyOnWriteArrayList<>();
     private static final AtomicBoolean EVENTS_REGISTERED = new AtomicBoolean(false);
-    private final StreamCodec<ByteBuf, T> codec;
+    private final StreamCodec<? super RegistryFriendlyByteBuf, T> codec;
 
-    public OwnerAttachmentSync(StreamCodec<ByteBuf, T> codec) {
+    public OwnerAttachmentSync(StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
         this.codec = Objects.requireNonNull(codec, "codec");
     }
 

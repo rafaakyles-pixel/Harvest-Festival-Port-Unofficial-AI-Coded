@@ -37,6 +37,9 @@ public final class ToolContent {
     public static final DeferredHolder<SoundEvent, SoundEvent> TREE_FALL_SOUND = SOUNDS.register(
             "tree_fall", () -> SoundEvent.createVariableRangeEvent(
                     Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "tree_fall")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLESSING_SOUND = SOUNDS.register(
+            "blessing", () -> SoundEvent.createVariableRangeEvent(
+                    Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "blessing")));
     public static final Supplier<DataComponentType<WateringCanState>> WATER_STATE = COMPONENTS.register(
             "watering_can_state", () -> DataComponentType.<WateringCanState>builder()
                     .persistent(WateringCanState.CODEC)

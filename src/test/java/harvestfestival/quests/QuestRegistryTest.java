@@ -30,7 +30,11 @@ class QuestRegistryTest {
             "tutorial_carpenter",
             "trade_carpenter",
             "tutorial_crops",
-            "trade_seeds"
+            "trade_seeds",
+            "meet_daniel",
+            "daniel_cursed_notes",
+            "meet_thomas",
+            "thomas_cheaper_blessing"
     );
 
     private static byte[] readClasspathResource(String path) throws Exception {
@@ -273,6 +277,36 @@ class QuestRegistryTest {
         assertEquals(1, sellOres.reward().items().size());
         assertEquals(Identifier.parse("minecraft:diamond"), sellOres.reward().items().getFirst().item());
         assertEquals(1, sellOres.reward().items().getFirst().count());
+
+        QuestDefinition meetDaniel = table.byId().get(Identifier.parse("harvestfestival:meet_daniel"));
+        assertNotNull(meetDaniel);
+        assertEquals(Identifier.parse("harvestfestival:daniel"), meetDaniel.npcId());
+        assertFalse(meetDaniel.realQuest());
+        assertEquals(Identifier.parse("minecraft:copper_ingot"), meetDaniel.reward().items().getFirst().item());
+        assertEquals(10, meetDaniel.reward().items().getFirst().count());
+        assertEquals(List.of(
+                Identifier.parse("harvestfestival:upgrading"),
+                Identifier.parse("harvestfestival:repairing")), meetDaniel.reward().notes());
+
+        QuestDefinition danielNotes = table.byId().get(Identifier.parse("harvestfestival:daniel_cursed_notes"));
+        assertNotNull(danielNotes);
+        assertEquals(Identifier.parse("harvestfestival:daniel"), danielNotes.npcId());
+        assertTrue(danielNotes.realQuest());
+        assertEquals(15_000, danielNotes.minRelationship());
+        assertEquals(List.of(Identifier.parse("harvestfestival:meet_daniel")), danielNotes.requiresQuests());
+        assertEquals(List.of(Identifier.parse("harvestfestival:secret_cursed")), danielNotes.reward().notes());
+
+        QuestDefinition meetThomas = table.byId().get(Identifier.parse("harvestfestival:meet_thomas"));
+        assertNotNull(meetThomas);
+        assertEquals(Identifier.parse("harvestfestival:thomas"), meetThomas.npcId());
+        assertFalse(meetThomas.realQuest());
+
+        QuestDefinition thomasCheaper = table.byId().get(Identifier.parse("harvestfestival:thomas_cheaper_blessing"));
+        assertNotNull(thomasCheaper);
+        assertEquals(Identifier.parse("harvestfestival:thomas"), thomasCheaper.npcId());
+        assertTrue(thomasCheaper.realQuest());
+        assertEquals(15_000, thomasCheaper.minRelationship());
+        assertEquals(List.of(Identifier.parse("harvestfestival:meet_thomas")), thomasCheaper.requiresQuests());
 
         for (String suffix : List.of("talk", "accept", "deliver", "reminder")) {
             String key = "harvestfestival.npc.tooltip.quest." + suffix;

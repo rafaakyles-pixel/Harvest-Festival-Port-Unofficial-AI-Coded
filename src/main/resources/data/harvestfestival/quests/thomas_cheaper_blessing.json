@@ -1,0 +1,14 @@
+{
+  "id": "harvestfestival:thomas_cheaper_blessing",
+  "npc": "harvestfestival:thomas",
+  "requires_quests": [
+    "harvestfestival:meet_thomas"
+  ],
+  "min_relationship": 15000,
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.thomas_cheaper_blessing.complete"
+  }
+}

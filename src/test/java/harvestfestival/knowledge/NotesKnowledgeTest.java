@@ -49,7 +49,8 @@ class NotesKnowledgeTest {
     private static final List<String> NOTE_FILES = List.of(
             "goddess", "farming", "sickle", "blueprints", "trees", "shops", "shipping", "supermarket",
             "care_cows", "care_sheep", "care_chickens", "care_happiness", "care_stress",
-            "hammer", "axe", "mining", "elevator"
+            "hammer", "axe", "mining", "elevator",
+            "upgrading", "repairing", "secret_cursed"
     );
 
     @Test
@@ -65,8 +66,8 @@ class NotesKnowledgeTest {
         List<String> warnings = new ArrayList<>();
         NoteRegistry.Table table = NoteRegistry.read(entries, warnings::add);
         assertTrue(warnings.isEmpty(), () -> "Unexpected note warnings: " + warnings);
-        assertEquals(17, table.ordered().size());
-        assertEquals(17, table.byId().size());
+        assertEquals(20, table.ordered().size());
+        assertEquals(20, table.byId().size());
 
         NoteDefinition goddess = table.byId().get(Identifier.parse("harvestfestival:goddess"));
         assertNotNull(goddess);
@@ -169,6 +170,36 @@ class NotesKnowledgeTest {
         assertEquals(NoteIcon.Kind.ITEM, elevatorNote.icon().kind());
         assertEquals(Identifier.parse("harvestfestival:mine_elevator"), elevatorNote.icon().itemId());
         assertFalse(elevatorNote.secret());
+
+        NoteDefinition upgradingNote = table.byId().get(NoteVisualModel.UPGRADING_NOTE_ID);
+        assertNotNull(upgradingNote);
+        assertEquals(NoteCategory.TOWNSHIP, upgradingNote.category());
+        assertEquals(NoteIcon.Kind.GUI, upgradingNote.icon().kind());
+        assertEquals(0, upgradingNote.icon().u());
+        assertEquals(48, upgradingNote.icon().v());
+        assertFalse(upgradingNote.secret());
+
+        NoteDefinition repairingNote = table.byId().get(NoteVisualModel.REPAIRING_NOTE_ID);
+        assertNotNull(repairingNote);
+        assertEquals(NoteCategory.TOWNSHIP, repairingNote.category());
+        assertEquals(NoteIcon.Kind.ITEM, repairingNote.icon().kind());
+        assertEquals(Identifier.withDefaultNamespace("anvil"), repairingNote.icon().itemId());
+        assertFalse(repairingNote.secret());
+
+        NoteDefinition secretCursedNote = table.byId().get(NoteVisualModel.SECRET_CURSED_NOTE_ID);
+        assertNotNull(secretCursedNote);
+        assertEquals(NoteCategory.ACTIVITIES, secretCursedNote.category());
+        assertEquals(NoteIcon.Kind.ITEM, secretCursedNote.icon().kind());
+        assertEquals(Identifier.parse("harvestfestival:sickle_cursed"), secretCursedNote.icon().itemId());
+        assertTrue(secretCursedNote.secret());
+
+        // Verify NoteVisualModel diagrams: 5 families (no fishing_rod), 5 upgrade rows, 6 repair rows, 5 cursed tools
+        assertEquals(5, NoteVisualModel.cycledFamilies().size());
+        for (var family : NoteVisualModel.cycledFamilies()) {
+            assertEquals(5, NoteVisualModel.upgradeRows(family).size());
+            assertEquals(6, NoteVisualModel.repairRows(family).size());
+        }
+        assertEquals(5, NoteVisualModel.cursedToolRow().size());
 
         // Invalid / duplicate isolation
         Map<Identifier, Resource> mixed = new LinkedHashMap<>();
@@ -301,6 +332,19 @@ class NotesKnowledgeTest {
         var elevHolder = new AttachmentHolder() {};
         assertTrue(ShopTransactions.recordPurchasedNotes(elevHolder, miner.findListing("mine_elevator").orElseThrow()));
         assertTrue(elevHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(Identifier.parse("harvestfestival:elevator")));
+
+        // 9. Daniel quests teach upgrading/repairing and secret_cursed
+        QuestDefinition meetDaniel = QuestDefinition.CODEC.parse(
+                JsonOps.INSTANCE, readJson("data/harvestfestival/quests/meet_daniel.json")).getOrThrow();
+        var danielHolder = new AttachmentHolder() {};
+        assertTrue(QuestActions.grantNoteRewards(danielHolder, meetDaniel));
+        assertTrue(danielHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(NoteVisualModel.UPGRADING_NOTE_ID));
+        assertTrue(danielHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(NoteVisualModel.REPAIRING_NOTE_ID));
+
+        QuestDefinition danielCursed = QuestDefinition.CODEC.parse(
+                JsonOps.INSTANCE, readJson("data/harvestfestival/quests/daniel_cursed_notes.json")).getOrThrow();
+        assertTrue(QuestActions.grantNoteRewards(danielHolder, danielCursed));
+        assertTrue(danielHolder.getData(PlayerTracking.TRACKING).hasLearnedNote(NoteVisualModel.SECRET_CURSED_NOTE_ID));
 
         // Verify chat notification formatting for normal vs secret note
         Component normalMsg = NoteDefinition.buildLearnedMessage(

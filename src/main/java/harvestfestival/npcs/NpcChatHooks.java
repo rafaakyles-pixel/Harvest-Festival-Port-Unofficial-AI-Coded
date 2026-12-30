@@ -2,6 +2,7 @@ package harvestfestival.npcs;
 
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.FestivalDefinition;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -80,7 +81,13 @@ public final class NpcChatHooks {
         boolean handle(ServerPlayer player, HfNpcEntity npc, String optionId);
     }
 
+    @FunctionalInterface
+    public interface ExtraOptionsProvider {
+        List<NpcSelectionOption> collect(ServerPlayer player, Identifier npcId);
+    }
+
     private static final OptionHandler DEFAULT_OPTION_HANDLER = (player, npc, optionId) -> false;
+    private static final ExtraOptionsProvider DEFAULT_EXTRA_OPTIONS_PROVIDER = (player, npcId) -> List.of();
     private static final Predicate<HfNpcEntity> DEFAULT_BUSY_HOOK = npc -> false;
     private static final Function<HfNpcEntity, Optional<String>> DEFAULT_BUSY_DIALOGUE_HOOK = npc -> Optional.empty();
 
@@ -132,6 +139,8 @@ public final class NpcChatHooks {
             new AtomicReference<>(DEFAULT_SHOP_MODE_PAYLOAD_FACTORY);
     private static final AtomicReference<OptionHandler> OPTION_HANDLER =
             new AtomicReference<>(DEFAULT_OPTION_HANDLER);
+    private static final AtomicReference<ExtraOptionsProvider> EXTRA_OPTIONS_PROVIDER =
+            new AtomicReference<>(DEFAULT_EXTRA_OPTIONS_PROVIDER);
     private static final AtomicReference<Predicate<HfNpcEntity>> BUSY_HOOK =
             new AtomicReference<>(DEFAULT_BUSY_HOOK);
     private static final AtomicReference<Function<HfNpcEntity, Optional<String>>> BUSY_DIALOGUE_HOOK =
@@ -216,6 +225,18 @@ public final class NpcChatHooks {
         return OPTION_HANDLER.get().handle(player, npc, optionId);
     }
 
+    public static void registerExtraOptionsProvider(ExtraOptionsProvider provider) {
+        EXTRA_OPTIONS_PROVIDER.set(Objects.requireNonNull(provider, "provider"));
+    }
+
+    public static List<NpcSelectionOption> collectExtraOptions(ServerPlayer player, Identifier npcId) {
+        if (player == null || npcId == null) {
+            return List.of();
+        }
+        List<NpcSelectionOption> collected = EXTRA_OPTIONS_PROVIDER.get().collect(player, npcId);
+        return (collected == null || collected.isEmpty()) ? List.of() : List.copyOf(collected);
+    }
+
     public static void registerBusyHook(Predicate<HfNpcEntity> hook) {
         BUSY_HOOK.set(Objects.requireNonNull(hook, "hook"));
     }
@@ -239,6 +260,7 @@ public final class NpcChatHooks {
         SHOP_PAYLOAD_FACTORY.set(DEFAULT_SHOP_PAYLOAD_FACTORY);
         SHOP_MODE_PAYLOAD_FACTORY.set(DEFAULT_SHOP_MODE_PAYLOAD_FACTORY);
         OPTION_HANDLER.set(DEFAULT_OPTION_HANDLER);
+        EXTRA_OPTIONS_PROVIDER.set(DEFAULT_EXTRA_OPTIONS_PROVIDER);
         BUSY_HOOK.set(DEFAULT_BUSY_HOOK);
         BUSY_DIALOGUE_HOOK.set(DEFAULT_BUSY_DIALOGUE_HOOK);
     }

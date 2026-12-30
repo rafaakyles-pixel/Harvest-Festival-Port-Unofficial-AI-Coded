@@ -545,7 +545,7 @@ class NpcRegistryTest {
         assertTrue(enUs.has("harvestfestival.npc.tooltip.shop"));
         assertTrue(ptBr.has("harvestfestival.npc.tooltip.shop"));
 
-        for (String shopNpc : List.of("jenni", "yulif", "brandon", "jim", "ashlee")) {
+        for (String shopNpc : List.of("jenni", "yulif", "brandon", "jim", "ashlee", "daniel")) {
             NpcDefinition def = loaded.get(Identifier.fromNamespaceAndPath("harvestfestival", shopNpc));
             assertEquals(Optional.of("harvestfestival.npc." + shopNpc + ".shop"),
                     NpcRegistry.selectShopDialogue(def),

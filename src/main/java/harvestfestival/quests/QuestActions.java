@@ -399,7 +399,7 @@ public final class QuestActions {
         return !notes.isEmpty() && PlayerTracking.learnNotesOn(holder, notes);
     }
 
-    private static void deliverStack(ServerPlayer player, ItemStack prototype, int totalCount) {
+    static void deliverStack(ServerPlayer player, ItemStack prototype, int totalCount) {
         int maxStackSize = Math.max(1, prototype.getMaxStackSize());
         int remaining = totalCount;
         while (remaining > 0) {

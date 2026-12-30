@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:repairing",
+  "category": "township",
+  "icon": "minecraft:anvil",
+  "secret": false,
+  "order": 50
+}

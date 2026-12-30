@@ -33,7 +33,7 @@
     { "key": "harvestfestival.npc.thomas.gift.dislike", "type": "gift" },
     { "key": "harvestfestival.npc.thomas.gift.bad", "type": "gift" },
     { "key": "harvestfestival.npc.thomas.gift.terrible", "type": "gift" },
-    { "key": "harvestfestival.quest.trade.bless.reminder", "type": "quest", "requires_system": "quests" }
+    { "key": "harvestfestival.quest.trade.bless.reminder", "type": "quest" }
   ],
   "schedule": {
     "default_location": "townhall.bedroom.adult",

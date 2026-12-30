@@ -751,7 +751,7 @@ public class HfNpcEntity extends PathfinderMob {
                     infoDialogueNumberArg = cal.yearsPassed() > 0 ? cal.yearsPassed() : -1;
                 }
             }
-            if (infoDialogueKey.isEmpty() && NpcChatHooks.hasShop(id)) {
+            if (infoDialogueKey.isEmpty()) {
                 String shopKey = NpcRegistry.selectShopDialogue(def, completedQuests).orElse("");
                 if (!shopKey.isEmpty()) {
                     infoButtonLabelKey = "harvestfestival.npc.tooltip.clock";
@@ -774,6 +774,7 @@ public class HfNpcEntity extends PathfinderMob {
                 : "";
         NpcChatHooks.QuestPrompt questPrompt = NpcChatHooks.selectQuestOffer(serverPlayer, id)
                 .orElse(NpcChatHooks.QuestPrompt.EMPTY);
+        List<NpcSelectionOption> extraOptions = NpcChatHooks.collectExtraOptions(serverPlayer, id);
         ItemStack held = serverPlayer.getMainHandItem();
         boolean holdingBlueFeather = held.is(NpcContent.BLUE_FEATHER.get());
         boolean isGoddess = GODDESS_ID.equals(id);
@@ -800,6 +801,7 @@ public class HfNpcEntity extends PathfinderMob {
                 shopCanSell,
                 shopClosedDialogueKey,
                 questPrompt,
+                extraOptions,
                 eligibleDialogues);
     }
 
@@ -1001,6 +1003,7 @@ public class HfNpcEntity extends PathfinderMob {
             boolean shopCanSell,
             String shopClosedDialogueKey,
             NpcChatHooks.QuestPrompt questPrompt,
+            List<NpcSelectionOption> extraOptions,
             List<String> eligibleDialogues) {
         NpcInteractionFlow.Context toFlowContext(boolean hasRemainingDialogue) {
             return new NpcInteractionFlow.Context(
@@ -1020,7 +1023,8 @@ public class HfNpcEntity extends PathfinderMob {
                     !questPrompt.reminderDialogueKey().isEmpty(),
                     hasEligibleGift,
                     !infoButtonLabelKey.isEmpty() && !infoDialogueKey.isEmpty(),
-                    infoButtonLabelKey);
+                    infoButtonLabelKey,
+                    extraOptions);
         }
     }
 

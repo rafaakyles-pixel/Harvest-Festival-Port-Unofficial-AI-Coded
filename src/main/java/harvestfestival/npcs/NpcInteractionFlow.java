@@ -36,8 +36,48 @@ public final class NpcInteractionFlow {
             boolean hasQuestReminder,
             boolean hasEligibleGift,
             boolean hasInfo,
-            String infoButtonLabelKey
+            String infoButtonLabelKey,
+            List<NpcSelectionOption> extraOptions
     ) {
+        public Context(
+                boolean hasRemainingDialogue,
+                boolean shopOpen,
+                boolean shopCanSell,
+                boolean hasShopFestivalClosed,
+                boolean hasQuest,
+                String questButtonLabelKey,
+                String questTitleKey,
+                boolean questHasRequirement,
+                boolean questRequirementMet,
+                String questRequiredItemId,
+                int questOwnedCount,
+                int questRequiredCount,
+                String questRequirementLabelKey,
+                boolean hasQuestReminder,
+                boolean hasEligibleGift,
+                boolean hasInfo,
+                String infoButtonLabelKey) {
+            this(
+                    hasRemainingDialogue,
+                    shopOpen,
+                    shopCanSell,
+                    hasShopFestivalClosed,
+                    hasQuest,
+                    questButtonLabelKey,
+                    questTitleKey,
+                    questHasRequirement,
+                    questRequirementMet,
+                    questRequiredItemId,
+                    questOwnedCount,
+                    questRequiredCount,
+                    questRequirementLabelKey,
+                    hasQuestReminder,
+                    hasEligibleGift,
+                    hasInfo,
+                    infoButtonLabelKey,
+                    List.of());
+        }
+
         public Context(
                 boolean hasRemainingDialogue,
                 boolean shopOpen,
@@ -113,6 +153,7 @@ public final class NpcInteractionFlow {
             questRequiredCount = Math.max(0, questRequiredCount);
             questRequirementLabelKey = questRequirementLabelKey == null ? "" : questRequirementLabelKey;
             infoButtonLabelKey = infoButtonLabelKey == null ? "" : infoButtonLabelKey;
+            extraOptions = extraOptions == null ? List.of() : List.copyOf(extraOptions);
         }
 
         public boolean hasAnyAction() {
@@ -120,6 +161,7 @@ public final class NpcInteractionFlow {
                     || hasShopFestivalClosed
                     || (hasQuest && !questButtonLabelKey.isEmpty())
                     || hasQuestReminder
+                    || !extraOptions.isEmpty()
                     || hasEligibleGift
                     || (hasInfo && !infoButtonLabelKey.isEmpty());
         }
@@ -198,6 +240,9 @@ public final class NpcInteractionFlow {
                     ActionKind.QUEST_REMINDER,
                     "harvestfestival.npc.tooltip.quest.reminder",
                     ctx.questTitleKey()));
+        }
+        if (!ctx.extraOptions().isEmpty()) {
+            options.addAll(ctx.extraOptions());
         }
         if (ctx.hasEligibleGift()) {
             options.add(new NpcSelectionOption(

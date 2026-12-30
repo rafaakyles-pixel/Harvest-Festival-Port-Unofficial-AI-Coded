@@ -1,0 +1,11 @@
+{
+  "id": "harvestfestival:meet_thomas",
+  "npc": "harvestfestival:thomas",
+  "real_quest": false,
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.meet_thomas.complete"
+  }
+}

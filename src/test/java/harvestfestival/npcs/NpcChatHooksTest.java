@@ -80,6 +80,14 @@ class NpcChatHooksTest {
             assertThrows(NullPointerException.class, () -> NpcChatHooks.setOpenShopModePayloadFactory(null));
             assertThrows(NullPointerException.class, () -> NpcChatHooks.registerBusyHook(null));
             assertThrows(NullPointerException.class, () -> NpcChatHooks.registerBusyDialogueHook(null));
+            assertThrows(NullPointerException.class, () -> NpcChatHooks.registerExtraOptionsProvider(null));
+
+            assertTrue(NpcChatHooks.collectExtraOptions(null, NPC_ID).isEmpty());
+            var extraOpt = new NpcSelectionOption(
+                    "service.test", NpcSelectionOption.ActionKind.SERVER_ACTION, "test.label", "");
+            NpcChatHooks.registerExtraOptionsProvider((player, npcId) ->
+                    NPC_ID.equals(npcId) ? java.util.List.of(extraOpt) : java.util.List.of());
+            assertTrue(NpcChatHooks.collectExtraOptions(null, NPC_ID).isEmpty());
 
             assertFalse(NpcChatHooks.isBusy(null));
             assertTrue(NpcChatHooks.getBusyDialogueKey(null).isEmpty());

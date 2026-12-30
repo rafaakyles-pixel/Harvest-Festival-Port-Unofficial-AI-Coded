@@ -1,0 +1,23 @@
+{
+  "id": "harvestfestival:meet_daniel",
+  "npc": "harvestfestival:daniel",
+  "real_quest": false,
+  "objective": {
+    "type": "talk"
+  },
+  "dialogues": {
+    "complete": "harvestfestival.quest.meet_daniel.complete"
+  },
+  "reward": {
+    "items": [
+      {
+        "item": "minecraft:copper_ingot",
+        "count": 10
+      }
+    ],
+    "notes": [
+      "harvestfestival:upgrading",
+      "harvestfestival:repairing"
+    ]
+  }
+}

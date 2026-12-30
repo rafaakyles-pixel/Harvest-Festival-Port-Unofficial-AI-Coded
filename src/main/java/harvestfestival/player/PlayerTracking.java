@@ -129,7 +129,7 @@ public final class PlayerTracking {
         return Optional.of(key);
     }
 
-    static boolean markObtainedOn(IAttachmentHolder holder, Identifier itemId) {
+    public static boolean markObtainedOn(IAttachmentHolder holder, Identifier itemId) {
         Objects.requireNonNull(itemId, "itemId");
         TrackingData current = holder.getData(TRACKING);
         TrackingData updated = current.markObtained(itemId);
@@ -140,7 +140,7 @@ public final class PlayerTracking {
         return false;
     }
 
-    static boolean markObtainedOn(IAttachmentHolder holder, ItemStack stack) {
+    public static boolean markObtainedOn(IAttachmentHolder holder, ItemStack stack) {
         Optional<Identifier> itemId = itemIdOf(stack);
         return itemId.isPresent() && markObtainedOn(holder, itemId.get());
     }

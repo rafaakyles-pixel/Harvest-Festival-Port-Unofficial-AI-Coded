@@ -166,6 +166,77 @@ public final class HarvestFestival {
             }
         });
         harvestfestival.quests.PlayerQuests.register(modBus);
+        harvestfestival.quests.PlayerToolOrders.register(modBus);
+        harvestfestival.quests.NpcToolServices.setBridge(new harvestfestival.quests.ToolServiceBridge() {
+            @Override
+            public java.util.Optional<RepairSpec> resolveBlacksmithRepair(net.minecraft.world.item.ItemStack stack) {
+                if (!harvestfestival.tools.ToolServiceOps.canBlacksmithRepair(stack)) {
+                    return java.util.Optional.empty();
+                }
+                harvestfestival.tools.ToolTier tier = harvestfestival.tools.ToolContent.tierOf(stack);
+                return harvestfestival.tools.ToolServiceOps.repairMaterial(tier)
+                        .map(mat -> new RepairSpec(harvestfestival.tools.ToolServiceOps.repairCost(tier), mat));
+            }
+
+            @Override
+            public net.minecraft.world.item.ItemStack createRepairedCopy(net.minecraft.world.item.ItemStack stack) {
+                return harvestfestival.tools.ToolServiceOps.createRepairedCopy(stack);
+            }
+
+            @Override
+            public double masteryLevel(net.minecraft.world.item.ItemStack stack) {
+                return harvestfestival.tools.ToolServiceOps.masteryLevel(stack);
+            }
+
+            @Override
+            public java.util.Optional<UpgradeSpec> resolveBlacksmithUpgrade(net.minecraft.world.item.ItemStack stack) {
+                if (!harvestfestival.tools.ToolServiceOps.canUpgradeTier(stack)) {
+                    return java.util.Optional.empty();
+                }
+                harvestfestival.tools.ToolTier tier = harvestfestival.tools.ToolContent.tierOf(stack);
+                var matOpt = harvestfestival.tools.ToolServiceOps.upgradeMaterial(tier);
+                var resultOpt = harvestfestival.tools.ToolServiceOps.createUpgradedTool(stack);
+                if (matOpt.isEmpty() || resultOpt.isEmpty()) {
+                    return java.util.Optional.empty();
+                }
+                return java.util.Optional.of(new UpgradeSpec(
+                        harvestfestival.tools.ToolServiceOps.upgradeCost(tier),
+                        matOpt.get(),
+                        harvestfestival.tools.ToolServiceOps.upgradeMaterialCount(tier),
+                        resultOpt.get()));
+            }
+
+            @Override
+            public boolean isCursedTool(net.minecraft.world.item.ItemStack stack) {
+                return harvestfestival.tools.ToolServiceOps.isCursedTool(stack);
+            }
+
+            @Override
+            public java.util.Optional<net.minecraft.world.item.ItemStack> createBlessedCopy(
+                    net.minecraft.world.item.ItemStack cursedStack) {
+                return harvestfestival.tools.ToolServiceOps.createBlessedCopy(cursedStack);
+            }
+
+            @Override
+            public boolean isDamagedBlessedTool(net.minecraft.world.item.ItemStack stack) {
+                return harvestfestival.tools.ToolServiceOps.isDamagedBlessedTool(stack);
+            }
+
+            @Override
+            public java.util.Optional<JadeTradeSpec> matchJadeTrade(net.minecraft.world.item.ItemStack stack) {
+                return harvestfestival.tools.ToolServiceOps.matchJadeTrade(stack)
+                        .map(match -> new JadeTradeSpec(match.rewardItemId(), match.dialogueKey()));
+            }
+
+            @Override
+            public net.minecraft.sounds.SoundEvent blessingSound() {
+                return harvestfestival.tools.ToolContent.BLESSING_SOUND.get();
+            }
+        });
+        harvestfestival.npcs.NpcChatHooks.registerExtraOptionsProvider(
+                harvestfestival.quests.NpcToolServices::collectOptions);
+        harvestfestival.npcs.NpcChatHooks.registerOptionHandler(
+                harvestfestival.quests.NpcToolServices::handleOption);
         harvestfestival.quests.QuestNetwork.register(modBus);
         harvestfestival.shops.ShopNetwork.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcRegistry::register);

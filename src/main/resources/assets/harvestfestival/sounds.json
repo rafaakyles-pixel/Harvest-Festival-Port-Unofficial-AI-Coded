@@ -38,5 +38,11 @@
       "harvestfestival:brush2",
       "harvestfestival:brush3"
     ]
+  },
+  "blessing": {
+    "subtitle": "subtitles.harvestfestival.blessing",
+    "sounds": [
+      "harvestfestival:blessing"
+    ]
   }
 }

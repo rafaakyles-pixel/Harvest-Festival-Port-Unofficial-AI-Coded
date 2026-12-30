@@ -29,7 +29,15 @@ public final class NpcDialogueText {
         }
     }
 
-    /** Formats a key, supporting {@code "templateKey|argKey"} for single-argument localized dialogues. */
+    public static String formatArgs(String raw, Object... args) {
+        try {
+            return String.format(Locale.ROOT, raw, args);
+        } catch (IllegalFormatException ex) {
+            return raw;
+        }
+    }
+
+    /** Formats a key, supporting {@code "templateKey|arg1|arg2|..."} for multi-argument localized dialogues. */
     public static String formatKeyWithOptionalArg(
             String key,
             UnaryOperator<String> lookup,
@@ -43,9 +51,13 @@ public final class NpcDialogueText {
         }
         int sep = key.indexOf('|');
         if (sep > 0 && sep < key.length() - 1) {
-            String template = lookup.apply(key.substring(0, sep));
-            String arg = lookup.apply(key.substring(sep + 1));
-            return formatSingleArg(template, arg);
+            String[] parts = key.split("\\|", -1);
+            String template = lookup.apply(parts[0]);
+            Object[] resolvedArgs = new Object[parts.length - 1];
+            for (int i = 1; i < parts.length; i++) {
+                resolvedArgs[i - 1] = lookup.apply(parts[i]);
+            }
+            return formatArgs(template, resolvedArgs);
         }
         return format(lookup.apply(key), gold, playerLover, npcLover, playerName, npcName);
     }

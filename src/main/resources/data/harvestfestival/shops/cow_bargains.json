@@ -3,6 +3,11 @@
   "npc": "harvestfestival:jim",
   "festival": "harvestfestival:cow",
   "name_key": "harvestfestival.shop.cow",
+  "greetings": [
+    "harvestfestival.shop.cow.greeting1",
+    "harvestfestival.shop.cow.greeting2",
+    "harvestfestival.shop.cow.greeting3"
+  ],
   "hours": [
     { "weekday": "sunday", "open": 6000, "close": 18000 },
     { "weekday": "monday", "open": 6000, "close": 18000 },

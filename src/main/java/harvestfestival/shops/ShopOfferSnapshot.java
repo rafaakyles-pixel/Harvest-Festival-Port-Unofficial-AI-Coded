@@ -23,7 +23,8 @@ public record ShopOfferSnapshot(
         List<MaterialCost> materials,
         long refund,
         Optional<Integer> dyeColor,
-        Optional<SizeableSize> sizeableSize
+        Optional<SizeableSize> sizeableSize,
+        int growthDays
 ) {
     public enum OfferKind {
         ITEM,
@@ -91,7 +92,7 @@ public record ShopOfferSnapshot(
             int remainingStock) {
         this(listingId, itemId, count, cost, remainingStock,
                 OfferKind.ITEM, Optional.empty(), "", "", List.of(), 0L,
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), 0);
     }
 
     public ShopOfferSnapshot(
@@ -108,7 +109,26 @@ public record ShopOfferSnapshot(
             long refund) {
         this(listingId, itemId, count, cost, remainingStock,
                 kind, buildingId, displayNameKey, tooltipKey, materials, refund,
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), 0);
+    }
+
+    public ShopOfferSnapshot(
+            String listingId,
+            Identifier itemId,
+            int count,
+            long cost,
+            int remainingStock,
+            OfferKind kind,
+            Optional<Identifier> buildingId,
+            String displayNameKey,
+            String tooltipKey,
+            List<MaterialCost> materials,
+            long refund,
+            Optional<Integer> dyeColor,
+            Optional<SizeableSize> sizeableSize) {
+        this(listingId, itemId, count, cost, remainingStock,
+                kind, buildingId, displayNameKey, tooltipKey, materials, refund,
+                dyeColor, sizeableSize, 0);
     }
 
     public ShopOfferSnapshot {
@@ -120,6 +140,11 @@ public record ShopOfferSnapshot(
         refund = Math.max(0L, refund);
         dyeColor = dyeColor == null ? Optional.empty() : dyeColor;
         sizeableSize = sizeableSize == null ? Optional.empty() : sizeableSize;
+        growthDays = Math.max(0, growthDays);
+    }
+
+    public boolean hasGrowthDays() {
+        return growthDays > 0;
     }
 
     public boolean hasMaterials() {
@@ -159,6 +184,7 @@ public record ShopOfferSnapshot(
                 offer.dyeColor.ifPresent(rgb -> ByteBufCodecs.VAR_INT.encode(buf, rgb));
                 ByteBufCodecs.BOOL.encode(buf, offer.sizeableSize.isPresent());
                 offer.sizeableSize.ifPresent(size -> SizeableSize.STREAM_CODEC.encode(buf, size));
+                ByteBufCodecs.VAR_INT.encode(buf, offer.growthDays);
             },
             buf -> {
                 String listingId = ByteBufCodecs.STRING_UTF8.decode(buf);
@@ -184,10 +210,11 @@ public record ShopOfferSnapshot(
                 Optional<SizeableSize> sizeableSize = ByteBufCodecs.BOOL.decode(buf)
                         ? Optional.of(SizeableSize.STREAM_CODEC.decode(buf))
                         : Optional.empty();
+                int growthDays = ByteBufCodecs.VAR_INT.decode(buf);
                 return new ShopOfferSnapshot(
                         listingId, itemId, count, cost, remainingStock,
                         kind, buildingId, displayNameKey, tooltipKey, materials, refund,
-                        dyeColor, sizeableSize);
+                        dyeColor, sizeableSize, growthDays);
             }
     );
 }

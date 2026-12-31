@@ -2,6 +2,11 @@
   "id": "harvestfestival:general",
   "npc": "harvestfestival:jenni",
   "name_key": "harvestfestival.shop.general",
+  "greetings": [
+    "harvestfestival.shop.general.greeting1",
+    "harvestfestival.shop.general.greeting2",
+    "harvestfestival.shop.general.greeting3"
+  ],
   "requires_quest": "harvestfestival:meet_jenni",
   "hours": [
     { "weekday": "monday", "open": 9000, "close": 17000 },

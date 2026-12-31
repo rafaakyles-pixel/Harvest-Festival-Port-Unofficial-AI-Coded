@@ -1,5 +1,6 @@
 package harvestfestival.shops;
 
+import harvestfestival.calendar.Season;
 import harvestfestival.shops.ShopOfferSnapshot.MaterialCost;
 import harvestfestival.shops.ShopOfferSnapshot.OfferKind;
 import java.text.DecimalFormat;
@@ -8,13 +9,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import net.minecraft.resources.Identifier;
 
 /** Pure, client-agnostic state and math model for {@code NpcShopScreen}. */
 public final class NpcShopModel {
+    public static final int NO_SELECTION = -1;
     public static final int VISIBLE_ROWS = 6;
     public static final int BULK_BUY_MAX = 10;
     public static final int BULK_SELL_MAX = 10;
     public static final int FEEDBACK_DURATION_TICKS = 45;
+    public static final String DEFAULT_GREETING_KEY = "harvestfestival.shop.greeting.default";
     private static final int MIN_THUMB_HEIGHT = 14;
     private static final DecimalFormat GOLD_FORMAT =
             new DecimalFormat("#,###", DecimalFormatSymbols.getInstance(Locale.ENGLISH));
@@ -38,6 +42,115 @@ public final class NpcShopModel {
         DEMOLISH
     }
 
+    public enum OfferSubtitleKind {
+        NONE,
+        OUT_OF_STOCK,
+        STOCK_ONLY,
+        GROWTH_ONLY,
+        GROWTH_AND_STOCK
+    }
+
+    public record OfferSubtitle(OfferSubtitleKind kind, int growthDays, int remainingStock) {
+        public boolean isPresent() {
+            return kind != OfferSubtitleKind.NONE;
+        }
+
+        public boolean isError() {
+            return kind == OfferSubtitleKind.OUT_OF_STOCK;
+        }
+
+        public String growthTranslationKey() {
+            if (growthDays <= 0) {
+                return "";
+            }
+            return growthDays == 1
+                    ? "harvestfestival.shop.growth_day"
+                    : "harvestfestival.shop.growth_days";
+        }
+    }
+
+    public static OfferSubtitle resolveOfferSubtitle(ShopOfferSnapshot offer) {
+        Objects.requireNonNull(offer, "offer");
+        if (offer.isDemolition()) {
+            return new OfferSubtitle(OfferSubtitleKind.NONE, 0, -1);
+        }
+        int stock = offer.remainingStock();
+        int growth = offer.growthDays();
+        if (stock == 0) {
+            return new OfferSubtitle(OfferSubtitleKind.OUT_OF_STOCK, growth, 0);
+        }
+        if (stock > 0) {
+            return growth > 0
+                    ? new OfferSubtitle(OfferSubtitleKind.GROWTH_AND_STOCK, growth, stock)
+                    : new OfferSubtitle(OfferSubtitleKind.STOCK_ONLY, 0, stock);
+        }
+        if (growth > 0) {
+            return new OfferSubtitle(OfferSubtitleKind.GROWTH_ONLY, growth, -1);
+        }
+        return new OfferSubtitle(OfferSubtitleKind.NONE, 0, -1);
+    }
+
+    /** Visual theme defining frame material (wood/iron) and corner decorations for a shop screen. */
+    public enum ShopTheme {
+        CROPS_SEASONAL(false),
+        BLACKSMITH(true),
+        CARPENTER(false),
+        ANIMALS(false);
+
+        private final boolean ironFrame;
+
+        ShopTheme(boolean ironFrame) {
+            this.ironFrame = ironFrame;
+        }
+
+        public boolean usesIronFrame() {
+            return ironFrame;
+        }
+
+        public boolean usesSeasonalCorners() {
+            return this == CROPS_SEASONAL;
+        }
+
+        public String panelFrameSpritePath() {
+            return ironFrame ? "shop/panel_frame_iron" : "shop/panel_frame_wood";
+        }
+
+        public String titlePlaqueSpritePath() {
+            return ironFrame ? "shop/title_plaque_iron" : "shop/title_plaque_wood";
+        }
+
+        public String portraitFrameSpritePath() {
+            return ironFrame ? "shop/portrait_frame_iron" : "shop/portrait_frame_wood";
+        }
+
+        public String cornerSpritePath(String cornerName, Season currentSeason) {
+            Objects.requireNonNull(cornerName, "cornerName");
+            return switch (this) {
+                case CROPS_SEASONAL -> {
+                    Season season = currentSeason != null ? currentSeason : Season.SPRING;
+                    yield "calendar/seasons/" + season.serializedName() + "/" + cornerName;
+                }
+                case BLACKSMITH -> "shop/themes/blacksmith/" + cornerName;
+                case CARPENTER -> "shop/themes/carpenter/" + cornerName;
+                case ANIMALS -> "shop/themes/animals/" + cornerName;
+            };
+        }
+    }
+
+    /** Resolves the visual theme for a shop identifier, falling back to seasonal wood styling. */
+    public static ShopTheme themeForShop(Identifier shopId) {
+        if (shopId == null) {
+            return ShopTheme.CROPS_SEASONAL;
+        }
+        return switch (shopId.getPath()) {
+            case "miner", "blacksmith" -> ShopTheme.BLACKSMITH;
+            case "carpenter" -> ShopTheme.CARPENTER;
+            case "barn", "poultry", "cow_bargains", "cow_dairy", "sheep_sale", "sheep_knitting", "chicken_mfc" ->
+                    ShopTheme.ANIMALS;
+            default -> ShopTheme.CROPS_SEASONAL;
+        };
+    }
+
     public record ScrollbarMetrics(int thumbY, int thumbHeight) {}
 
     public record PurchaseFeedback(String listingId, int quantity, int remainingTicks, FeedbackKind kind, long goldDelta) {
@@ -48,13 +161,37 @@ public final class NpcShopModel {
 
     private Mode mode = Mode.BUY;
     private int scrollOffset;
-    private int selectedIndex;
+    private int selectedIndex = NO_SELECTION;
     private String pendingListingId;
     private int pendingQuantity;
     private FeedbackKind pendingKind;
     private long pendingGoldDelta;
     private ShopOfferSnapshot pendingDemolition;
     private PurchaseFeedback feedback;
+    private String activeGreetingKey = DEFAULT_GREETING_KEY;
+    private boolean greetingInitialized;
+
+    public static String pickGreeting(List<String> greetings, int roll) {
+        if (greetings == null || greetings.isEmpty()) {
+            return DEFAULT_GREETING_KEY;
+        }
+        List<String> valid = greetings.stream()
+                .filter(s -> s != null && !s.isBlank())
+                .toList();
+        if (valid.isEmpty()) {
+            return DEFAULT_GREETING_KEY;
+        }
+        return valid.get(Math.floorMod(roll, valid.size()));
+    }
+
+    public String activeGreetingKey() {
+        return activeGreetingKey;
+    }
+
+    public void initGreeting(List<String> greetings, int roll) {
+        this.activeGreetingKey = pickGreeting(greetings, roll);
+        this.greetingInitialized = true;
+    }
 
     public Mode mode() {
         return mode;
@@ -66,6 +203,18 @@ public final class NpcShopModel {
 
     public int selectedIndex() {
         return selectedIndex;
+    }
+
+    public boolean hasSelection() {
+        return selectedIndex >= 0;
+    }
+
+    public boolean clearSelection() {
+        if (selectedIndex == NO_SELECTION) {
+            return false;
+        }
+        selectedIndex = NO_SELECTION;
+        return true;
     }
 
     public PurchaseFeedback activeFeedback() {
@@ -98,27 +247,35 @@ public final class NpcShopModel {
     }
 
     public boolean setMode(Mode nextMode, int nextListSize) {
+        return setMode(nextMode, nextListSize, VISIBLE_ROWS);
+    }
+
+    public boolean setMode(Mode nextMode, int nextListSize, int visibleRows) {
         Objects.requireNonNull(nextMode, "nextMode");
         if (this.mode == nextMode) {
             return false;
         }
         this.mode = nextMode;
         this.scrollOffset = 0;
-        this.selectedIndex = 0;
+        this.selectedIndex = NO_SELECTION;
         this.pendingDemolition = null;
         clearPendingAttempt();
-        syncOffers(nextListSize);
+        syncOffers(nextListSize, visibleRows);
         return true;
     }
 
     public boolean toggleMode(boolean canSell, int buyCount, int sellRowCount) {
+        return toggleMode(canSell, buyCount, sellRowCount, VISIBLE_ROWS);
+    }
+
+    public boolean toggleMode(boolean canSell, int buyCount, int sellRowCount, int visibleRows) {
         if (!canSell) {
             return false;
         }
         if (mode == Mode.BUY) {
-            return setMode(Mode.SELL, sellRowCount);
+            return setMode(Mode.SELL, sellRowCount, visibleRows);
         }
-        return setMode(Mode.BUY, buyCount);
+        return setMode(Mode.BUY, buyCount, visibleRows);
     }
 
     public static int sellRowCount(OpenShopPayload payload) {
@@ -136,34 +293,63 @@ public final class NpcShopModel {
     }
 
     public static int maxScrollOffset(int offerCount) {
-        return Math.max(0, offerCount - VISIBLE_ROWS);
+        return maxScrollOffset(offerCount, VISIBLE_ROWS);
+    }
+
+    public static int maxScrollOffset(int offerCount, int visibleRows) {
+        int rows = Math.max(1, visibleRows);
+        return Math.max(0, offerCount - rows);
     }
 
     public void syncOffers(int offerCount) {
+        syncOffers(offerCount, VISIBLE_ROWS);
+    }
+
+    public void syncOffers(int offerCount, int visibleRows) {
         if (offerCount <= 0) {
             scrollOffset = 0;
-            selectedIndex = 0;
+            selectedIndex = NO_SELECTION;
             return;
         }
-        selectedIndex = Math.clamp(selectedIndex, 0, offerCount - 1);
-        scrollOffset = Math.clamp(scrollOffset, 0, maxScrollOffset(offerCount));
-        ensureSelectionVisible(offerCount);
+        scrollOffset = Math.clamp(scrollOffset, 0, maxScrollOffset(offerCount, visibleRows));
+        if (selectedIndex >= 0) {
+            selectedIndex = Math.clamp(selectedIndex, 0, offerCount - 1);
+            ensureSelectionVisible(offerCount, visibleRows);
+        } else {
+            selectedIndex = NO_SELECTION;
+        }
     }
 
     public boolean moveSelection(int delta, int offerCount) {
+        return moveSelection(delta, offerCount, VISIBLE_ROWS);
+    }
+
+    public boolean moveSelection(int delta, int offerCount, int visibleRows) {
         if (offerCount <= 0 || delta == 0) {
             return false;
         }
-        int next = Math.clamp(selectedIndex + delta, 0, offerCount - 1);
+        int rows = Math.max(1, visibleRows);
+        int next;
+        if (selectedIndex < 0) {
+            int clampedScroll = Math.clamp(scrollOffset, 0, maxScrollOffset(offerCount, rows));
+            int visibleEnd = Math.min(offerCount - 1, clampedScroll + rows - 1);
+            next = delta > 0 ? clampedScroll : visibleEnd;
+        } else {
+            next = Math.clamp(selectedIndex + delta, 0, offerCount - 1);
+        }
         if (next == selectedIndex) {
             return false;
         }
         selectedIndex = next;
-        ensureSelectionVisible(offerCount);
+        ensureSelectionVisible(offerCount, rows);
         return true;
     }
 
     public boolean selectIndex(int index, int offerCount) {
+        return selectIndex(index, offerCount, VISIBLE_ROWS);
+    }
+
+    public boolean selectIndex(int index, int offerCount, int visibleRows) {
         if (offerCount <= 0) {
             return false;
         }
@@ -172,46 +358,70 @@ public final class NpcShopModel {
             return false;
         }
         selectedIndex = clamped;
-        ensureSelectionVisible(offerCount);
+        ensureSelectionVisible(offerCount, visibleRows);
         return true;
     }
 
     public boolean selectFirst(int offerCount) {
-        return selectIndex(0, offerCount);
+        return selectFirst(offerCount, VISIBLE_ROWS);
+    }
+
+    public boolean selectFirst(int offerCount, int visibleRows) {
+        return selectIndex(0, offerCount, visibleRows);
     }
 
     public boolean selectLast(int offerCount) {
-        return offerCount > 0 && selectIndex(offerCount - 1, offerCount);
+        return selectLast(offerCount, VISIBLE_ROWS);
+    }
+
+    public boolean selectLast(int offerCount, int visibleRows) {
+        return offerCount > 0 && selectIndex(offerCount - 1, offerCount, visibleRows);
     }
 
     public boolean scroll(int delta, int offerCount) {
+        return scroll(delta, offerCount, VISIBLE_ROWS);
+    }
+
+    public boolean scroll(int delta, int offerCount, int visibleRows) {
         if (offerCount <= 0 || delta == 0) {
             return false;
         }
-        int maxScroll = maxScrollOffset(offerCount);
+        int rows = Math.max(1, visibleRows);
+        int maxScroll = maxScrollOffset(offerCount, rows);
         int nextScroll = Math.clamp(scrollOffset + delta, 0, maxScroll);
         if (nextScroll == scrollOffset) {
             return false;
         }
         scrollOffset = nextScroll;
-        int visibleEnd = Math.min(offerCount - 1, scrollOffset + VISIBLE_ROWS - 1);
-        selectedIndex = Math.clamp(selectedIndex, scrollOffset, visibleEnd);
+        if (selectedIndex >= 0) {
+            int visibleEnd = Math.min(offerCount - 1, scrollOffset + rows - 1);
+            selectedIndex = Math.clamp(selectedIndex, scrollOffset, visibleEnd);
+        }
         return true;
     }
 
     public boolean pageScroll(int direction, int offerCount) {
+        return pageScroll(direction, offerCount, VISIBLE_ROWS);
+    }
+
+    public boolean pageScroll(int direction, int offerCount, int visibleRows) {
         if (direction == 0) {
             return false;
         }
-        return scroll(direction > 0 ? VISIBLE_ROWS : -VISIBLE_ROWS, offerCount);
+        int rows = Math.max(1, visibleRows);
+        return scroll(direction > 0 ? rows : -rows, offerCount, rows);
     }
 
-    private void ensureSelectionVisible(int offerCount) {
-        int maxScroll = maxScrollOffset(offerCount);
+    private void ensureSelectionVisible(int offerCount, int visibleRows) {
+        if (selectedIndex < 0) {
+            return;
+        }
+        int rows = Math.max(1, visibleRows);
+        int maxScroll = maxScrollOffset(offerCount, rows);
         if (selectedIndex < scrollOffset) {
             scrollOffset = selectedIndex;
-        } else if (selectedIndex >= scrollOffset + VISIBLE_ROWS) {
-            scrollOffset = selectedIndex - VISIBLE_ROWS + 1;
+        } else if (selectedIndex >= scrollOffset + rows) {
+            scrollOffset = selectedIndex - rows + 1;
         }
         scrollOffset = Math.clamp(scrollOffset, 0, maxScroll);
     }
@@ -340,6 +550,19 @@ public final class NpcShopModel {
         return new ScrollbarMetrics(thumbY, thumbHeight);
     }
 
+    /** Computes the scroll offset corresponding to dragging a scrollbar thumb center to {@code mouseY}. */
+    public static int scrollOffsetForThumbDrag(
+            int trackY, int trackHeight, int offerCount, int visibleRows, double mouseY) {
+        if (trackHeight <= 0 || offerCount <= visibleRows || visibleRows <= 0) {
+            return 0;
+        }
+        ScrollbarMetrics metrics = computeScrollbar(trackY, trackHeight, offerCount, visibleRows, 0);
+        int maxScroll = Math.max(0, offerCount - visibleRows);
+        int travel = Math.max(1, trackHeight - metrics.thumbHeight());
+        double clamped = Math.clamp(mouseY - trackY - (metrics.thumbHeight() / 2.0D), 0.0D, travel);
+        return Math.clamp((int) Math.round((clamped / travel) * maxScroll), 0, maxScroll);
+    }
+
     public void recordPurchaseAttempt(String listingId, int quantity) {
         if (listingId == null || listingId.isEmpty() || quantity <= 0) {
             clearPendingAttempt();
@@ -374,17 +597,24 @@ public final class NpcShopModel {
     }
 
     public boolean onSnapshotRefreshed(OpenShopPayload previous, OpenShopPayload next) {
+        return onSnapshotRefreshed(previous, next, VISIBLE_ROWS);
+    }
+
+    public boolean onSnapshotRefreshed(OpenShopPayload previous, OpenShopPayload next, int visibleRows) {
         Objects.requireNonNull(next, "next");
+        if (!greetingInitialized || (previous != null && !previous.shopId().equals(next.shopId()))) {
+            initGreeting(next.greetingKeys(), 0);
+        }
         if (!next.canSell() && mode == Mode.SELL) {
             mode = Mode.BUY;
             scrollOffset = 0;
-            selectedIndex = 0;
+            selectedIndex = NO_SELECTION;
         }
         if (pendingDemolition != null && findOffer(next.demolishOffers(), pendingDemolition.listingId()) == null) {
             pendingDemolition = null;
         }
         int activeCount = mode == Mode.SELL ? sellRowCount(next) : next.offers().size();
-        syncOffers(activeCount);
+        syncOffers(activeCount, visibleRows);
 
         if (pendingListingId == null || pendingQuantity <= 0 || previous == null) {
             clearPendingAttempt();

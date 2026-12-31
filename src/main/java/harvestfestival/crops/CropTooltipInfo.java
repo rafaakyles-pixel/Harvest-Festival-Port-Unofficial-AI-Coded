@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 /** Client-bound summary of a data-driven crop definition for seed tooltips. */
 public record CropTooltipInfo(
@@ -97,5 +98,21 @@ public record CropTooltipInfo(
                 def.form().doubleFrom(),
                 def.form().transforms()
         );
+    }
+
+    /**
+     * Resolves growth days to maturity for any registered HF crop seed or fruit tree seed using the
+     * same {@code Math.max(1, maturity - 1)} formula shown in seed tooltips, or {@code 0} for non-seeds.
+     */
+    public static int resolveSeedGrowthDays(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return 0;
+        }
+        if (stack.getItem() instanceof TreeSeedItem treeSeed) {
+            TreeDefinition tree = TreeDefinitions.INSTANCE.get(treeSeed.species());
+            return tree != null ? Math.max(1, tree.maturity() - 1) : 0;
+        }
+        CropDefinition crop = CropDefinitions.INSTANCE.forSeed(stack);
+        return crop != null ? Math.max(1, crop.maturity() - 1) : 0;
     }
 }

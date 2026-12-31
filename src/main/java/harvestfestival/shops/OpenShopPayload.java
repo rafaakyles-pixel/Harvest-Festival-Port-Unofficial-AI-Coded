@@ -19,7 +19,9 @@ public record OpenShopPayload(
         boolean startInSellMode,
         List<ShopOfferSnapshot> offers,
         List<ShopOfferSnapshot> demolishOffers,
-        List<ShopSellEntrySnapshot> sellEntries
+        List<ShopSellEntrySnapshot> sellEntries,
+        String npcNameKey,
+        List<String> greetingKeys
 ) implements CustomPacketPayload {
     public static final Type<OpenShopPayload> TYPE =
             new Type<>(Identifier.parse("harvestfestival:open_shop"));
@@ -30,13 +32,30 @@ public record OpenShopPayload(
             String shopNameKey,
             long playerGold,
             List<ShopOfferSnapshot> offers) {
-        this(entityId, shopId, shopNameKey, playerGold, false, false, offers, List.of(), List.of());
+        this(entityId, shopId, shopNameKey, playerGold, false, false, offers, List.of(), List.of(), "", List.of());
+    }
+
+    public OpenShopPayload(
+            int entityId,
+            Identifier shopId,
+            String shopNameKey,
+            long playerGold,
+            boolean canSell,
+            boolean startInSellMode,
+            List<ShopOfferSnapshot> offers,
+            List<ShopOfferSnapshot> demolishOffers,
+            List<ShopSellEntrySnapshot> sellEntries) {
+        this(entityId, shopId, shopNameKey, playerGold, canSell, startInSellMode, offers, demolishOffers, sellEntries, "", List.of());
     }
 
     public OpenShopPayload {
         offers = offers == null ? List.of() : List.copyOf(offers);
         demolishOffers = demolishOffers == null ? List.of() : List.copyOf(demolishOffers);
         sellEntries = sellEntries == null ? List.of() : List.copyOf(sellEntries);
+        npcNameKey = npcNameKey == null ? "" : npcNameKey;
+        greetingKeys = greetingKeys == null
+                ? List.of()
+                : greetingKeys.stream().filter(s -> s != null && !s.isBlank()).toList();
     }
 
     public static final StreamCodec<ByteBuf, OpenShopPayload> STREAM_CODEC = StreamCodec.of(
@@ -53,6 +72,11 @@ public record OpenShopPayload(
                 for (ShopSellEntrySnapshot entry : payload.sellEntries) {
                     ShopSellEntrySnapshot.STREAM_CODEC.encode(buf, entry);
                 }
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.npcNameKey);
+                ByteBufCodecs.VAR_INT.encode(buf, payload.greetingKeys.size());
+                for (String key : payload.greetingKeys) {
+                    ByteBufCodecs.STRING_UTF8.encode(buf, key);
+                }
             },
             buf -> {
                 int entityId = ByteBufCodecs.VAR_INT.decode(buf);
@@ -68,9 +92,16 @@ public record OpenShopPayload(
                 for (int i = 0; i < sellCount; i++) {
                     sellEntries.add(ShopSellEntrySnapshot.STREAM_CODEC.decode(buf));
                 }
+                String npcNameKey = ByteBufCodecs.STRING_UTF8.decode(buf);
+                int greetingCount = ByteBufCodecs.VAR_INT.decode(buf);
+                List<String> greetingKeys = new ArrayList<>(greetingCount);
+                for (int i = 0; i < greetingCount; i++) {
+                    greetingKeys.add(ByteBufCodecs.STRING_UTF8.decode(buf));
+                }
                 return new OpenShopPayload(
                         entityId, shopId, shopNameKey, playerGold,
-                        canSell, startInSellMode, offers, demolishOffers, sellEntries);
+                        canSell, startInSellMode, offers, demolishOffers, sellEntries,
+                        npcNameKey, greetingKeys);
             }
     );
 

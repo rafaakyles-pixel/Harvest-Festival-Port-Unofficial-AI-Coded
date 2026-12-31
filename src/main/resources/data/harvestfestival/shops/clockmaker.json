@@ -2,6 +2,11 @@
   "id": "harvestfestival:clockmaker",
   "npc": "harvestfestival:tiberius",
   "name_key": "harvestfestival.shop.clockmaker",
+  "greetings": [
+    "harvestfestival.shop.clockmaker.greeting1",
+    "harvestfestival.shop.clockmaker.greeting2",
+    "harvestfestival.shop.clockmaker.greeting3"
+  ],
   "hours": [
     { "weekday": "monday", "open": 8000, "close": 15000 },
     { "weekday": "tuesday", "open": 8000, "close": 15000 },

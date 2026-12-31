@@ -8,7 +8,13 @@ import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.Season;
 import harvestfestival.core.SizeableContract;
 import harvestfestival.core.SizeableSize;
+import harvestfestival.crops.CropDefinition;
+import harvestfestival.crops.CropDefinitions;
 import harvestfestival.crops.CropTestSupport;
+import harvestfestival.crops.CropTooltipInfo;
+import harvestfestival.crops.TreeDefinition;
+import harvestfestival.crops.TreeDefinitions;
+import harvestfestival.crops.TreeSeedItem;
 import harvestfestival.shops.ShopDefinition;
 import harvestfestival.shops.ShopHours;
 import harvestfestival.shops.ShopListing;
@@ -21,6 +27,7 @@ import io.netty.buffer.Unpooled;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -38,6 +45,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HolidayShopsTest {
@@ -346,15 +354,127 @@ class HolidayShopsTest {
                 List.of(),
                 0L,
                 Optional.of(0xFFFFFF),
-                Optional.of(SizeableSize.MEDIUM));
+                Optional.of(SizeableSize.MEDIUM),
+                0);
+        ShopOfferSnapshot seedOffer = new ShopOfferSnapshot(
+                "turnip_seeds",
+                Identifier.parse("harvestfestival:turnip_seeds"),
+                1,
+                300L,
+                -1,
+                OfferKind.ITEM,
+                Optional.empty(),
+                "",
+                "",
+                List.of(),
+                0L,
+                Optional.empty(),
+                Optional.empty(),
+                4);
+        ShopOfferSnapshot treeOffer = new ShopOfferSnapshot(
+                "peach_seeds",
+                Identifier.parse("harvestfestival:peach_seeds"),
+                1,
+                3000L,
+                -1,
+                OfferKind.ITEM,
+                Optional.empty(),
+                "",
+                "",
+                List.of(),
+                0L,
+                Optional.empty(),
+                Optional.empty(),
+                35);
         ByteBuf buf = Unpooled.buffer();
         try {
-            ShopOfferSnapshot.STREAM_CODEC.encode(buf, offer);
-            ShopOfferSnapshot roundTripped = ShopOfferSnapshot.STREAM_CODEC.decode(buf);
-            assertEquals(offer, roundTripped);
-            assertEquals(0, buf.readableBytes());
+            for (ShopOfferSnapshot sample : List.of(offer, seedOffer, treeOffer)) {
+                ShopOfferSnapshot.STREAM_CODEC.encode(buf, sample);
+                ShopOfferSnapshot roundTripped = ShopOfferSnapshot.STREAM_CODEC.decode(buf);
+                assertEquals(sample, roundTripped);
+                assertEquals(0, buf.readableBytes());
+            }
         } finally {
             buf.release();
+        }
+    }
+
+    @Test
+    void generalShopResolvesGrowthDaysForAllCropsTreesAndNonSeeds(@TempDir Path tempDir) throws Exception {
+        try (var support = new CropTestSupport(tempDir)) {
+            Items.SUGAR.builtInRegistryHolder().bindComponents(
+                    DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+            ShopTransactions.setSeedGrowthDaysProvider(CropTooltipInfo::resolveSeedGrowthDays);
+            try {
+                ShopDefinition general = loadAllRealShops().byId().get(Identifier.parse("harvestfestival:general"));
+                assertNotNull(general);
+                assertEquals(31, general.listings().size());
+
+                int cropSeeds = 0;
+                int treeSeeds = 0;
+                int nonSeeds = 0;
+
+                for (ShopListing listing : general.listings()) {
+                    Item item = BuiltInRegistries.ITEM.getOptional(listing.item()).orElse(Items.AIR);
+                    assertNotEquals(Items.AIR, item, "Unregistered item in general.json: " + listing.item());
+                    ItemStack stack = listing.createItemStack(item, 1);
+                    int resolved = ShopTransactions.resolveGrowthDays(stack);
+
+                    if (item instanceof TreeSeedItem treeSeed) {
+                        treeSeeds++;
+                        TreeDefinition def = TreeDefinitions.INSTANCE.get(treeSeed.species());
+                        assertNotNull(def, "Missing tree definition for " + treeSeed.species());
+                        int expected = Math.max(1, def.maturity() - 1);
+                        assertEquals(expected, resolved, "Growth days mismatch for tree seed " + listing.id());
+                    } else {
+                        CropDefinition cropDef = CropDefinitions.INSTANCE.forSeed(stack);
+                        if (cropDef != null) {
+                            cropSeeds++;
+                            int expected = CropTooltipInfo.fromDefinition(cropDef).growthDays();
+                            assertTrue(expected > 0);
+                            assertEquals(expected, resolved, "Growth days mismatch for crop seed " + listing.id());
+                        } else {
+                            nonSeeds++;
+                            assertEquals(0, resolved, "Non-seed item must resolve to 0 growth days: " + listing.id());
+                        }
+                    }
+                }
+
+                assertEquals(19, cropSeeds, "Expected 19 HF crop seeds in general.json");
+                assertEquals(5, treeSeeds, "Expected 5 fruit tree seeds in general.json");
+                assertEquals(7, nonSeeds, "Expected 7 non-seed items in general.json");
+
+                // Spot-check canonical values from JSON data.
+                assertEquals(4, ShopTransactions.resolveGrowthDays(new ItemStack(
+                        BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:turnip_seeds")).orElseThrow())));
+                assertEquals(27, ShopTransactions.resolveGrowthDays(new ItemStack(
+                        BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:wheat_seeds")).orElseThrow())));
+                assertEquals(10, ShopTransactions.resolveGrowthDays(new ItemStack(
+                        BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:grass_seeds")).orElseThrow())));
+                assertEquals(20, ShopTransactions.resolveGrowthDays(new ItemStack(
+                        BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:pineapple_seeds")).orElseThrow())));
+                assertEquals(54, ShopTransactions.resolveGrowthDays(new ItemStack(
+                        BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:banana_seeds")).orElseThrow())));
+                assertEquals(48, ShopTransactions.resolveGrowthDays(new ItemStack(
+                        BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:orange_seeds")).orElseThrow())));
+                assertEquals(35, ShopTransactions.resolveGrowthDays(new ItemStack(
+                        BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:peach_seeds")).orElseThrow())));
+                assertEquals(35, ShopTransactions.resolveGrowthDays(new ItemStack(
+                        BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:apple_seeds")).orElseThrow())));
+                assertEquals(48, ShopTransactions.resolveGrowthDays(new ItemStack(
+                        BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:grape_seeds")).orElseThrow())));
+
+                // Null and empty stack fallbacks.
+                assertEquals(0, ShopTransactions.resolveGrowthDays(null));
+                assertEquals(0, ShopTransactions.resolveGrowthDays(ItemStack.EMPTY));
+            } finally {
+                ShopTransactions.setSeedGrowthDaysProvider(null);
+            }
+
+            // Clearing the provider restores safe 0 fallback.
+            ItemStack turnipSeeds = new ItemStack(
+                    BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestfestival:turnip_seeds")).orElseThrow());
+            assertEquals(0, ShopTransactions.resolveGrowthDays(turnipSeeds));
         }
     }
 

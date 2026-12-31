@@ -3,6 +3,11 @@
   "npc": "harvestfestival:katlin",
   "festival": "harvestfestival:sheep",
   "name_key": "harvestfestival.shop.knitting",
+  "greetings": [
+    "harvestfestival.shop.knitting.greeting1",
+    "harvestfestival.shop.knitting.greeting2",
+    "harvestfestival.shop.knitting.greeting3"
+  ],
   "hours": [
     { "weekday": "sunday", "open": 6000, "close": 18000 },
     { "weekday": "monday", "open": 6000, "close": 18000 },

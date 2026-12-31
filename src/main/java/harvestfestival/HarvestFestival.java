@@ -149,6 +149,8 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(harvestfestival.mining.MineElevatorManager::onServerStopped);
         harvestfestival.shops.ShopTransactions.setEntityPurchaseHandler(
                 harvestfestival.animals.AnimalEvents::spawnPurchasedAnimal);
+        harvestfestival.shops.ShopTransactions.setSeedGrowthDaysProvider(
+                harvestfestival.crops.CropTooltipInfo::resolveSeedGrowthDays);
         harvestfestival.gathering.GoddessRitualHandler.register();
         NeoForge.EVENT_BUS.addListener(harvestfestival.gathering.GatheringRegistry::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.gathering.GatheringDaily::onNewDay);

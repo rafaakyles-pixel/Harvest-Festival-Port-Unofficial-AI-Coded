@@ -3,6 +3,11 @@
   "npc": "harvestfestival:candice",
   "festival": "harvestfestival:sheep",
   "name_key": "harvestfestival.shop.sheep",
+  "greetings": [
+    "harvestfestival.shop.sheep.greeting1",
+    "harvestfestival.shop.sheep.greeting2",
+    "harvestfestival.shop.sheep.greeting3"
+  ],
   "hours": [
     { "weekday": "sunday", "open": 6000, "close": 18000 },
     { "weekday": "monday", "open": 6000, "close": 18000 },

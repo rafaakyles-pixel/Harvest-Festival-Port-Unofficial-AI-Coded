@@ -22,7 +22,8 @@ public record ShopDefinition(
         boolean acceptsShippingItems,
         List<ShopSellRule> sellRules,
         Optional<Identifier> requiresQuest,
-        Optional<Identifier> festival
+        Optional<Identifier> festival,
+        List<String> greetings
 ) {
     public ShopDefinition(
             Identifier id,
@@ -30,7 +31,7 @@ public record ShopDefinition(
             String nameKey,
             ShopHours hours,
             List<ShopListing> listings) {
-        this(id, npcId, nameKey, hours, listings, false, List.of(), Optional.empty(), Optional.empty());
+        this(id, npcId, nameKey, hours, listings, false, List.of(), Optional.empty(), Optional.empty(), List.of());
     }
 
     public ShopDefinition(
@@ -41,7 +42,7 @@ public record ShopDefinition(
             List<ShopListing> listings,
             boolean acceptsShippingItems,
             List<ShopSellRule> sellRules) {
-        this(id, npcId, nameKey, hours, listings, acceptsShippingItems, sellRules, Optional.empty(), Optional.empty());
+        this(id, npcId, nameKey, hours, listings, acceptsShippingItems, sellRules, Optional.empty(), Optional.empty(), List.of());
     }
 
     public ShopDefinition(
@@ -53,7 +54,20 @@ public record ShopDefinition(
             boolean acceptsShippingItems,
             List<ShopSellRule> sellRules,
             Optional<Identifier> requiresQuest) {
-        this(id, npcId, nameKey, hours, listings, acceptsShippingItems, sellRules, requiresQuest, Optional.empty());
+        this(id, npcId, nameKey, hours, listings, acceptsShippingItems, sellRules, requiresQuest, Optional.empty(), List.of());
+    }
+
+    public ShopDefinition(
+            Identifier id,
+            Identifier npcId,
+            String nameKey,
+            ShopHours hours,
+            List<ShopListing> listings,
+            boolean acceptsShippingItems,
+            List<ShopSellRule> sellRules,
+            Optional<Identifier> requiresQuest,
+            Optional<Identifier> festival) {
+        this(id, npcId, nameKey, hours, listings, acceptsShippingItems, sellRules, requiresQuest, festival, List.of());
     }
 
     public static final Codec<ShopDefinition> CODEC = RecordCodecBuilder.<RawShop>create(i -> i.group(
@@ -84,7 +98,8 @@ public record ShopDefinition(
                 return DataResult.success(list);
             }).optionalFieldOf("sell_rules", List.of()).forGetter(RawShop::sellRules),
             Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(RawShop::requiresQuest),
-            Identifier.CODEC.optionalFieldOf("festival").forGetter(RawShop::festival)
+            Identifier.CODEC.optionalFieldOf("festival").forGetter(RawShop::festival),
+            Codec.STRING.listOf().optionalFieldOf("greetings", List.of()).forGetter(RawShop::greetings)
     ).apply(i, RawShop::new)).flatXmap(
             raw -> {
                 String resolvedNameKey = raw.nameKey()
@@ -99,7 +114,8 @@ public record ShopDefinition(
                         raw.acceptsShippingItems(),
                         raw.sellRules(),
                         raw.requiresQuest(),
-                        raw.festival()));
+                        raw.festival(),
+                        raw.greetings()));
             },
             def -> DataResult.success(new RawShop(
                     def.id(),
@@ -110,7 +126,8 @@ public record ShopDefinition(
                     def.acceptsShippingItems(),
                     def.sellRules(),
                     def.requiresQuest(),
-                    def.festival()))
+                    def.festival(),
+                    def.greetings()))
     );
 
     public ShopDefinition {
@@ -143,6 +160,9 @@ public record ShopDefinition(
         }
         requiresQuest = requiresQuest == null ? Optional.empty() : requiresQuest;
         festival = festival == null ? Optional.empty() : festival;
+        greetings = greetings == null
+                ? List.of()
+                : greetings.stream().filter(s -> s != null && !s.isBlank()).toList();
     }
 
     public boolean isHolidayShop() {
@@ -253,6 +273,7 @@ public record ShopDefinition(
             boolean acceptsShippingItems,
             List<ShopSellRule> sellRules,
             Optional<Identifier> requiresQuest,
-            Optional<Identifier> festival
+            Optional<Identifier> festival,
+            List<String> greetings
     ) {}
 }

@@ -11,6 +11,7 @@ import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.core.HfCore;
 import harvestfestival.economy.EconomyService;
 import harvestfestival.npcs.HfNpcEntity;
+import harvestfestival.npcs.NpcDefinition;
 import harvestfestival.npcs.NpcRegistry;
 import harvestfestival.player.PlayerRelationships;
 import harvestfestival.player.PlayerTracking;
@@ -59,12 +60,33 @@ public final class ShopTransactions {
         boolean spawnPurchasedEntity(ServerPlayer player, Identifier entityId);
     }
 
+    @FunctionalInterface
+    public interface SeedGrowthDaysProvider {
+        int resolveGrowthDays(ItemStack stack);
+    }
+
     private static volatile EntityPurchaseHandler entityPurchaseHandler;
+    private static volatile SeedGrowthDaysProvider seedGrowthDaysProvider;
 
     private ShopTransactions() {}
 
     public static void setEntityPurchaseHandler(EntityPurchaseHandler handler) {
         entityPurchaseHandler = handler;
+    }
+
+    public static void setSeedGrowthDaysProvider(SeedGrowthDaysProvider provider) {
+        seedGrowthDaysProvider = provider;
+    }
+
+    public static int resolveGrowthDays(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return 0;
+        }
+        SeedGrowthDaysProvider provider = seedGrowthDaysProvider;
+        if (provider == null) {
+            return 0;
+        }
+        return Math.max(0, provider.resolveGrowthDays(stack));
     }
 
     public enum RejectionReason {
@@ -927,6 +949,7 @@ public final class ShopTransactions {
                     continue;
                 }
                 Identifier itemId = BuiltInRegistries.ITEM.getKey(item);
+                int growthDays = resolveGrowthDays(listing.createItemStack(item, 1));
                 offers.add(new ShopOfferSnapshot(
                         listing.id(),
                         itemId,
@@ -940,7 +963,8 @@ public final class ShopTransactions {
                         materials,
                         0L,
                         listing.dyeColor(),
-                        listing.sizeableSize()));
+                        listing.sizeableSize(),
+                        growthDays));
             }
         }
 
@@ -967,6 +991,9 @@ public final class ShopTransactions {
         }
 
         List<ShopSellEntrySnapshot> sellEntries = buildSellEntries(shop, stockData, inventoryStacks);
+        String npcNameKey = NpcRegistry.INSTANCE.get(npc.getNpcId())
+                .map(NpcDefinition::nameKey)
+                .orElseGet(() -> npc.getNpcId().getNamespace() + ".npc." + npc.getNpcId().getPath() + ".name");
 
         PacketDistributor.sendToPlayer(player, new OpenShopPayload(
                 npc.getId(),
@@ -977,7 +1004,9 @@ public final class ShopTransactions {
                 startInSellMode,
                 offers,
                 demolishOffers,
-                sellEntries));
+                sellEntries,
+                npcNameKey,
+                shop.greetings()));
     }
 
     private static List<ShopSellEntrySnapshot> buildSellEntries(

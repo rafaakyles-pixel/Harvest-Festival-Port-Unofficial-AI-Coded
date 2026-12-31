@@ -236,7 +236,9 @@ class ShopTransactionsTest {
                 true,
                 true,
                 List.of(
-                        new ShopOfferSnapshot("turnip_seeds", Identifier.parse("harvestfestival:turnip_seeds"), 1, 300L, -1),
+                        new ShopOfferSnapshot("turnip_seeds", Identifier.parse("harvestfestival:turnip_seeds"), 1, 300L, -1,
+                                OfferKind.ITEM, Optional.empty(), "", "", List.of(), 0L,
+                                Optional.empty(), Optional.empty(), 4),
                         new ShopOfferSnapshot(
                                 "blueprint_supermarket",
                                 ShopListing.BLUEPRINT_ITEM_ID,

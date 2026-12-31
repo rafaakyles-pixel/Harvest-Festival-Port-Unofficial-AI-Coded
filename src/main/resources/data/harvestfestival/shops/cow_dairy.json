@@ -3,6 +3,11 @@
   "npc": "harvestfestival:liara",
   "festival": "harvestfestival:cow",
   "name_key": "harvestfestival.shop.dairy",
+  "greetings": [
+    "harvestfestival.shop.dairy.greeting1",
+    "harvestfestival.shop.dairy.greeting2",
+    "harvestfestival.shop.dairy.greeting3"
+  ],
   "hours": [
     { "weekday": "sunday", "open": 6000, "close": 18000 },
     { "weekday": "monday", "open": 6000, "close": 18000 },

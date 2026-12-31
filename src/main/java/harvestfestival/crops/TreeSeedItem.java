@@ -18,6 +18,10 @@ public final class TreeSeedItem extends Item {
     private final String species;
     public TreeSeedItem(String species, Properties properties) { super(properties); this.species = species; }
 
+    public String species() {
+        return species;
+    }
+
     public static void addPlantedListener(Consumer<ServerPlayer> listener) {
         PLANTED_LISTENERS.addIfAbsent(Objects.requireNonNull(listener, "listener"));
     }

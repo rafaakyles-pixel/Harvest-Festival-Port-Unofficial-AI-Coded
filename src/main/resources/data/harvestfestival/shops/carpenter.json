@@ -2,6 +2,14 @@
   "id": "harvestfestival:carpenter",
   "npc": "harvestfestival:yulif",
   "name_key": "harvestfestival.shop.carpenter",
+  "greetings": [
+    "harvestfestival.shop.carpenter.greeting1",
+    "harvestfestival.shop.carpenter.greeting2",
+    "harvestfestival.shop.carpenter.greeting3",
+    "harvestfestival.shop.carpenter.greeting4",
+    "harvestfestival.shop.carpenter.greeting5",
+    "harvestfestival.shop.carpenter.greeting6"
+  ],
   "requires_quest": "harvestfestival:tutorial_carpenter",
   "hours": [
     { "weekday": "sunday", "open": 9000, "close": 17500 },

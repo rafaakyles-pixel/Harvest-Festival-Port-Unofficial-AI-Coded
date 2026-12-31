@@ -26,7 +26,9 @@ public record NpcDefinition(
         List<DialogueEntry> dialogues,
         Optional<NpcSchedule> schedule,
         boolean marriageCandidate,
-        Optional<ChatTheme> chatTheme
+        Optional<ChatTheme> chatTheme,
+        boolean invitable,
+        List<Identifier> family
 ) {
     public NpcDefinition(
             Identifier id,
@@ -37,7 +39,7 @@ public record NpcDefinition(
             boolean slim,
             Identifier texture,
             List<DialogueEntry> dialogues) {
-        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, Optional.empty(), false, Optional.empty());
+        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, Optional.empty(), false, Optional.empty(), true, List.of());
     }
 
     public NpcDefinition(
@@ -50,7 +52,7 @@ public record NpcDefinition(
             Identifier texture,
             List<DialogueEntry> dialogues,
             Optional<NpcSchedule> schedule) {
-        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, schedule, false, Optional.empty());
+        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, schedule, false, Optional.empty(), true, List.of());
     }
 
     public NpcDefinition(
@@ -64,11 +66,31 @@ public record NpcDefinition(
             List<DialogueEntry> dialogues,
             Optional<NpcSchedule> schedule,
             boolean marriageCandidate) {
-        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, schedule, marriageCandidate, Optional.empty());
+        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, schedule, marriageCandidate, Optional.empty(), true, List.of());
+    }
+
+    public NpcDefinition(
+            Identifier id,
+            Age age,
+            float height,
+            float offset,
+            Optional<Float> eyeHeight,
+            boolean slim,
+            Identifier texture,
+            List<DialogueEntry> dialogues,
+            Optional<NpcSchedule> schedule,
+            boolean marriageCandidate,
+            Optional<ChatTheme> chatTheme) {
+        this(id, age, height, offset, eyeHeight, slim, texture, dialogues, schedule, marriageCandidate, chatTheme, true, List.of());
     }
 
     public NpcDefinition {
         chatTheme = chatTheme == null ? Optional.empty() : chatTheme;
+        family = (family == null || family.isEmpty()) ? List.of() : List.copyOf(family);
+    }
+
+    public boolean canInvite() {
+        return age == Age.ADULT && invitable;
     }
 
     public static final Codec<NpcDefinition> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -82,7 +104,9 @@ public record NpcDefinition(
             DialogueEntry.CODEC.listOf().optionalFieldOf("dialogues", List.of()).forGetter(NpcDefinition::dialogues),
             NpcSchedule.CODEC.optionalFieldOf("schedule").forGetter(NpcDefinition::schedule),
             Codec.BOOL.optionalFieldOf("marriage_candidate", false).forGetter(NpcDefinition::marriageCandidate),
-            ChatTheme.CODEC.optionalFieldOf("chat_theme").forGetter(NpcDefinition::chatTheme)
+            ChatTheme.CODEC.optionalFieldOf("chat_theme").forGetter(NpcDefinition::chatTheme),
+            Codec.BOOL.optionalFieldOf("invitable", true).forGetter(NpcDefinition::invitable),
+            Identifier.CODEC.listOf().optionalFieldOf("family", List.of()).forGetter(NpcDefinition::family)
     ).apply(i, NpcDefinition::new));
 
     /** Optional per-NPC dialogue box frame and thematic corner icon override. */

@@ -139,7 +139,14 @@ public final class ShippingPrices extends SimplePreparableReloadListener<Shippin
     }
 
     public long price(ItemStack stack) {
-        if (!stack.isEmpty() && !worldOverrides.isEmpty()) {
+        if (stack.isEmpty()) {
+            return 0L;
+        }
+        long customValue = PlayerShipping.testPrice(stack);
+        if (customValue > 0L) {
+            return customValue;
+        }
+        if (!worldOverrides.isEmpty()) {
             Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
             Long override = worldOverrides.get(itemId);
             if (override != null && override > 0L) {

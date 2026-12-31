@@ -317,18 +317,21 @@ class QuestRegistryTest {
         assertEquals(List.of(harvestfestival.calendar.Season.SPRING), seedsCabbage.seasons());
         assertEquals(new QuestDefinition.SeasonalShippedRequirement(harvestfestival.calendar.Season.SPRING, 1000),
                 seedsCabbage.minSeasonalCropsShipped().orElseThrow());
+        assertEquals(Optional.of("cabbage"), seedsCabbage.reward().advancementEvent());
 
         QuestDefinition seedsPineapple = table.byId().get(Identifier.parse("harvestfestival:seeds_pineapple"));
         assertNotNull(seedsPineapple);
         assertEquals(List.of(harvestfestival.calendar.Season.SUMMER), seedsPineapple.seasons());
         assertEquals(new QuestDefinition.SeasonalShippedRequirement(harvestfestival.calendar.Season.SUMMER, 1000),
                 seedsPineapple.minSeasonalCropsShipped().orElseThrow());
+        assertEquals(Optional.of("pineapple"), seedsPineapple.reward().advancementEvent());
 
         QuestDefinition seedsSweetPotato = table.byId().get(Identifier.parse("harvestfestival:seeds_sweet_potato"));
         assertNotNull(seedsSweetPotato);
         assertEquals(List.of(harvestfestival.calendar.Season.AUTUMN), seedsSweetPotato.seasons());
         assertEquals(new QuestDefinition.SeasonalShippedRequirement(harvestfestival.calendar.Season.AUTUMN, 1000),
                 seedsSweetPotato.minSeasonalCropsShipped().orElseThrow());
+        assertEquals(Optional.of("sweet_potato"), seedsSweetPotato.reward().advancementEvent());
 
         QuestDefinition seedsProgress = table.byId().get(Identifier.parse("harvestfestival:seeds_progress"));
         assertNotNull(seedsProgress);
@@ -339,6 +342,7 @@ class QuestRegistryTest {
                 Identifier.parse("harvestfestival:blacksmith"),
                 Identifier.parse("harvestfestival:fishing_hut"),
                 Identifier.parse("harvestfestival:festivals")), seedsProgress.requiresBuildings());
+        assertTrue(seedsProgress.reward().advancementEvent().isEmpty());
 
         for (String suffix : List.of("talk", "accept", "deliver", "reminder")) {
             String key = "harvestfestival.npc.tooltip.quest." + suffix;

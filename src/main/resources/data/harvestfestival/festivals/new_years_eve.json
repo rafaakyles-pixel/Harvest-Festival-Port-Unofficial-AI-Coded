@@ -3,5 +3,8 @@
   "season": "winter",
   "day": 30,
   "name_key": "harvestfestival.festival.new_years_eve",
-  "shops_open": false
+  "shops_open": false,
+  "length": 1,
+  "note": "harvestfestival:festival_new_years_eve",
+  "playable": true
 }

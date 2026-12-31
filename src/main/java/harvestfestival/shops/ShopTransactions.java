@@ -451,7 +451,7 @@ public final class ShopTransactions {
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
         Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
-        Optional<FestivalDefinition> activeFestival = FestivalData.getActive(server);
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(player.level(), npc.blockPosition());
         if (!ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
             return;
         }
@@ -480,7 +480,7 @@ public final class ShopTransactions {
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
         Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
-        Optional<FestivalDefinition> activeFestival = FestivalData.getActive(server);
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(serverLevel, npc.blockPosition());
         var listingOpt = shop.findListing(payload.listingId());
         if (listingOpt.isEmpty()) {
             if (ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
@@ -674,7 +674,7 @@ public final class ShopTransactions {
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
         Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
-        Optional<FestivalDefinition> activeFestival = FestivalData.getActive(server);
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(player.level(), npc.blockPosition());
         if (!ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival) || !shop.canSell()) {
             return;
         }

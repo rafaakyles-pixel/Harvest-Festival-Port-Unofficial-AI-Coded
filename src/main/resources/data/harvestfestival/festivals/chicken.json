@@ -3,5 +3,9 @@
   "season": "summer",
   "day": 7,
   "name_key": "harvestfestival.festival.chicken",
-  "shops_open": false
+  "shops_open": false,
+  "length": 2,
+  "requires_building": "harvestfestival:poultry_farm",
+  "note": "harvestfestival:festival_chicken",
+  "playable": false
 }

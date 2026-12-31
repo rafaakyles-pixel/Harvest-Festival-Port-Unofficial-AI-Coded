@@ -1,0 +1,24 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:dark_sheep_spawner"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.killSheep"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.killSheep.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/kill_chicken",
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "minecraft:entity_type": "harvestfestival:dark_sheep"
+        }
+      }
+    }
+  }
+}

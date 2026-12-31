@@ -6,6 +6,7 @@
   "eye_height": 1.90,
   "slim": false,
   "marriage_candidate": true,
+  "invitable": false,
   "texture": "harvestfestival:textures/entity/goddess.png",
   "dialogues": [
     { "key": "harvestfestival.npc.goddess.greeting1", "type": "greeting" },

@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:festival_new_years",
+  "category": "township",
+  "icon": "minecraft:bread",
+  "secret": false,
+  "order": 20
+}

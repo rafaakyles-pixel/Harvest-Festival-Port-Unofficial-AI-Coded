@@ -53,6 +53,12 @@ class NpcBehaviorTest {
     void wanderGoalParametersKeepGroundedNpcsActiveWithoutIdleFreeze() {
         assertEquals(0.55D, NpcWanderGoal.WANDER_SPEED);
         assertEquals(50, NpcWanderGoal.WANDER_INTERVAL);
+        assertFalse(NpcWanderGoal.shouldWanderForScheduleDistance(1.0D));
+        assertFalse(NpcWanderGoal.shouldWanderForScheduleDistance(3.0D));
+        assertFalse(NpcWanderGoal.shouldWanderForScheduleDistance(4.0D));
+        assertTrue(NpcWanderGoal.shouldWanderForScheduleDistance(5.0D));
+        assertTrue(NpcWanderGoal.maxWanderDistanceSqr(5.0D) < 5.0D);
+        assertEquals(3.75D, NpcWanderGoal.maxWanderDistanceSqr(5.0D));
         assertEquals(0.80D, NpcAvoidHostilesGoal.WALK_SPEED_MODIFIER);
         assertEquals(1.00D, NpcAvoidHostilesGoal.SPRINT_SPEED_MODIFIER);
     }

@@ -496,8 +496,9 @@ public record QuestDefinition(
             List<ItemReward> items,
             List<Identifier> notes,
             Map<Season, List<ItemReward>> seasonalItems,
-            Optional<RareItemReward> rareItem) {
-        public static final Reward NONE = new Reward(0L, 0, List.of(), List.of(), Map.of(), Optional.empty());
+            Optional<RareItemReward> rareItem,
+            Optional<String> advancementEvent) {
+        public static final Reward NONE = new Reward(0L, 0, List.of(), List.of(), Map.of(), Optional.empty(), Optional.empty());
 
         public static final Codec<Reward> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.LONG.validate(v -> v >= 0L
@@ -510,15 +511,19 @@ public record QuestDefinition(
                 Identifier.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(Reward::notes),
                 Codec.unboundedMap(Season.CODEC, ItemReward.CODEC.listOf())
                         .optionalFieldOf("seasonal_items", Map.of()).forGetter(Reward::seasonalItems),
-                RareItemReward.CODEC.optionalFieldOf("rare_item").forGetter(Reward::rareItem)
+                RareItemReward.CODEC.optionalFieldOf("rare_item").forGetter(Reward::rareItem),
+                Codec.STRING.validate(raw -> raw.isBlank()
+                        ? DataResult.error(() -> "Quest reward advancement_event cannot be blank")
+                        : DataResult.success(raw))
+                        .optionalFieldOf("advancement_event").forGetter(Reward::advancementEvent)
         ).apply(i, Reward::new));
 
         public Reward(long gold, int relationship, List<ItemReward> items) {
-            this(gold, relationship, items, List.of(), Map.of(), Optional.empty());
+            this(gold, relationship, items, List.of(), Map.of(), Optional.empty(), Optional.empty());
         }
 
         public Reward(long gold, int relationship, List<ItemReward> items, List<Identifier> notes) {
-            this(gold, relationship, items, notes, Map.of(), Optional.empty());
+            this(gold, relationship, items, notes, Map.of(), Optional.empty(), Optional.empty());
         }
 
         public Reward(
@@ -527,7 +532,17 @@ public record QuestDefinition(
                 List<ItemReward> items,
                 List<Identifier> notes,
                 Map<Season, List<ItemReward>> seasonalItems) {
-            this(gold, relationship, items, notes, seasonalItems, Optional.empty());
+            this(gold, relationship, items, notes, seasonalItems, Optional.empty(), Optional.empty());
+        }
+
+        public Reward(
+                long gold,
+                int relationship,
+                List<ItemReward> items,
+                List<Identifier> notes,
+                Map<Season, List<ItemReward>> seasonalItems,
+                Optional<RareItemReward> rareItem) {
+            this(gold, relationship, items, notes, seasonalItems, rareItem, Optional.empty());
         }
 
         public Reward {
@@ -540,6 +555,10 @@ public record QuestDefinition(
             items = items == null ? List.of() : List.copyOf(items);
             notes = notes == null ? List.of() : List.copyOf(notes);
             rareItem = rareItem == null ? Optional.empty() : rareItem;
+            advancementEvent = advancementEvent == null ? Optional.empty() : advancementEvent;
+            if (advancementEvent.isPresent() && advancementEvent.get().isBlank()) {
+                throw new IllegalArgumentException("Quest reward advancement_event cannot be blank");
+            }
             if (seasonalItems == null || seasonalItems.isEmpty()) {
                 seasonalItems = Map.of();
             } else {
@@ -555,7 +574,7 @@ public record QuestDefinition(
 
         public boolean isEmpty() {
             return gold == 0L && relationship == 0 && items.isEmpty() && notes.isEmpty()
-                    && seasonalItems.isEmpty() && rareItem.isEmpty();
+                    && seasonalItems.isEmpty() && rareItem.isEmpty() && advancementEvent.isEmpty();
         }
     }
 

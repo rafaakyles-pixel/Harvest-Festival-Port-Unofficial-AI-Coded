@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:shipping_box"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.firstShipping"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.firstShipping.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/summon",
+  "criteria": {
+    "event": {
+      "trigger": "harvestfestival:event",
+      "conditions": {
+        "name": "first_shipping"
+      }
+    }
+  }
+}

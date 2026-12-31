@@ -7,6 +7,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -203,6 +204,16 @@ public interface QuestWorldBridge {
     List<Identifier> shippableCropsForSeason(Season season);
 
     ItemStack createToolReward(boolean wood, boolean silver);
+
+    default Set<Identifier> townInhabitants(ServerLevel level, UUID townId) {
+        return Set.of();
+    }
+
+    default Optional<BlockPos> resolveParkOffset(ServerLevel level, UUID townId, BlockPos localOffset) {
+        return Optional.empty();
+    }
+
+    default void markTownFestivalCompleted(ServerLevel level, UUID townId) {}
 
     QuestWorldBridge DEFAULT_NOOP = new QuestWorldBridge() {
         @Override

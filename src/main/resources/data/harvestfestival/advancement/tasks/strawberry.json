@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:strawberry"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.strawberries"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.strawberries.desc"
+    },
+    "frame": "goal"
+  },
+  "parent": "harvestfestival:tasks/cucumber",
+  "criteria": {
+    "event": {
+      "trigger": "harvestfestival:event",
+      "conditions": {
+        "name": "strawberry"
+      }
+    }
+  }
+}

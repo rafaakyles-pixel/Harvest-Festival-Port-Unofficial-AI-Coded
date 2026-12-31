@@ -6,6 +6,7 @@
   "eye_height": 1.58,
   "slim": false,
   "marriage_candidate": true,
+  "family": ["harvestfestival:candice", "harvestfestival:girafi"],
   "texture": "harvestfestival:textures/entity/jenni.png",
   "dialogues": [
     { "key": "harvestfestival.npc.jenni.greeting1", "type": "greeting" },
@@ -71,6 +72,9 @@
       { "season": "spring", "weekday": "saturday", "time": 22000, "location": "pond.back", "distance": 20.0 }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:harvest", "time": 0, "location": "market.bedroom", "distance": 4.0 },
+      { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.centre", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 20000, "location": "market.bedroom", "distance": 4.0 },
       { "festival": "harvestfestival:cooking", "time": 0, "location": "market.bedroom", "distance": 4.0 },
       { "festival": "harvestfestival:cooking", "time": 4500, "location": "park.podium", "distance": 1.5 },
       { "festival": "harvestfestival:cooking", "time": 18000, "location": "market.bedroom", "distance": 4.0 },

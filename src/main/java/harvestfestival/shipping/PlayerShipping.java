@@ -1,6 +1,7 @@
 package harvestfestival.shipping;
 
 import harvestfestival.calendar.NewDayEvent;
+import harvestfestival.core.EventTrigger;
 import harvestfestival.core.HfCore;
 import harvestfestival.core.SizeableContract;
 import harvestfestival.core.SizeableSize;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,6 +30,7 @@ import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.jspecify.annotations.Nullable;
 
 public final class PlayerShipping {
     private static final Identifier AIR_ID = Identifier.withDefaultNamespace("air");
@@ -120,6 +123,15 @@ public final class PlayerShipping {
     }
 
     public static Optional<MorningShippingSummaryPayload> pay(IAttachmentHolder holder) {
+        return pay(holder, event -> {
+            if (holder instanceof ServerPlayer serverPlayer) {
+                EventTrigger.trigger(serverPlayer, event);
+            }
+        });
+    }
+
+    public static Optional<MorningShippingSummaryPayload> pay(
+            IAttachmentHolder holder, @Nullable Consumer<String> eventSink) {
         var queue = holder.getData(QUEUE);
         if (queue.entries().isEmpty()) {
             return Optional.empty();
@@ -143,6 +155,9 @@ public final class PlayerShipping {
             EconomyService.get().addGold(serverPlayer, totalGold);
         } else {
             PlayerGold.addTo(holder, totalGold);
+        }
+        if (totalGold > 0L && eventSink != null) {
+            eventSink.accept(EventTrigger.FIRST_SHIPPING);
         }
         if (summaryAggregated.isEmpty()) {
             return Optional.empty();

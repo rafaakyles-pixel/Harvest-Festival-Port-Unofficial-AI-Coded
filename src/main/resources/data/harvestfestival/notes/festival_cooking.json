@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:festival_cooking",
+  "category": "township",
+  "icon": "minecraft:campfire",
+  "secret": false,
+  "order": 21
+}

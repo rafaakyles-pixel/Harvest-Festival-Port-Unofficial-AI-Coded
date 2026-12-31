@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:silver"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.silver"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.silver.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/copper",
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "harvestfestival:silver"
+          }
+        ]
+      }
+    }
+  }
+}

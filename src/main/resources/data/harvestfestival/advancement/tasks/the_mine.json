@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:ore_rock"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.theMine"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.theMine.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/summon",
+  "criteria": {
+    "entered_dim": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "harvestfestival:mine"
+      }
+    }
+  }
+}

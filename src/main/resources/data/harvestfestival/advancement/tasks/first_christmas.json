@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:spruce_sapling"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.firstChristmas"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.firstChristmas.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/summon",
+  "criteria": {
+    "event": {
+      "trigger": "harvestfestival:event",
+      "conditions": {
+        "name": "first_christmas"
+      }
+    }
+  }
+}

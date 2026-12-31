@@ -102,7 +102,8 @@ public final class NpcScheduleGoal extends Goal {
         MinecraftServer server = level.getServer();
         CalendarDate date = WorldCalendar.get(server);
         long time = WorldCalendar.timeOfDay(server);
-        Optional<Identifier> activeFestival = FestivalData.getActive(server).map(FestivalDefinition::id);
+        Optional<Identifier> activeFestival = FestivalData.getActiveAt(level, npc.blockPosition())
+                .map(FestivalDefinition::id);
         Optional<NpcSchedule.Target> targetOpt = defOpt.get().schedule().get()
                 .resolve(date.season(), date.weekday(), time, activeFestival);
         if (targetOpt.isEmpty()) {

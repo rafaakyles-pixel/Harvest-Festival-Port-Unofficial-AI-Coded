@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:junk_ore"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.junk"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.junk.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/the_mine",
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "harvestfestival:junk_ore"
+          }
+        ]
+      }
+    }
+  }
+}

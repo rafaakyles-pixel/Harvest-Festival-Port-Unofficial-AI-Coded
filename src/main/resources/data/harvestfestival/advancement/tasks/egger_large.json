@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:egg",
+      "components": {
+        "harvestfestival:size": "large"
+      }
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.eggerLarge"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.eggerLarge.desc"
+    },
+    "frame": "goal"
+  },
+  "parent": "harvestfestival:tasks/egger",
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "harvestfestival:egg",
+            "components": {
+              "harvestfestival:size": "large"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

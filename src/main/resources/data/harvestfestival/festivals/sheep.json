@@ -3,5 +3,9 @@
   "season": "autumn",
   "day": 21,
   "name_key": "harvestfestival.festival.sheep",
-  "shops_open": false
+  "shops_open": false,
+  "length": 2,
+  "requires_building": "harvestfestival:barn",
+  "note": "harvestfestival:festival_sheep",
+  "playable": false
 }

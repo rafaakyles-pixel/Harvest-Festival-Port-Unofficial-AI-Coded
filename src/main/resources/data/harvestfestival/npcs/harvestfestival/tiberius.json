@@ -6,6 +6,7 @@
   "eye_height": 1.67,
   "slim": false,
   "marriage_candidate": true,
+  "family": ["harvestfestival:fenn"],
   "texture": "harvestfestival:textures/entity/tiberius.png",
   "dialogues": [
     { "key": "harvestfestival.npc.tiberius.greeting1", "type": "greeting" },
@@ -70,6 +71,9 @@
       { "season": "spring", "weekday": "saturday", "time": 18000, "location": "tiberius" }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:harvest", "time": 0, "location": "tiberius", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.back.left", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 20000, "location": "tiberius", "distance": 5.0 },
       { "festival": "harvestfestival:new_years", "time": 0, "location": "tiberius" },
       { "festival": "harvestfestival:new_years", "time": 7000, "location": "clockworker.door" },
       { "festival": "harvestfestival:new_years", "time": 12000, "location": "park.spruce" },

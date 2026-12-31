@@ -92,6 +92,10 @@ public final class FestivalRegistry extends SimplePreparableReloadListener<Map<I
         return findByDate(active, date);
     }
 
+    public Optional<FestivalDefinition> findByLetterDate(CalendarDate date) {
+        return findByLetterDate(active, date);
+    }
+
     static Optional<FestivalDefinition> findByDate(
             Map<Identifier, FestivalDefinition> definitions, CalendarDate date) {
         if (date == null) {
@@ -99,6 +103,16 @@ public final class FestivalRegistry extends SimplePreparableReloadListener<Map<I
         }
         return definitions.values().stream()
                 .filter(def -> def.matches(date))
+                .min(Comparator.comparing(def -> def.id().toString()));
+    }
+
+    static Optional<FestivalDefinition> findByLetterDate(
+            Map<Identifier, FestivalDefinition> definitions, CalendarDate date) {
+        if (date == null) {
+            return Optional.empty();
+        }
+        return definitions.values().stream()
+                .filter(def -> def.isLetterDay(date))
                 .min(Comparator.comparing(def -> def.id().toString()));
     }
 }

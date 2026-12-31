@@ -19,29 +19,56 @@ public final class NpcWanderGoal extends RandomStrollGoal {
         this.npc = npc;
     }
 
+    static boolean shouldWanderForScheduleDistance(double distanceSqr) {
+        return distanceSqr > 4.0D;
+    }
+
+    static double maxWanderDistanceSqr(double distanceSqr) {
+        return distanceSqr * 0.75D;
+    }
+
     @Override
     public boolean canUse() {
-        return !npc.isFloatingNpc() && !npc.isTalking() && !npc.isBusy() && !npc.isHoldingWorkSpot() && super.canUse();
+        if (npc.isFloatingNpc() || npc.isTalking() || npc.isBusy() || npc.isHoldingWorkSpot()) {
+            return false;
+        }
+        if (npc.currentScheduleAnchor().isPresent()
+                && !shouldWanderForScheduleDistance(npc.currentScheduleDistance())) {
+            return false;
+        }
+        return super.canUse();
     }
 
     @Override
     public boolean canContinueToUse() {
-        return !npc.isFloatingNpc() && !npc.isTalking() && !npc.isBusy() && !npc.isHoldingWorkSpot() && super.canContinueToUse();
+        if (npc.isFloatingNpc() || npc.isTalking() || npc.isBusy() || npc.isHoldingWorkSpot()) {
+            return false;
+        }
+        if (npc.currentScheduleAnchor().isPresent()
+                && !shouldWanderForScheduleDistance(npc.currentScheduleDistance())) {
+            return false;
+        }
+        return super.canContinueToUse();
     }
 
     @Override
     protected @Nullable Vec3 getPosition() {
         Optional<BlockPos> anchorOpt = npc.currentScheduleAnchor();
         if (anchorOpt.isPresent()) {
+            double scheduleDistSqr = npc.currentScheduleDistance();
+            if (!shouldWanderForScheduleDistance(scheduleDistSqr)) {
+                return null;
+            }
             BlockPos anchor = anchorOpt.get();
             Vec3 anchorCenter = Vec3.atBottomCenterOf(anchor);
-            double maxDistSqr = Math.max(npc.currentScheduleDistance(), 16.0D);
-            int radius = Math.clamp((int) Math.ceil(Math.sqrt(maxDistSqr)), 4, 12);
+            double maxDistSqr = maxWanderDistanceSqr(scheduleDistSqr);
+            int radius = Math.clamp((int) Math.floor(Math.sqrt(maxDistSqr)), 2, 12);
             Vec3 candidate = LandRandomPos.getPos(npc, radius, 5);
             if (candidate != null && candidate.distanceToSqr(anchorCenter) <= maxDistSqr) {
                 return candidate;
             }
-            return LandRandomPos.getPosTowards(npc, radius, 5, anchorCenter);
+            Vec3 towards = LandRandomPos.getPosTowards(npc, radius, 5, anchorCenter);
+            return (towards != null && towards.distanceToSqr(anchorCenter) <= maxDistSqr) ? towards : null;
         }
         if (npc.isInWater()) {
             Vec3 land = LandRandomPos.getPos(npc, 15, 7);

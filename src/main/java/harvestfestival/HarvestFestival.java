@@ -34,6 +34,7 @@ public final class HarvestFestival {
     public HarvestFestival(IEventBus modBus, ModContainer container) {
         OwnerAttachmentSync.register();
         harvestfestival.core.SizeableContract.register(modBus);
+        harvestfestival.core.EventTrigger.register(modBus);
         container.registerConfig(ModConfig.Type.CLIENT, harvestfestival.core.HfClientConfig.SPEC);
         container.registerConfig(ModConfig.Type.COMMON, harvestfestival.core.HfCommonConfig.SPEC);
         harvestfestival.crops.FieldResources.register(modBus);
@@ -247,6 +248,17 @@ public final class HarvestFestival {
                 harvestfestival.quests.DailyQuestService::collectOptions);
         harvestfestival.npcs.NpcChatHooks.registerOptionHandler(
                 harvestfestival.quests.DailyQuestService::handleOption);
+        harvestfestival.npcs.NpcChatHooks.registerExtraOptionsProvider(
+                harvestfestival.quests.FestivalService::collectOptions);
+        harvestfestival.npcs.NpcChatHooks.registerOptionHandler(
+                harvestfestival.quests.FestivalService::handleOption);
+        harvestfestival.quests.FestivalService.registerEvents();
+        harvestfestival.knowledge.FestivalLifecycleManager.registerEvents();
+        harvestfestival.calendar.FestivalData.setTownResolver((level, pos) -> {
+            harvestfestival.town.TownSavedData townData = harvestfestival.town.TownSavedData.get(level);
+            return townData.findClosest(pos)
+                    .flatMap(town -> townData.getFestivalData(town.id()).activeFestival());
+        });
         harvestfestival.quests.QuestNetwork.register(modBus);
         harvestfestival.shops.ShopNetwork.register(modBus);
         NeoForge.EVENT_BUS.addListener(harvestfestival.npcs.NpcRegistry::register);
@@ -299,7 +311,6 @@ public final class HarvestFestival {
         NeoForge.EVENT_BUS.addListener(GoldCommands::register);
         NeoForge.EVENT_BUS.addListener(CalendarCommands::register);
         NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.FestivalRegistry::register);
-        NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.FestivalData::onNewDay);
         NeoForge.EVENT_BUS.addListener(harvestfestival.calendar.command.FestivalCommands::register);
         LOGGER.info("Harvest Festival loaded with persistent player gold and the world calendar.");
     }
@@ -423,6 +434,39 @@ public final class HarvestFestival {
                         ? (silver ? ToolContent.AXE_SILVER.get() : ToolContent.AXE_COPPER.get())
                         : (silver ? ToolContent.HAMMER_SILVER.get() : ToolContent.HAMMER_COPPER.get());
                 return new net.minecraft.world.item.ItemStack(item, 1);
+            }
+
+            @Override
+            public java.util.Set<net.minecraft.resources.Identifier> townInhabitants(
+                    net.minecraft.server.level.ServerLevel level, java.util.UUID townId) {
+                return harvestfestival.town.TownSavedData.get(level).findById(townId)
+                        .map(town -> java.util.Set.copyOf(town.inhabitants().keySet()))
+                        .orElse(java.util.Set.of());
+            }
+
+            @Override
+            public java.util.Optional<net.minecraft.core.BlockPos> resolveParkOffset(
+                    net.minecraft.server.level.ServerLevel level,
+                    java.util.UUID townId,
+                    net.minecraft.core.BlockPos localOffset) {
+                var townOpt = harvestfestival.town.TownSavedData.get(level).findById(townId);
+                if (townOpt.isEmpty()) {
+                    return java.util.Optional.empty();
+                }
+                for (var record : townOpt.get().buildings(
+                        harvestfestival.buildings.BuildingFestivalGrounds.FESTIVALS_BUILDING_ID)) {
+                    if (record.built()) {
+                        return java.util.Optional.of(harvestfestival.buildings.BuildingTemplate.transformPos(
+                                record.origin(), localOffset, record.rotation()));
+                    }
+                }
+                return java.util.Optional.empty();
+            }
+
+            @Override
+            public void markTownFestivalCompleted(
+                    net.minecraft.server.level.ServerLevel level, java.util.UUID townId) {
+                harvestfestival.town.TownSavedData.get(level).markFestivalCompletedToday(townId);
             }
 
             private java.util.Optional<DailyQuestInstance> toInstance(

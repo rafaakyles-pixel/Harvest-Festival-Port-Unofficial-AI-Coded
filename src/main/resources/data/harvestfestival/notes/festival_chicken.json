@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:festival_chicken",
+  "category": "township",
+  "icon": "harvestfestival:chicken_spawner",
+  "secret": false,
+  "order": 22
+}

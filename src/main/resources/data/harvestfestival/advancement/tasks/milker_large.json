@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:milk",
+      "components": {
+        "harvestfestival:size": "large"
+      }
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.milkerLarge"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.milkerLarge.desc"
+    },
+    "frame": "goal"
+  },
+  "parent": "harvestfestival:tasks/milker",
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "harvestfestival:milk",
+            "components": {
+              "harvestfestival:size": "large"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

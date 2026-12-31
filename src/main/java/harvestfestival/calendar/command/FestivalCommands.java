@@ -6,12 +6,12 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import harvestfestival.calendar.FestivalData;
 import harvestfestival.calendar.FestivalDefinition;
 import harvestfestival.calendar.FestivalRegistry;
-import harvestfestival.calendar.WorldCalendar;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -48,8 +48,8 @@ public final class FestivalCommands {
     private static int getFestival(CommandSourceStack source) {
         var server = source.getServer();
         FestivalData data = FestivalData.get(server);
-        Optional<FestivalDefinition> active = data.resolveActive(
-                WorldCalendar.get(server), FestivalRegistry.INSTANCE);
+        Optional<FestivalDefinition> active = FestivalData.getActiveAt(
+                source.getLevel(), BlockPos.containing(source.getPosition()));
         if (active.isEmpty()) {
             source.sendSuccess(
                     () -> Component.translatable("commands.harvestfestival.festival.none"), false);

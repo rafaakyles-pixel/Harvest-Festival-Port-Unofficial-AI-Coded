@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import harvestfestival.calendar.Season;
 import harvestfestival.calendar.SeasonService;
 import harvestfestival.calendar.WorldCalendar;
+import harvestfestival.core.EventTrigger;
 import harvestfestival.economy.EconomyService;
 import harvestfestival.npcs.HfNpcEntity;
 import harvestfestival.npcs.NpcRegistry;
@@ -12,6 +13,7 @@ import harvestfestival.player.PlayerTracking;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -396,6 +398,13 @@ public final class QuestActions {
         return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item, 1);
     }
 
+    public static void dispatchRewardAdvancement(
+            QuestDefinition.@Nullable Reward reward, @Nullable Consumer<String> eventSink) {
+        if (reward != null && eventSink != null) {
+            reward.advancementEvent().ifPresent(eventSink);
+        }
+    }
+
     private static void grantReward(ServerPlayer player, QuestDefinition quest, QuestDefinition.Reward reward) {
         if (reward.gold() > 0L) {
             EconomyService.get().addGold(player, reward.gold());
@@ -416,6 +425,7 @@ public final class QuestActions {
         if (!reward.notes().isEmpty()) {
             PlayerTracking.learnNotes(player, reward.notes());
         }
+        dispatchRewardAdvancement(reward, eventName -> EventTrigger.trigger(player, eventName));
     }
 
     public static boolean grantNoteRewards(IAttachmentHolder holder, QuestDefinition quest) {

@@ -50,7 +50,9 @@ class NotesKnowledgeTest {
             "goddess", "farming", "sickle", "blueprints", "trees", "shops", "shipping", "mailbox", "supermarket",
             "care_cows", "care_sheep", "care_chickens", "care_happiness", "care_stress",
             "hammer", "axe", "mining", "elevator",
-            "upgrading", "repairing", "secret_cursed"
+            "upgrading", "repairing", "secret_cursed",
+            "festival_new_years", "festival_cooking", "festival_chicken", "festival_cow",
+            "festival_harvest", "festival_sheep", "festival_starry_night", "festival_new_years_eve"
     );
 
     @Test
@@ -66,8 +68,8 @@ class NotesKnowledgeTest {
         List<String> warnings = new ArrayList<>();
         NoteRegistry.Table table = NoteRegistry.read(entries, warnings::add);
         assertTrue(warnings.isEmpty(), () -> "Unexpected note warnings: " + warnings);
-        assertEquals(21, table.ordered().size());
-        assertEquals(21, table.byId().size());
+        assertEquals(29, table.ordered().size());
+        assertEquals(29, table.byId().size());
 
         NoteDefinition goddess = table.byId().get(Identifier.parse("harvestfestival:goddess"));
         assertNotNull(goddess);

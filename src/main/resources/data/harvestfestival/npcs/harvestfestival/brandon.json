@@ -6,6 +6,7 @@
   "eye_height": 1.55,
   "slim": false,
   "marriage_candidate": true,
+  "invitable": false,
   "texture": "harvestfestival:textures/entity/brandon.png",
   "dialogues": [
     { "key": "harvestfestival.npc.brandon.greeting1", "type": "greeting" },

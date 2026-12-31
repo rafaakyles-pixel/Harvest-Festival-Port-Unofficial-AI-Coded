@@ -759,7 +759,8 @@ public class HfNpcEntity extends PathfinderMob {
                 }
             }
         }
-        Optional<FestivalDefinition> activeFestival = FestivalData.getActive(server);
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(
+                serverPlayer.level(), blockPosition());
         boolean shopOpen = server != null
                 && NpcChatHooks.isShopOpen(
                         id, WorldCalendar.get(server), WorldCalendar.timeOfDay(server), completedQuests, activeFestival);

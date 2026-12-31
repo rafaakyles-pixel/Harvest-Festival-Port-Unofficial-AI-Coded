@@ -3,5 +3,9 @@
   "season": "spring",
   "day": 22,
   "name_key": "harvestfestival.festival.cooking",
-  "shops_open": false
+  "shops_open": false,
+  "length": 2,
+  "requires_building": "harvestfestival:cafe",
+  "note": "harvestfestival:festival_cooking",
+  "playable": false
 }

@@ -3,5 +3,8 @@
   "season": "autumn",
   "day": 9,
   "name_key": "harvestfestival.festival.harvest",
-  "shops_open": false
+  "shops_open": false,
+  "length": 1,
+  "note": "harvestfestival:festival_harvest",
+  "playable": true
 }

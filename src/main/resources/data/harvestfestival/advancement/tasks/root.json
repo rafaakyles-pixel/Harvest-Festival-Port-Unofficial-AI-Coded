@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:hoe"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.root"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.root.desc"
+    },
+    "background": "harvestfestival:block/mine/mine_wall",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "harvestfestival:goddess_flower"
+          }
+        ]
+      }
+    }
+  }
+}

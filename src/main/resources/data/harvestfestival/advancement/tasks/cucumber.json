@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:cucumber"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.cucumber"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.cucumber.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/harvest",
+  "criteria": {
+    "event": {
+      "trigger": "harvestfestival:event",
+      "conditions": {
+        "name": "cucumber"
+      }
+    }
+  }
+}

@@ -379,7 +379,7 @@ public final class LetterService {
         tickCounter = 0;
     }
 
-    private static void syncTownMailboxForLevel(ServerLevel level) {
+    public static void syncTownMailboxForLevel(ServerLevel level) {
         for (ServerPlayer player : level.players()) {
             syncTownMailbox(player, true);
         }

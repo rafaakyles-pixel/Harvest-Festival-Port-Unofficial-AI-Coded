@@ -97,4 +97,15 @@ public final class WorldCalendar {
         long lastTick = Math.addExact(start, CalendarDate.TICKS_PER_DAY - 1);
         server.clockManager().setTotalTicks(clock(server), lastTick);
     }
+
+    /** Returns the tick immediately before Spring 1 of {@code current.year() + 1}. */
+    public static long nextNewYearEveLastTick(CalendarDate current) {
+        CalendarDate nextNewYear = CalendarDate.of(1, Season.SPRING, current.year() + 1L, current.daysPerSeason());
+        return Math.subtractExact(nextNewYear.startTicks(), 1L);
+    }
+
+    /** Sets the Overworld clock without rebasing DailyUpdates so the next tick triggers NewDayEvent naturally. */
+    public static void setTicksWithoutRebase(MinecraftServer server, long ticks) {
+        server.clockManager().setTotalTicks(clock(server), Math.max(0L, ticks));
+    }
 }

@@ -45,11 +45,19 @@ public final class TownSavedData extends SavedData {
         ).apply(instance, TownDailyQuestEntry::new));
     }
 
+    public record TownFestivalEntry(UUID townId, TownFestivalData data) {
+        public static final Codec<TownFestivalEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                UUIDUtil.STRING_CODEC.fieldOf("town_id").forGetter(TownFestivalEntry::townId),
+                TownFestivalData.CODEC.fieldOf("data").forGetter(TownFestivalEntry::data)
+        ).apply(instance, TownFestivalEntry::new));
+    }
+
     public static final Codec<TownSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Town.CODEC.listOf().optionalFieldOf("towns", List.of()).forGetter(data -> List.copyOf(data.towns.values())),
             MineIdEntry.CODEC.listOf().optionalFieldOf("mine_ids", List.of()).forGetter(TownSavedData::encodeMineIds),
             TownLetterEntry.CODEC.listOf().optionalFieldOf("town_letters", List.of()).forGetter(TownSavedData::encodeTownLetters),
-            TownDailyQuestEntry.CODEC.listOf().optionalFieldOf("daily_quests", List.of()).forGetter(TownSavedData::encodeDailyQuests)
+            TownDailyQuestEntry.CODEC.listOf().optionalFieldOf("daily_quests", List.of()).forGetter(TownSavedData::encodeDailyQuests),
+            TownFestivalEntry.CODEC.listOf().optionalFieldOf("town_festivals", List.of()).forGetter(TownSavedData::encodeTownFestivals)
     ).apply(instance, TownSavedData::new));
 
     public static final SavedDataType<TownSavedData> TYPE = new SavedDataType<>(
@@ -62,6 +70,7 @@ public final class TownSavedData extends SavedData {
     private final Map<Integer, UUID> mineIdToTown = new LinkedHashMap<>();
     private final Map<UUID, Map<Identifier, Integer>> townLetters = new LinkedHashMap<>();
     private final Map<UUID, TownDailyQuestData> dailyQuests = new LinkedHashMap<>();
+    private final Map<UUID, TownFestivalData> townFestivals = new LinkedHashMap<>();
 
     public TownSavedData() {}
 
@@ -69,7 +78,8 @@ public final class TownSavedData extends SavedData {
             List<Town> loaded,
             List<MineIdEntry> mineIds,
             List<TownLetterEntry> loadedLetters,
-            List<TownDailyQuestEntry> loadedDailyQuests) {
+            List<TownDailyQuestEntry> loadedDailyQuests,
+            List<TownFestivalEntry> loadedFestivals) {
         for (Town town : loaded) {
             this.towns.put(town.id(), town);
         }
@@ -94,6 +104,21 @@ public final class TownSavedData extends SavedData {
                 this.dailyQuests.put(entry.townId(), entry.data());
             }
         }
+        for (TownFestivalEntry entry : loadedFestivals) {
+            if (this.towns.containsKey(entry.townId()) && entry.data() != null && !entry.data().isEmpty()) {
+                this.townFestivals.put(entry.townId(), entry.data());
+            }
+        }
+    }
+
+    private List<TownFestivalEntry> encodeTownFestivals() {
+        List<TownFestivalEntry> entries = new ArrayList<>(townFestivals.size());
+        for (var entry : townFestivals.entrySet()) {
+            if (!entry.getValue().isEmpty()) {
+                entries.add(new TownFestivalEntry(entry.getKey(), entry.getValue()));
+            }
+        }
+        return entries;
     }
 
     private List<TownDailyQuestEntry> encodeDailyQuests() {
@@ -525,6 +550,55 @@ public final class TownSavedData extends SavedData {
 
     public boolean clearDailyQuestData(UUID townId) {
         if (townId == null || dailyQuests.remove(townId) == null) {
+            return false;
+        }
+        setDirty();
+        return true;
+    }
+
+    public TownFestivalData getFestivalData(UUID townId) {
+        if (townId == null) {
+            return TownFestivalData.EMPTY;
+        }
+        return townFestivals.getOrDefault(townId, TownFestivalData.EMPTY);
+    }
+
+    public boolean setFestivalData(UUID townId, TownFestivalData data) {
+        if (townId == null || !towns.containsKey(townId)) {
+            return false;
+        }
+        TownFestivalData normalized = data == null ? TownFestivalData.EMPTY : data;
+        TownFestivalData current = townFestivals.getOrDefault(townId, TownFestivalData.EMPTY);
+        if (current.equals(normalized)) {
+            return false;
+        }
+        if (normalized.isEmpty()) {
+            townFestivals.remove(townId);
+        } else {
+            townFestivals.put(townId, normalized);
+        }
+        setDirty();
+        return true;
+    }
+
+    public boolean scheduleFestival(UUID townId, Identifier festivalId, int length) {
+        if (townId == null || festivalId == null || !towns.containsKey(townId)) {
+            return false;
+        }
+        TownFestivalData current = getFestivalData(townId);
+        return setFestivalData(townId, current.withScheduled(festivalId, length));
+    }
+
+    public boolean markFestivalCompletedToday(UUID townId) {
+        if (townId == null || !towns.containsKey(townId)) {
+            return false;
+        }
+        TownFestivalData current = getFestivalData(townId);
+        return setFestivalData(townId, current.withCompletedToday());
+    }
+
+    public boolean clearFestivalData(UUID townId) {
+        if (townId == null || townFestivals.remove(townId) == null) {
             return false;
         }
         setDirty();

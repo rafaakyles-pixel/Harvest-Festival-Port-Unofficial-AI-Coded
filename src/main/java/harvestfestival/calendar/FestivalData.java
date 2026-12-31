@@ -4,16 +4,27 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** Overworld saved state storing an optional administrative festival override. */
+/** Overworld saved state storing an optional administrative festival override, plus per-town active resolution hook. */
 public final class FestivalData extends SavedData {
+    @FunctionalInterface
+    public interface TownFestivalResolver {
+        Optional<Identifier> resolveActiveFestivalId(ServerLevel level, BlockPos pos);
+    }
+
+    private static final TownFestivalResolver DEFAULT_TOWN_RESOLVER = (level, pos) -> Optional.empty();
+    private static final AtomicReference<TownFestivalResolver> TOWN_RESOLVER =
+            new AtomicReference<>(DEFAULT_TOWN_RESOLVER);
+
     public static final Codec<FestivalData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Identifier.CODEC.optionalFieldOf("override").forGetter(FestivalData::overrideFestival)
     ).apply(instance, FestivalData::new));
@@ -27,6 +38,14 @@ public final class FestivalData extends SavedData {
 
     public FestivalData(Optional<Identifier> overrideFestival) {
         this.overrideFestival = Objects.requireNonNull(overrideFestival, "overrideFestival");
+    }
+
+    public static void setTownResolver(TownFestivalResolver resolver) {
+        TOWN_RESOLVER.set(Objects.requireNonNull(resolver, "resolver"));
+    }
+
+    public static void resetTownResolver() {
+        TOWN_RESOLVER.set(DEFAULT_TOWN_RESOLVER);
     }
 
     public Optional<Identifier> overrideFestival() {
@@ -64,11 +83,38 @@ public final class FestivalData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
+    /** Returns the active administrative festival override, if any. */
+    public static Optional<FestivalDefinition> getOverride(MinecraftServer server) {
+        if (server == null) {
+            return Optional.empty();
+        }
+        return get(server).overrideFestival().flatMap(FestivalRegistry.INSTANCE::get);
+    }
+
     public static Optional<FestivalDefinition> getActive(MinecraftServer server) {
         if (server == null) {
             return Optional.empty();
         }
         return get(server).resolveActive(WorldCalendar.get(server), FestivalRegistry.INSTANCE);
+    }
+
+    /**
+     * Resolves the active festival at a world position: administrative override first,
+     * then the per-town active festival resolved via {@link TownFestivalResolver}.
+     */
+    public static Optional<FestivalDefinition> getActiveAt(ServerLevel level, BlockPos pos) {
+        if (level == null || level.getServer() == null) {
+            return Optional.empty();
+        }
+        Optional<FestivalDefinition> override = getOverride(level.getServer());
+        if (override.isPresent()) {
+            return override;
+        }
+        if (pos == null) {
+            return Optional.empty();
+        }
+        return TOWN_RESOLVER.get().resolveActiveFestivalId(level, pos)
+                .flatMap(FestivalRegistry.INSTANCE::get);
     }
 
     public static Optional<Component> festivalAnnouncement(Optional<FestivalDefinition> festival) {
@@ -78,17 +124,17 @@ public final class FestivalData extends SavedData {
     }
 
     public static void setOverride(MinecraftServer server, Identifier id) {
-        Optional<FestivalDefinition> previous = getActive(server);
+        Optional<FestivalDefinition> previous = getOverride(server);
         get(server).setOverride(id);
-        Optional<FestivalDefinition> current = getActive(server);
+        Optional<FestivalDefinition> current = getOverride(server);
         notifyFestivalChanged(server, previous, current);
     }
 
     public static boolean clearOverride(MinecraftServer server) {
-        Optional<FestivalDefinition> previous = getActive(server);
+        Optional<FestivalDefinition> previous = getOverride(server);
         boolean cleared = get(server).clearOverride();
         if (cleared) {
-            Optional<FestivalDefinition> current = getActive(server);
+            Optional<FestivalDefinition> current = getOverride(server);
             notifyFestivalChanged(server, previous, current);
         }
         return cleared;
@@ -108,21 +154,6 @@ public final class FestivalData extends SavedData {
         }
     }
 
-    public static void onNewDay(NewDayEvent event) {
-        MinecraftServer server = event.getServer();
-        FestivalData data = get(server);
-        Optional<FestivalDefinition> previous = data
-                .resolveActive(event.getPreviousDate(), FestivalRegistry.INSTANCE);
-        Optional<FestivalDefinition> active = data
-                .resolveActive(event.getCurrentDate(), FestivalRegistry.INSTANCE);
-        notifyFestivalChanged(server, previous, active);
-        Optional<Component> announcement = festivalAnnouncement(active);
-        if (announcement.isEmpty()) {
-            return;
-        }
-        Component message = announcement.get();
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            player.sendSystemMessage(message);
-        }
-    }
+    /** Kept as a no-op compatibility hook; per-town festival transitions run in FestivalLifecycleManager. */
+    public static void onNewDay(NewDayEvent event) {}
 }

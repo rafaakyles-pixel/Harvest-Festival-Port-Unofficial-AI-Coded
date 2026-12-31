@@ -3,5 +3,8 @@
   "season": "spring",
   "day": 1,
   "name_key": "harvestfestival.festival.new_years",
-  "shops_open": false
+  "shops_open": false,
+  "length": 1,
+  "note": "harvestfestival:festival_new_years",
+  "playable": true
 }

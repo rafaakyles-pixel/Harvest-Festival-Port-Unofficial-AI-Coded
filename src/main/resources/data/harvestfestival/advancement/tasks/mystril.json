@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:mystril"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.mystril"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.mystril.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/gold",
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "harvestfestival:mystril"
+          }
+        ]
+      }
+    }
+  }
+}

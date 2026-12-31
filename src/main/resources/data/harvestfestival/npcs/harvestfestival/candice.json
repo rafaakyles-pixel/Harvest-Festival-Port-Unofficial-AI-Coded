@@ -6,6 +6,7 @@
   "eye_height": 1.52,
   "slim": false,
   "marriage_candidate": true,
+  "family": ["harvestfestival:jenni", "harvestfestival:jade"],
   "texture": "harvestfestival:textures/entity/candice.png",
   "dialogues": [
     { "key": "harvestfestival.npc.candice.greeting1", "type": "greeting" },
@@ -66,6 +67,9 @@
       { "season": "spring", "weekday": "monday", "time": 20000, "location": "pond.back", "distance": 20.0 }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:harvest", "time": 0, "location": "candice", "distance": 8.0 },
+      { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.bench", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 20000, "location": "candice", "distance": 8.0 },
       { "festival": "harvestfestival:cooking", "time": 0, "location": "candice", "distance": 8.0 },
       { "festival": "harvestfestival:cooking", "time": 6000, "location": "park.table" },
       { "festival": "harvestfestival:cooking", "time": 16000, "location": "park.customer", "distance": 3.0 },

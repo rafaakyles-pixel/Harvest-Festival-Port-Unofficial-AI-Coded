@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:egg",
+      "components": {
+        "harvestfestival:size": "small"
+      }
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.egger"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.egger.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/summon",
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "harvestfestival:egg"
+          }
+        ]
+      }
+    }
+  }
+}

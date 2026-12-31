@@ -6,6 +6,7 @@
   "eye_height": 1.67,
   "slim": false,
   "marriage_candidate": true,
+  "family": ["harvestfestival:jenni", "harvestfestival:yulif"],
   "texture": "harvestfestival:textures/entity/daniel.png",
   "dialogues": [
     { "key": "harvestfestival.npc.daniel.greeting1", "type": "greeting" },
@@ -76,6 +77,9 @@
       { "season": "spring", "weekday": "friday", "time": 23000, "location": "daniel" }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:harvest", "time": 0, "location": "daniel", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.bottom", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 20000, "location": "daniel", "distance": 5.0 },
       { "festival": "harvestfestival:cow", "time": 0, "location": "daniel" },
       { "festival": "harvestfestival:cow", "time": 6000, "location": "festival.cow.back.left" },
       { "festival": "harvestfestival:cow", "time": 18000, "location": "daniel" },

@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:festival_new_years_eve",
+  "category": "township",
+  "icon": "minecraft:firework_rocket",
+  "secret": false,
+  "order": 27
+}

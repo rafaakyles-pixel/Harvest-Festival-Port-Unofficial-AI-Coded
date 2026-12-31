@@ -1,0 +1,24 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:dark_chicken_spawner"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.killChicken"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.killChicken.desc"
+    }
+  },
+  "parent": "harvestfestival:tasks/kill_chick",
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "minecraft:entity_type": "harvestfestival:dark_chicken"
+        }
+      }
+    }
+  }
+}

@@ -3,5 +3,8 @@
   "season": "winter",
   "day": 24,
   "name_key": "harvestfestival.festival.starry_night",
-  "shops_open": false
+  "shops_open": false,
+  "length": 1,
+  "note": "harvestfestival:festival_starry_night",
+  "playable": true
 }

@@ -1,10 +1,12 @@
 package harvestfestival.player;
 
+import harvestfestival.core.EventTrigger;
 import harvestfestival.core.HfCore;
 import harvestfestival.core.OwnerAttachmentSync;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.NewDayEvent;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,9 +16,12 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.jspecify.annotations.Nullable;
 
 /** Persistent per-player attachment storing NPC relationship points and daily/permanent statuses. */
 public final class PlayerRelationships {
+    public static final int FRIEND_THRESHOLD = RelationshipData.POINTS_PER_HEART;
+
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, HfCore.MOD_ID);
     public static final Supplier<AttachmentType<RelationshipData>> RELATIONSHIPS = ATTACHMENTS.register(
@@ -109,20 +114,51 @@ public final class PlayerRelationships {
         }
     }
 
+    public static boolean isFriendThresholdReached(int points) {
+        return points >= FRIEND_THRESHOLD;
+    }
+
+    private static Consumer<String> defaultEventSink(IAttachmentHolder holder) {
+        return event -> {
+            if (holder instanceof ServerPlayer serverPlayer) {
+                EventTrigger.trigger(serverPlayer, event);
+            }
+        };
+    }
+
+    private static void notifyFriend(
+            Identifier npcId, RelationshipData updated, @Nullable Consumer<String> eventSink) {
+        if (eventSink != null && isFriendThresholdReached(updated.points(npcId))) {
+            eventSink.accept(EventTrigger.MAKE_FRIEND);
+        }
+    }
+
     static void setPointsOn(IAttachmentHolder holder, Identifier npcId, int points) {
+        setPointsOn(holder, npcId, points, defaultEventSink(holder));
+    }
+
+    public static void setPointsOn(
+            IAttachmentHolder holder, Identifier npcId, int points, @Nullable Consumer<String> eventSink) {
         RelationshipData current = holder.getData(RELATIONSHIPS);
         RelationshipData updated = current.withPoints(npcId, points);
         if (!updated.equals(current)) {
             holder.setData(RELATIONSHIPS, updated);
         }
+        notifyFriend(npcId, updated, eventSink);
     }
 
     static void addPointsOn(IAttachmentHolder holder, Identifier npcId, int delta) {
+        addPointsOn(holder, npcId, delta, defaultEventSink(holder));
+    }
+
+    public static void addPointsOn(
+            IAttachmentHolder holder, Identifier npcId, int delta, @Nullable Consumer<String> eventSink) {
         RelationshipData current = holder.getData(RELATIONSHIPS);
         RelationshipData updated = current.addPoints(npcId, delta);
         if (!updated.equals(current)) {
             holder.setData(RELATIONSHIPS, updated);
         }
+        notifyFriend(npcId, updated, eventSink);
     }
 
     static void clearPointsOn(IAttachmentHolder holder, Identifier npcId) {
@@ -142,27 +178,44 @@ public final class PlayerRelationships {
     }
 
     static boolean talkToOn(IAttachmentHolder holder, Identifier npcId) {
+        return talkToOn(holder, npcId, defaultEventSink(holder));
+    }
+
+    public static boolean talkToOn(
+            IAttachmentHolder holder, Identifier npcId, @Nullable Consumer<String> eventSink) {
         RelationshipData current = holder.getData(RELATIONSHIPS);
         boolean newlyTalked = !current.hasStatus(npcId, RelationStatus.TALKED);
         RelationshipData updated = current.talkTo(npcId);
         if (!updated.equals(current)) {
             holder.setData(RELATIONSHIPS, updated);
         }
+        notifyFriend(npcId, updated, eventSink);
         return newlyTalked;
     }
 
     static boolean giveGiftOn(IAttachmentHolder holder, Identifier npcId, int qualityPoints, boolean npcBirthday) {
-        return giveGiftOn(holder, npcId, qualityPoints, npcBirthday, false);
+        return giveGiftOn(holder, npcId, qualityPoints, npcBirthday, false, defaultEventSink(holder));
     }
 
     static boolean giveGiftOn(
             IAttachmentHolder holder, Identifier npcId, int qualityPoints, boolean npcBirthday, boolean christmas) {
+        return giveGiftOn(holder, npcId, qualityPoints, npcBirthday, christmas, defaultEventSink(holder));
+    }
+
+    public static boolean giveGiftOn(
+            IAttachmentHolder holder,
+            Identifier npcId,
+            int qualityPoints,
+            boolean npcBirthday,
+            boolean christmas,
+            @Nullable Consumer<String> eventSink) {
         RelationshipData current = holder.getData(RELATIONSHIPS);
         boolean canGift = !current.hasStatus(npcId, RelationStatus.GIFTED);
         RelationshipData updated = current.giveGift(npcId, qualityPoints, npcBirthday, christmas);
         if (!updated.equals(current)) {
             holder.setData(RELATIONSHIPS, updated);
         }
+        notifyFriend(npcId, updated, eventSink);
         return canGift && updated.hasStatus(npcId, RelationStatus.GIFTED);
     }
 

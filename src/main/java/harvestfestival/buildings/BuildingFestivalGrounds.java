@@ -3,6 +3,7 @@ package harvestfestival.buildings;
 import harvestfestival.calendar.FestivalChangedEvent;
 import harvestfestival.calendar.FestivalData;
 import harvestfestival.calendar.FestivalDefinition;
+import harvestfestival.calendar.FestivalRegistry;
 import harvestfestival.core.HfCore;
 import harvestfestival.town.Town;
 import harvestfestival.town.TownBuildingRecord;
@@ -83,12 +84,12 @@ public final class BuildingFestivalGrounds {
         return List.copyOf(steps.values());
     }
 
-    /** Applies the overlay matching the currently active festival (or {@code none}) onto a built park. */
+    /** Applies the overlay matching the currently active festival at {@code origin} (or {@code none}) onto a built park. */
     public static void applyActiveOverlay(ServerLevel level, BlockPos origin, Rotation rotation) {
         if (level == null || origin == null) {
             return;
         }
-        Optional<FestivalDefinition> active = FestivalData.getActive(level.getServer());
+        Optional<FestivalDefinition> active = FestivalData.getActiveAt(level, origin);
         Identifier overlayId = resolveOverlayId(active, FestivalOverlayRegistry.INSTANCE::get);
         FestivalOverlayRegistry.INSTANCE.get(overlayId)
                 .ifPresent(overlay -> placeOverlayInWorld(level, overlay.template(), origin, rotation));
@@ -99,10 +100,39 @@ public final class BuildingFestivalGrounds {
         if (level == null || record == null || !record.built()) {
             return;
         }
-        Optional<FestivalDefinition> active = FestivalData.getActive(level.getServer());
+        Optional<FestivalDefinition> active = FestivalData.getActiveAt(level, record.origin());
         Identifier overlayId = resolveOverlayId(active, FestivalOverlayRegistry.INSTANCE::get);
         FestivalOverlayRegistry.INSTANCE.get(overlayId).ifPresent(overlay ->
                 removeOverlayFromWorld(level, overlay.template(), Optional.empty(), record.origin(), record.rotation()));
+    }
+
+    /** Swaps the festival overlay only on built festival grounds belonging to {@code town}. */
+    public static void swapTownFestivalOverlay(
+            ServerLevel level,
+            Town town,
+            Optional<FestivalDefinition> previous,
+            Optional<FestivalDefinition> current) {
+        if (level == null || town == null) {
+            return;
+        }
+        Identifier oldId = resolveOverlayId(previous, FestivalOverlayRegistry.INSTANCE::get);
+        Identifier newId = resolveOverlayId(current, FestivalOverlayRegistry.INSTANCE::get);
+        if (oldId.equals(newId)) {
+            return;
+        }
+        Optional<FestivalOverlayDefinition> oldOverlay = FestivalOverlayRegistry.INSTANCE.get(oldId);
+        Optional<FestivalOverlayDefinition> newOverlay = FestivalOverlayRegistry.INSTANCE.get(newId);
+        Optional<BuildingTemplate> baseTemplate = BuildingRegistry.INSTANCE.get(FESTIVALS_BUILDING_ID)
+                .map(BuildingDefinition::template);
+        for (TownBuildingRecord record : town.buildings(FESTIVALS_BUILDING_ID)) {
+            if (!record.built()) {
+                continue;
+            }
+            oldOverlay.ifPresent(overlay -> removeOverlayFromWorld(
+                    level, overlay.template(), baseTemplate, record.origin(), record.rotation()));
+            newOverlay.ifPresent(overlay -> placeOverlayInWorld(
+                    level, overlay.template(), record.origin(), record.rotation()));
+        }
     }
 
     /** Swaps overlays on all built festival grounds in the level when the active festival changes. */
@@ -118,22 +148,9 @@ public final class BuildingFestivalGrounds {
         if (oldId.equals(newId)) {
             return;
         }
-        Optional<FestivalOverlayDefinition> oldOverlay = FestivalOverlayRegistry.INSTANCE.get(oldId);
-        Optional<FestivalOverlayDefinition> newOverlay = FestivalOverlayRegistry.INSTANCE.get(newId);
-        Optional<BuildingTemplate> baseTemplate = BuildingRegistry.INSTANCE.get(FESTIVALS_BUILDING_ID)
-                .map(BuildingDefinition::template);
-
         TownSavedData townData = TownSavedData.get(level);
         for (Town town : townData.all()) {
-            for (TownBuildingRecord record : town.buildings(FESTIVALS_BUILDING_ID)) {
-                if (!record.built()) {
-                    continue;
-                }
-                oldOverlay.ifPresent(overlay -> removeOverlayFromWorld(
-                        level, overlay.template(), baseTemplate, record.origin(), record.rotation()));
-                newOverlay.ifPresent(overlay -> placeOverlayInWorld(
-                        level, overlay.template(), record.origin(), record.rotation()));
-            }
+            swapTownFestivalOverlay(level, town, previous, current);
         }
     }
 
@@ -141,10 +158,23 @@ public final class BuildingFestivalGrounds {
         if (event.getServer() == null) {
             return;
         }
-        swapFestivalOverlays(
-                event.getServer().overworld(),
-                event.getPreviousFestival(),
-                event.getCurrentFestival());
+        ServerLevel overworld = event.getServer().overworld();
+        if (overworld == null) {
+            return;
+        }
+        TownSavedData townData = TownSavedData.get(overworld);
+        for (Town town : townData.all()) {
+            Optional<FestivalDefinition> townActive = townData.getFestivalData(town.id())
+                    .activeFestival()
+                    .flatMap(FestivalRegistry.INSTANCE::get);
+            Optional<FestivalDefinition> prevForTown = event.getPreviousFestival().isPresent()
+                    ? event.getPreviousFestival()
+                    : townActive;
+            Optional<FestivalDefinition> currForTown = event.getCurrentFestival().isPresent()
+                    ? event.getCurrentFestival()
+                    : townActive;
+            swapTownFestivalOverlay(overworld, town, prevForTown, currForTown);
+        }
     }
 
     private static void placeOverlayInWorld(

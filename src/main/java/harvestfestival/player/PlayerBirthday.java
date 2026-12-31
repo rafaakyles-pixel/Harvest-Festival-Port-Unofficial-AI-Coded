@@ -1,11 +1,15 @@
 package harvestfestival.player;
 
+import harvestfestival.core.EventTrigger;
 import harvestfestival.core.HfCore;
 import harvestfestival.core.OwnerAttachmentSync;
 import harvestfestival.calendar.BirthdayDate;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.NewDayEvent;
+import harvestfestival.calendar.Season;
 import io.netty.buffer.ByteBuf;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -74,10 +78,47 @@ public final class PlayerBirthday {
         return Optional.of(Component.translatable("harvestfestival.player.birthday.today"));
     }
 
+    public static List<String> dailyAdvancementEvents(Optional<BirthdayDate> birthday, CalendarDate today) {
+        if (today == null) {
+            return List.of();
+        }
+        List<String> events = new ArrayList<>();
+        if (RelationshipData.isChristmas(today)) {
+            events.add(EventTrigger.FIRST_CHRISTMAS);
+        }
+        if (isBirthdayNotificationDue(birthday, today)) {
+            events.add(EventTrigger.BIRTHDAY);
+        }
+        Season season = today.season();
+        if (today.year() >= 2L) {
+            if (season == Season.SPRING) {
+                events.add(EventTrigger.CUCUMBER);
+            } else if (season == Season.SUMMER) {
+                events.add(EventTrigger.TOMATO);
+            } else if (season == Season.AUTUMN) {
+                events.add(EventTrigger.EGGPLANT);
+            }
+        }
+        if (today.year() >= 3L) {
+            if (season == Season.SPRING) {
+                events.add(EventTrigger.STRAWBERRY);
+            } else if (season == Season.SUMMER) {
+                events.add(EventTrigger.CORN);
+            } else if (season == Season.AUTUMN) {
+                events.add(EventTrigger.GREEN_PEPPER);
+            }
+        }
+        return List.copyOf(events);
+    }
+
     public static void onNewDay(NewDayEvent event) {
         CalendarDate today = event.getCurrentDate();
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            birthdayAnnouncement(get(player), today).ifPresent(player::sendSystemMessage);
+            Optional<BirthdayDate> birthday = get(player);
+            birthdayAnnouncement(birthday, today).ifPresent(player::sendSystemMessage);
+            for (String advEvent : dailyAdvancementEvents(birthday, today)) {
+                EventTrigger.trigger(player, advEvent);
+            }
         }
     }
 

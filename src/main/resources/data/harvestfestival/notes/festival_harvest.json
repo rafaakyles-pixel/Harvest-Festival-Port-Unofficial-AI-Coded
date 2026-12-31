@@ -1,0 +1,7 @@
+{
+  "id": "harvestfestival:festival_harvest",
+  "category": "township",
+  "icon": "minecraft:cauldron",
+  "secret": false,
+  "order": 24
+}

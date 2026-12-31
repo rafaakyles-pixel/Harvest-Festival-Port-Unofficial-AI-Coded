@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "harvestfestival:green_pepper"
+    },
+    "title": {
+      "translate": "advancement.harvestfestival.greenPepper"
+    },
+    "description": {
+      "translate": "advancement.harvestfestival.greenPepper.desc"
+    },
+    "frame": "goal"
+  },
+  "parent": "harvestfestival:tasks/eggplant",
+  "criteria": {
+    "event": {
+      "trigger": "harvestfestival:event",
+      "conditions": {
+        "name": "green_pepper"
+      }
+    }
+  }
+}

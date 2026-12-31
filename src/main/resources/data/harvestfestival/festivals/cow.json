@@ -3,5 +3,9 @@
   "season": "summer",
   "day": 20,
   "name_key": "harvestfestival.festival.cow",
-  "shops_open": false
+  "shops_open": false,
+  "length": 2,
+  "requires_building": "harvestfestival:barn",
+  "note": "harvestfestival:festival_cow",
+  "playable": false
 }

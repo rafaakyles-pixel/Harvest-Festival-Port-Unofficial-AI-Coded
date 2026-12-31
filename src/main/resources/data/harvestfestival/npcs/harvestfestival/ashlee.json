@@ -6,6 +6,7 @@
   "eye_height": 1.52,
   "slim": false,
   "marriage_candidate": true,
+  "family": ["harvestfestival:jade"],
   "texture": "harvestfestival:textures/entity/ashlee.png",
   "chat_theme": {
     "corner_item": "minecraft:egg"
@@ -66,6 +67,9 @@
       { "season": "spring", "weekday": "monday", "time": 18000, "location": "ashlee", "distance": 8.0 }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:harvest", "time": 0, "location": "ashlee", "distance": 8.0 },
+      { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.oak", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 20000, "location": "ashlee", "distance": 8.0 },
       { "festival": "harvestfestival:cooking", "time": 0, "location": "ashlee", "distance": 8.0 },
       { "festival": "harvestfestival:cooking", "time": 6000, "location": "park.bench" },
       { "festival": "harvestfestival:cooking", "time": 11000, "location": "poultry.door", "distance": 10.0 },

@@ -6,6 +6,7 @@
   "eye_height": 1.52,
   "slim": false,
   "marriage_candidate": true,
+  "family": ["harvestfestival:jamie", "harvestfestival:abi"],
   "texture": "harvestfestival:textures/entity/cloe.png",
   "dialogues": [
     { "key": "harvestfestival.npc.cloe.greeting1", "type": "greeting" },
@@ -61,6 +62,9 @@
       { "season": "spring", "weekday": "monday", "time": 19000, "location": "cloe" }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:harvest", "time": 0, "location": "cloe", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.left", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 20000, "location": "cloe", "distance": 5.0 },
       { "festival": "harvestfestival:new_years", "time": 0, "location": "cloe" },
       { "festival": "harvestfestival:new_years", "time": 7000, "location": "townhall.wing.right", "distance": 10.0 },
       { "festival": "harvestfestival:new_years", "time": 12000, "location": "park.bench" },

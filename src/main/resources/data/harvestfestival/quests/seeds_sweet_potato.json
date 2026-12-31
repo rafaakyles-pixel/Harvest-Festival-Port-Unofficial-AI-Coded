@@ -7,5 +7,8 @@
   "objective": { "type": "talk" },
   "dialogues": {
     "complete": "harvestfestival.quest.seeds.sweet_potato.complete"
+  },
+  "reward": {
+    "advancement_event": "sweet_potato"
   }
 }

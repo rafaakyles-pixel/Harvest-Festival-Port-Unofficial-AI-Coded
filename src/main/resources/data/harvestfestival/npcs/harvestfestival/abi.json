@@ -61,6 +61,9 @@
       { "season": "spring", "weekday": "monday", "time": 15000, "location": "abi" }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:harvest", "time": 0, "location": "abi", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.back.lamps", "distance": 5.0 },
+      { "festival": "harvestfestival:harvest", "time": 20000, "location": "abi", "distance": 5.0 },
       { "festival": "harvestfestival:new_years", "time": 0, "location": "abi" },
       { "festival": "harvestfestival:new_years", "time": 7000, "location": "townhall.wing.left", "distance": 10.0 },
       { "festival": "harvestfestival:new_years", "time": 12000, "location": "park.bench" },

@@ -202,6 +202,7 @@ class ArchitectureBoundaryTest {
         assertTrue(coreClasses.contains("BasketContract"), "Missing BasketContract in " + CORE_PACKAGE);
         assertTrue(coreClasses.contains("SizeableContract"), "Missing SizeableContract in " + CORE_PACKAGE);
         assertTrue(coreClasses.contains("SizeableSize"), "Missing SizeableSize in " + CORE_PACKAGE);
+        assertTrue(coreClasses.contains("EventTrigger"), "Missing EventTrigger in " + CORE_PACKAGE);
 
         var violations = new TreeSet<String>();
         for (Dependency dep : allDependencies) {

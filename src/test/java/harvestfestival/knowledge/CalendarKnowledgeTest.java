@@ -11,6 +11,7 @@ import harvestfestival.knowledge.CalendarBirthdaySelection.Result;
 import harvestfestival.knowledge.CalendarGridModel.CalendarMarker;
 import harvestfestival.knowledge.CalendarGridModel.DayCell;
 import harvestfestival.knowledge.CalendarGridModel.EventSlotStyle;
+import harvestfestival.knowledge.CalendarGridModel.GridPage;
 import harvestfestival.knowledge.CalendarGridModel.MarkerKind;
 import harvestfestival.knowledge.CalendarGridModel.SeasonEvent;
 import harvestfestival.knowledge.CalendarGridModel.SeasonView;
@@ -20,13 +21,16 @@ import io.netty.buffer.Unpooled;
 import java.awt.image.BufferedImage;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import net.minecraft.core.BlockPos;
@@ -222,7 +226,8 @@ class CalendarKnowledgeTest {
 
         assertImageDimensions(cl, "assets/harvestfestival/textures/block/calendar.png", 16, 16);
         assertImageDimensions(cl, "assets/harvestfestival/textures/item/calendar.png", 16, 16);
-        assertImageDimensions(cl, "assets/harvestfestival/textures/gui/calendar.png", 256, 256);
+        assertNull(cl.getResource("assets/harvestfestival/textures/gui/calendar.png"),
+                "Legacy textures/gui/calendar.png must be removed");
 
         // Blockstate variants and rotations match 26.2 clockwise Y rotation for Z=0..2 south-facing model.
         JsonObject blockstate = readJson(cl, "assets/harvestfestival/blockstates/calendar.json");
@@ -319,8 +324,7 @@ class CalendarKnowledgeTest {
             assertEquals(entry.getValue(), CalendarGridModel.slotStyleFor(marker));
             String badge = CalendarGridModel.badgeNameFor(marker);
             String icon = CalendarGridModel.iconNameFor(marker);
-            assertImageDimensions(cl, "assets/harvestfestival/textures/gui/sprites/calendar/badges/" + badge + ".png",
-                    badge.equals("badge_fish") ? 7 : 9, badge.equals("badge_fish") ? 7 : 9);
+            assertImageDimensions(cl, "assets/harvestfestival/textures/gui/sprites/calendar/badges/" + badge + ".png", 9, 9);
             assertImageDimensions(cl, "assets/harvestfestival/textures/gui/sprites/calendar/icons/" + icon + ".png", 16, 16);
         }
 
@@ -418,17 +422,20 @@ class CalendarKnowledgeTest {
                     winterCells.get(jadeDay - 1).markers().stream().map(CalendarMarker::kind).toList());
         }
 
-        // Validate modular structural sprites + nine_slice mcmeta files.
+        // Validate modular structural sprites + nine_slice mcmeta files, tracking every active sprite.
         String base = "assets/harvestfestival/textures/gui/sprites/calendar/";
+        Set<String> expectedPngs = new TreeSet<>();
         for (String name : List.of("panel_frame", "title_plaque", "season_pill", "calendar_box",
                 "sidebar_card", "sidebar_header", "btn_wood", "btn_wood_hover", "btn_wood_disabled")) {
             assertNotNull(cl.getResource(base + name + ".png"), "Missing sprite " + name);
             assertNotNull(cl.getResource(base + name + ".png.mcmeta"), "Missing mcmeta for " + name);
+            expectedPngs.add(name + ".png");
         }
         for (String name : List.of("arrow_left", "arrow_left_highlighted", "arrow_left_disabled",
                 "arrow_right", "arrow_right_highlighted", "arrow_right_disabled",
                 "btn_close", "btn_close_highlighted")) {
             assertImageDimensions(cl, base + name + ".png", 16, 16);
+            expectedPngs.add(name + ".png");
         }
         for (String slot : List.of("day_slot", "day_slot_empty", "day_slot_hover", "day_slot_today",
                 "day_slot_event_flower", "day_slot_event_fish", "day_slot_event_harvest",
@@ -443,25 +450,33 @@ class CalendarKnowledgeTest {
                 assertImageDimensions(cl, base + "slots/" + slot + ".png", 24, 24);
                 assertNotNull(cl.getResource(base + "slots/" + slot + ".png.mcmeta"), "Missing mcmeta for slot " + slot);
             }
+            expectedPngs.add("slots/" + slot + ".png");
         }
 
-        // Validate all 13 badges (badge_fish is 7x7 from user edit; others 9x9) and all 13 icons (16x16).
+        // Validate all 12 active badges (9x9) and all 11 active icons (16x16).
         for (String badge : List.of("today_star", "badge_birthday", "badge_player_birthday", "badge_new_years",
                 "badge_cooking", "badge_chicken", "badge_cow", "badge_harvest", "badge_sheep",
-                "badge_winter", "badge_new_years_eve", "badge_flower", "badge_fish")) {
-            int dim = badge.equals("badge_fish") ? 7 : 9;
-            assertImageDimensions(cl, base + "badges/" + badge + ".png", dim, dim);
+                "badge_winter", "badge_new_years_eve", "badge_flower")) {
+            assertImageDimensions(cl, base + "badges/" + badge + ".png", 9, 9);
+            expectedPngs.add("badges/" + badge + ".png");
         }
         for (String icon : List.of("icon_birthday", "icon_player_birthday", "icon_new_years", "icon_cooking",
                 "icon_chicken", "icon_cow", "icon_harvest", "icon_sheep", "icon_winter",
-                "icon_new_years_eve", "icon_flower", "icon_fish", "icon_sun")) {
+                "icon_new_years_eve", "icon_flower")) {
             assertImageDimensions(cl, base + "icons/" + icon + ".png", 16, 16);
+            expectedPngs.add("icons/" + icon + ".png");
         }
 
-        // Validate all 40 composed seasonal overlays (1:1 botanical composites).
-        // Unused source parts were moved to ui-staging/calendar_parts/ in Fatia 45.1.
+        // Verify relocated orphan sprites are absent from the JAR/classpath.
+        assertNull(cl.getResource(base + "badges/badge_fish.png"), "Orphan badge_fish.png must not remain in resources");
+        assertNull(cl.getResource(base + "icons/icon_fish.png"), "Orphan icon_fish.png must not remain in resources");
+        assertNull(cl.getResource(base + "icons/icon_sun.png"), "Orphan icon_sun.png must not remain in resources");
+
+        // Validate all 28 active seasonal overlays (1:1 botanical composites) and verify removed edges are absent.
+        // Unused source parts were moved to ui-staging/calendar_parts/ in Fatia 45.1 / 53-A.
         for (Season season : Season.values()) {
-            String s = base + "seasons/" + season.serializedName() + "/";
+            String rel = "seasons/" + season.serializedName() + "/";
+            String s = base + rel;
             assertImageDimensions(cl, s + "corner_tl.png", 64, 48);
             assertImageDimensions(cl, s + "corner_tr.png", 64, 48);
             assertImageDimensions(cl, s + "corner_bl.png", 64, 44);
@@ -469,10 +484,27 @@ class CalendarKnowledgeTest {
             assertImageDimensions(cl, s + "pill_accent_left.png", 18, 20);
             assertImageDimensions(cl, s + "pill_accent_right.png", 18, 20);
             assertImageDimensions(cl, s + "edge_top.png", 64, 22);
-            assertImageDimensions(cl, s + "edge_left.png", 22, 64);
-            assertImageDimensions(cl, s + "edge_right.png", 22, 64);
-            assertImageDimensions(cl, s + "edge_bottom.png", 64, 20);
+            expectedPngs.add(rel + "corner_tl.png");
+            expectedPngs.add(rel + "corner_tr.png");
+            expectedPngs.add(rel + "corner_bl.png");
+            expectedPngs.add(rel + "corner_br.png");
+            expectedPngs.add(rel + "pill_accent_left.png");
+            expectedPngs.add(rel + "pill_accent_right.png");
+            expectedPngs.add(rel + "edge_top.png");
+            for (String removedEdge : List.of("edge_left.png", "edge_right.png", "edge_bottom.png")) {
+                assertNull(cl.getResource(s + removedEdge), "Removed edge sprite must not exist: " + s + removedEdge);
+            }
         }
+
+        // Verify sprites/calendar contains strictly the active sprites (zero orphans left behind).
+        Path calendarSpritesDir = findResourceDirectory("src/main/resources/" + base);
+        Set<String> actualPngs = new TreeSet<>();
+        try (Stream<Path> walk = Files.walk(calendarSpritesDir)) {
+            walk.filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".png"))
+                    .forEach(p -> actualPngs.add(calendarSpritesDir.relativize(p).toString().replace('\\', '/')));
+        }
+        assertEquals(expectedPngs, actualPngs, "Calendar sprites directory must match exact active sprite set");
 
         // Validate ping-pong marquee scrolling helper for long event labels.
         assertEquals(0, CalendarGridModel.marqueeOffset(60, 80, 0.0));
@@ -490,14 +522,158 @@ class CalendarKnowledgeTest {
                 "harvestfestival.calendar.sidebar_empty",
                 "harvestfestival.calendar.event_day",
                 "harvestfestival.calendar.close",
+                "harvestfestival.calendar.page.previous",
+                "harvestfestival.calendar.page.next",
+                "harvestfestival.calendar.page_indicator",
+                "harvestfestival.calendar.page_indicator_single",
                 "harvestfestival.calendar.tooltip.event_header");
+        JsonObject enLang = readJson(cl, "assets/harvestfestival/lang/en_us.json");
+        JsonObject ptLang = readJson(cl, "assets/harvestfestival/lang/pt_br.json");
         for (String langFile : List.of("assets/harvestfestival/lang/en_us.json", "assets/harvestfestival/lang/pt_br.json")) {
-            JsonObject lang = readJson(cl, langFile);
+            JsonObject lang = langFile.endsWith("en_us.json") ? enLang : ptLang;
             for (String key : newUiKeys) {
                 assertTrue(lang.has(key), "Missing translation key " + key + " in " + langFile);
                 assertFalse(lang.get(key).getAsString().isBlank(), "Blank translation key " + key + " in " + langFile);
             }
         }
+        Set<String> enCalendarKeys = new TreeSet<>();
+        enLang.keySet().stream().filter(k -> k.startsWith("harvestfestival.calendar.")).forEach(enCalendarKeys::add);
+        Set<String> ptCalendarKeys = new TreeSet<>();
+        ptLang.keySet().stream().filter(k -> k.startsWith("harvestfestival.calendar.")).forEach(ptCalendarKeys::add);
+        assertEquals(enCalendarKeys, ptCalendarKeys, "Calendar translation keys must match between en_us.json and pt_br.json");
+    }
+
+    @Test
+    void paginationCoversAllDaysPreservesWeekdaysAndLinksSidebarEvents() {
+        for (int dps : new int[]{30, 31, 36, 37, 60, 90, 300, 3000}) {
+            SeasonView view = new SeasonView(Season.SPRING, 1L);
+            Set<Integer> seenStartColumns = new HashSet<>();
+            for (int step = 0; step < 7; step++) {
+                CalendarDate firstDay = CalendarDate.of(1, view.season(), view.year(), dps);
+                int startCol = CalendarGridModel.columnIndex(firstDay.weekday());
+                seenStartColumns.add(startCol);
+
+                CalendarSnapshot snapshot = CalendarSnapshot.build(
+                        firstDay, Optional.empty(), List.of(), Map.of(), id -> false);
+                int expectedPages = CalendarGridModel.pageCount(view.season(), view.year(), dps);
+                int totalRows = CalendarGridModel.rowCount(view.season(), view.year(), dps);
+
+                if (dps <= 36) {
+                    assertEquals(1, expectedPages, "dps=" + dps + " startCol=" + startCol);
+                } else if (dps == 37) {
+                    int expected37 = startCol == 6 ? 2 : 1;
+                    assertEquals(expected37, expectedPages, "dps=37 startCol=" + startCol);
+                }
+
+                List<Integer> seenDays = new ArrayList<>(dps);
+                for (int p = 0; p < expectedPages; p++) {
+                    GridPage page = CalendarGridModel.buildPage(view, snapshot, p);
+                    assertEquals(p, page.pageIndex());
+                    assertEquals(expectedPages, page.pageCount());
+                    assertEquals(expectedPages > 1, page.isPaginated());
+                    assertEquals(p > 0, page.hasPrevious());
+                    assertEquals(p + 1 < expectedPages, page.hasNext());
+                    assertFalse(page.cells().isEmpty());
+                    assertEquals(page.cells().getFirst().day(), page.firstDay());
+                    assertEquals(page.cells().getLast().day(), page.lastDay());
+                    assertTrue(page.rowCount() >= 1 && page.rowCount() <= CalendarGridModel.MAX_ROWS_PER_PAGE);
+                    assertEquals(expectedPages > 1 ? CalendarGridModel.MAX_ROWS_PER_PAGE : totalRows, page.visibleRows());
+
+                    if (dps == 37 && startCol == 6) {
+                        if (p == 0) {
+                            assertEquals(1, page.firstDay());
+                            assertEquals(36, page.lastDay());
+                            assertEquals(6, page.rowCount());
+                        } else {
+                            assertEquals(37, page.firstDay());
+                            assertEquals(37, page.lastDay());
+                            assertEquals(1, page.cells().size());
+                            assertEquals(0, page.cells().getFirst().column());
+                            assertEquals(0, page.cells().getFirst().row());
+                            assertEquals(6, page.visibleRows());
+                        }
+                    }
+
+                    for (DayCell cell : page.cells()) {
+                        assertTrue(cell.row() >= 0 && cell.row() < CalendarGridModel.MAX_ROWS_PER_PAGE);
+                        assertEquals(CalendarGridModel.columnIndex(cell.date().weekday()), cell.column());
+                        seenDays.add(cell.day());
+                    }
+                }
+
+                assertEquals(dps, seenDays.size(), "dps=" + dps + " startCol=" + startCol);
+                for (int d = 1; d <= dps; d++) {
+                    assertEquals(d, seenDays.get(d - 1), "Gap or duplicate at day " + d + " for dps=" + dps);
+                }
+
+                List<DayCell> monthCells = CalendarGridModel.buildMonth(view, snapshot);
+                assertEquals(0, CalendarGridModel.slicePage(monthCells, totalRows, -1).pageIndex());
+                assertEquals(expectedPages - 1, CalendarGridModel.slicePage(monthCells, totalRows, expectedPages + 5).pageIndex());
+
+                view = view.next();
+            }
+            assertEquals(7, seenStartColumns.size(), "Expected all 7 start columns for dps=" + dps);
+        }
+
+        // Initial page opens on today's page for current season and page 0 for other seasons or years.
+        for (int dps : new int[]{90, 3000}) {
+            for (int todayDay : new int[]{1, dps / 2, dps}) {
+                CalendarDate today = CalendarDate.of(todayDay, Season.SUMMER, 2L, dps);
+                SeasonView currentView = SeasonView.ofDate(today);
+                int initPage = CalendarGridModel.initialPage(currentView, today);
+                assertEquals(CalendarGridModel.pageForDay(Season.SUMMER, 2L, dps, todayDay), initPage);
+
+                CalendarSnapshot snap = CalendarSnapshot.build(today, Optional.empty(), List.of(), Map.of(), id -> false);
+                GridPage page = CalendarGridModel.buildPage(currentView, snap, initPage);
+                assertEquals(1, page.cells().stream().filter(DayCell::isToday).count());
+                assertEquals(todayDay, page.cells().stream().filter(DayCell::isToday).findFirst().orElseThrow().day());
+
+                assertEquals(0, CalendarGridModel.initialPage(currentView.next(), today));
+                assertEquals(0, CalendarGridModel.initialPage(new SeasonView(Season.SUMMER, 3L), today));
+            }
+        }
+
+        // Sidebar event click resolves the exact page containing the event day and marker.
+        List<FestivalDefinition> festivals = List.of(
+                new FestivalDefinition(Identifier.parse("harvestfestival:new_years"), Season.SPRING, 1, "harvestfestival.festival.new_years"),
+                new FestivalDefinition(Identifier.parse("harvestfestival:cooking"), Season.SPRING, 22, "harvestfestival.festival.cooking"));
+        Map<Identifier, BirthdayDate> npcBirthdays = Map.of(
+                Identifier.parse("harvestfestival:jade"), new BirthdayDate(Season.SPRING, 30));
+        for (int dps : new int[]{30, 90, 300, 3000}) {
+            CalendarDate today = CalendarDate.of(1, Season.SPRING, 1L, dps);
+            CalendarSnapshot snap = CalendarSnapshot.build(
+                    today,
+                    Optional.of(new BirthdayDate(Season.SPRING, 14)),
+                    festivals,
+                    npcBirthdays,
+                    id -> true);
+            SeasonView spring = SeasonView.ofDate(today);
+            List<SeasonEvent> events = CalendarGridModel.collectSeasonEvents(spring, snap);
+            assertEquals(4, events.size());
+            for (SeasonEvent event : events) {
+                int targetPage = CalendarGridModel.pageForDay(spring.season(), spring.year(), dps, event.day());
+                GridPage page = CalendarGridModel.buildPage(spring, snap, targetPage);
+                DayCell matched = page.cells().stream()
+                        .filter(c -> c.day() == event.day())
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("Event day " + event.day() + " missing on page " + targetPage));
+                assertTrue(matched.markers().contains(event.marker()));
+                assertEquals(CalendarGridModel.columnIndex(matched.date().weekday()), matched.column());
+            }
+        }
+    }
+
+    private static Path findResourceDirectory(String relativePath) {
+        Path dir = Path.of("").toAbsolutePath().normalize();
+        while (dir != null) {
+            Path candidate = dir.resolve(relativePath);
+            if (Files.isDirectory(candidate)) {
+                return candidate;
+            }
+            dir = dir.getParent();
+        }
+        fail("Could not locate resource directory " + relativePath + " from " + Path.of("").toAbsolutePath());
+        return null;
     }
 
     private static void assertImageDimensions(ClassLoader cl, String path, int width, int height) throws Exception {

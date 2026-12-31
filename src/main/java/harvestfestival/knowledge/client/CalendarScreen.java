@@ -7,6 +7,7 @@ import harvestfestival.core.HfCore;
 import harvestfestival.knowledge.CalendarGridModel;
 import harvestfestival.knowledge.CalendarGridModel.CalendarMarker;
 import harvestfestival.knowledge.CalendarGridModel.DayCell;
+import harvestfestival.knowledge.CalendarGridModel.GridPage;
 import harvestfestival.knowledge.CalendarGridModel.SeasonEvent;
 import harvestfestival.knowledge.CalendarGridModel.SeasonView;
 import harvestfestival.knowledge.CalendarSnapshot;
@@ -21,6 +22,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -30,9 +32,6 @@ import org.jspecify.annotations.Nullable;
 
 /** Monthly seasonal calendar screen with modular nine-slice sprites, connected season borders, and scrolling events sidebar. */
 public class CalendarScreen extends Screen {
-    public static final Identifier CALENDAR_TEXTURE =
-            Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "textures/gui/calendar.png");
-
     private static final Identifier SPRITE_PANEL_FRAME = sprite("calendar/panel_frame");
     private static final Identifier SPRITE_TITLE_PLAQUE = sprite("calendar/title_plaque");
     private static final Identifier SPRITE_SEASON_PILL = sprite("calendar/season_pill");
@@ -44,6 +43,7 @@ public class CalendarScreen extends Screen {
     private static final Identifier SPRITE_ARROW_LEFT_DISABLED = sprite("calendar/arrow_left_disabled");
     private static final Identifier SPRITE_ARROW_RIGHT = sprite("calendar/arrow_right");
     private static final Identifier SPRITE_ARROW_RIGHT_HIGHLIGHT = sprite("calendar/arrow_right_highlighted");
+    private static final Identifier SPRITE_ARROW_RIGHT_DISABLED = sprite("calendar/arrow_right_disabled");
     private static final Identifier SPRITE_BTN_CLOSE = sprite("calendar/btn_close");
     private static final Identifier SPRITE_BTN_CLOSE_HIGHLIGHT = sprite("calendar/btn_close_highlighted");
     private static final Identifier SPRITE_BTN_WOOD = sprite("calendar/btn_wood");
@@ -69,6 +69,7 @@ public class CalendarScreen extends Screen {
     private static final int SIDEBAR_ROW_HEIGHT = 29;
     private static final int SIDEBAR_ROW_GAP = 2;
     private static final int SIDEBAR_ROW_STRIDE = SIDEBAR_ROW_HEIGHT + SIDEBAR_ROW_GAP;
+    private static final int PAGE_BAR_HEIGHT = 18;
 
     private static final int INK_PRIMARY = 0xFF3B2012;
     private static final int INK_MUTED = 0xFF7A5638;
@@ -77,6 +78,8 @@ public class CalendarScreen extends Screen {
 
     private CalendarSnapshot snapshot;
     private SeasonView currentView;
+    private int currentPage;
+    private @Nullable GridPage currentGridPage;
     private List<DayCell> currentCells = List.of();
     private List<SeasonEvent> seasonEvents = List.of();
     private @Nullable BirthdayDate pendingSelection;
@@ -84,6 +87,7 @@ public class CalendarScreen extends Screen {
     private int sidebarScrollOffset;
     private int hoveredSidebarDay = -1;
     private int hoveredSidebarIndex = -1;
+    private int highlightedEventDay = -1;
     private int hoveredRowTicks;
     private @Nullable CloseButton closeButton;
 
@@ -98,6 +102,7 @@ public class CalendarScreen extends Screen {
     private int calendarBoxH;
     private int gridStartX;
     private int gridStartY;
+    private int pageBarY;
     private int seasonPillX;
     private int sidebarX;
     private int sidebarY;
@@ -116,6 +121,7 @@ public class CalendarScreen extends Screen {
         super(Component.translatable("block.harvestfestival.calendar"));
         this.snapshot = snapshot;
         this.currentView = SeasonView.ofDate(snapshot.currentDate());
+        this.currentPage = CalendarGridModel.initialPage(this.currentView, snapshot.currentDate());
     }
 
     public void updateSnapshot(CalendarSnapshot updated) {
@@ -144,28 +150,38 @@ public class CalendarScreen extends Screen {
 
     @Override
     protected void init() {
-        this.rows = CalendarGridModel.rowCount(
-                this.currentView.season(),
-                this.currentView.year(),
-                this.snapshot.currentDate().daysPerSeason());
+        int daysPerSeason = this.snapshot.currentDate().daysPerSeason();
+        List<DayCell> monthCells = CalendarGridModel.buildMonth(this.currentView, this.snapshot);
+        int totalRows = CalendarGridModel.rowCount(this.currentView.season(), this.currentView.year(), daysPerSeason);
+        GridPage page = CalendarGridModel.slicePage(monthCells, totalRows, this.currentPage);
+        this.currentGridPage = page;
+        this.currentPage = page.pageIndex();
+        this.currentCells = page.cells();
+        this.seasonEvents = CalendarGridModel.collectSeasonEvents(monthCells);
+
+        this.rows = page.visibleRows();
         this.extraRowHeight = Math.max(0, this.rows - 5) * CELL_STRIDE_Y;
-        this.panelHeight = BASE_PANEL_HEIGHT + this.extraRowHeight;
+        int extraPageBarHeight = page.isPaginated() ? PAGE_BAR_HEIGHT : 0;
+        this.panelHeight = BASE_PANEL_HEIGHT + this.extraRowHeight + extraPageBarHeight;
         int footerReserve = this.snapshot.canChooseBirthday() ? 24 : 12;
         this.leftPos = (this.width - PANEL_WIDTH) / 2;
-        this.topPos = Math.max(16, (this.height - (this.panelHeight + footerReserve)) / 2 + 4);
+        boolean compactTop = page.isPaginated() && (this.panelHeight + footerReserve + 20 > this.height);
+        this.topPos = Math.max(compactTop ? 8 : 16,
+                (this.height - (this.panelHeight + footerReserve)) / 2 + (compactTop ? 0 : 4));
 
         this.calendarBoxX = this.leftPos + 11;
         this.calendarBoxY = this.topPos + 37;
         this.calendarBoxW = 192;
-        this.calendarBoxH = 154 + this.extraRowHeight;
+        this.calendarBoxH = 154 + this.extraRowHeight + extraPageBarHeight;
         this.gridStartX = this.calendarBoxX + 6;
         this.gridStartY = this.calendarBoxY + 19;
+        this.pageBarY = this.calendarBoxY + 177;
         this.seasonPillX = this.calendarBoxX + (this.calendarBoxW - SEASON_PILL_WIDTH) / 2;
 
         this.sidebarX = this.leftPos + 209;
         this.sidebarY = this.topPos + 34;
         this.sidebarW = 128;
-        this.sidebarH = 157 + this.extraRowHeight;
+        this.sidebarH = 157 + this.extraRowHeight + extraPageBarHeight;
         this.sidebarHeaderX = this.leftPos + 212;
         this.sidebarHeaderY = this.topPos + 37;
         this.sidebarHeaderW = 122;
@@ -175,8 +191,6 @@ public class CalendarScreen extends Screen {
         this.sidebarListW = this.sidebarW - 10;
         this.sidebarListH = this.sidebarH - 27;
 
-        this.currentCells = CalendarGridModel.buildMonth(this.currentView, this.snapshot);
-        this.seasonEvents = CalendarGridModel.collectSeasonEvents(this.currentView, this.snapshot);
         clampSidebarScroll();
 
         NavArrowButton prevButton = new NavArrowButton(
@@ -202,8 +216,27 @@ public class CalendarScreen extends Screen {
             this.addRenderableWidget(new DayCellButton(cellX, cellY, cell));
         }
 
+        if (page.isPaginated()) {
+            NavArrowButton prevPageButton = new NavArrowButton(
+                    this.calendarBoxX + 6,
+                    this.pageBarY,
+                    true,
+                    Component.translatable("harvestfestival.calendar.page.previous"),
+                    () -> changePage(this.currentPage - 1));
+            prevPageButton.active = page.hasPrevious();
+            this.addRenderableWidget(prevPageButton);
+
+            NavArrowButton nextPageButton = new NavArrowButton(
+                    this.calendarBoxX + this.calendarBoxW - 22,
+                    this.pageBarY,
+                    false,
+                    Component.translatable("harvestfestival.calendar.page.next"),
+                    () -> changePage(this.currentPage + 1));
+            nextPageButton.active = page.hasNext();
+            this.addRenderableWidget(nextPageButton);
+        }
+
         if (this.snapshot.canChooseBirthday()) {
-            int daysPerSeason = this.snapshot.currentDate().daysPerSeason();
             Component buttonLabel = this.pendingSelection == null
                     ? Component.translatable("harvestfestival.calendar.birthday.select_prompt")
                     : Component.translatable(
@@ -241,10 +274,25 @@ public class CalendarScreen extends Screen {
             return;
         }
         this.currentView = nextView;
+        this.currentPage = CalendarGridModel.initialPage(nextView, this.snapshot.currentDate());
         this.sidebarScrollOffset = 0;
         this.hoveredSidebarDay = -1;
         this.hoveredSidebarIndex = -1;
+        this.highlightedEventDay = -1;
         this.hoveredRowTicks = 0;
+        this.rebuildWidgets();
+    }
+
+    private void changePage(int nextPage) {
+        if (this.currentGridPage == null || !this.currentGridPage.isPaginated()) {
+            return;
+        }
+        int clamped = Math.clamp(nextPage, 0, this.currentGridPage.pageCount() - 1);
+        if (clamped == this.currentPage) {
+            return;
+        }
+        this.currentPage = clamped;
+        this.highlightedEventDay = -1;
         this.rebuildWidgets();
     }
 
@@ -258,6 +306,29 @@ public class CalendarScreen extends Screen {
     }
 
     @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (super.mouseClicked(event, doubleClick)) {
+            return true;
+        }
+        if (event.button() == 0) {
+            int idx = sidebarEventIndexAt(event.x(), event.y());
+            if (idx >= 0) {
+                int targetDay = this.seasonEvents.get(idx).day();
+                int daysPerSeason = this.snapshot.currentDate().daysPerSeason();
+                int targetPage = CalendarGridModel.pageForDay(
+                        this.currentView.season(), this.currentView.year(), daysPerSeason, targetDay);
+                this.highlightedEventDay = targetDay;
+                if (targetPage != this.currentPage) {
+                    this.currentPage = targetPage;
+                    this.rebuildWidgets();
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (mouseX >= this.sidebarX && mouseX < this.sidebarX + this.sidebarW
                 && mouseY >= this.sidebarY && mouseY < this.sidebarY + this.sidebarH) {
@@ -266,8 +337,21 @@ public class CalendarScreen extends Screen {
                 int step = 18;
                 this.sidebarScrollOffset = Math.clamp(
                         this.sidebarScrollOffset - (int) Math.signum(scrollY) * step, 0, max);
+            }
+            return true;
+        }
+        if (this.currentGridPage != null && this.currentGridPage.isPaginated()
+                && mouseX >= this.calendarBoxX && mouseX < this.calendarBoxX + this.calendarBoxW
+                && mouseY >= this.calendarBoxY && mouseY < this.calendarBoxY + this.calendarBoxH) {
+            if (scrollY > 0.0 && this.currentGridPage.hasPrevious()) {
+                changePage(this.currentPage - 1);
                 return true;
             }
+            if (scrollY < 0.0 && this.currentGridPage.hasNext()) {
+                changePage(this.currentPage + 1);
+                return true;
+            }
+            return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
@@ -283,6 +367,18 @@ public class CalendarScreen extends Screen {
         } else if (key == InputConstants.KEY_RIGHT || key == InputConstants.KEY_D) {
             changeSeason(this.currentView.next());
             return true;
+        } else if (key == InputConstants.KEY_PAGEUP) {
+            if (this.currentGridPage != null && this.currentGridPage.isPaginated()
+                    && this.currentGridPage.hasPrevious()) {
+                changePage(this.currentPage - 1);
+                return true;
+            }
+        } else if (key == InputConstants.KEY_PAGEDOWN) {
+            if (this.currentGridPage != null && this.currentGridPage.isPaginated()
+                    && this.currentGridPage.hasNext()) {
+                changePage(this.currentPage + 1);
+                return true;
+            }
         }
         return super.keyPressed(event);
     }
@@ -313,6 +409,26 @@ public class CalendarScreen extends Screen {
                 this.calendarBoxX + this.calendarBoxW - 5, this.calendarBoxY + 17, DIVIDER_COLOR);
 
         renderEmptyGridSlots(graphics);
+
+        if (this.currentGridPage != null && this.currentGridPage.isPaginated()) {
+            graphics.fill(this.calendarBoxX + 5, this.calendarBoxY + 175,
+                    this.calendarBoxX + this.calendarBoxW - 5, this.calendarBoxY + 176, DIVIDER_COLOR);
+            Component pageLabel = this.currentGridPage.firstDay() == this.currentGridPage.lastDay()
+                    ? Component.translatable(
+                            "harvestfestival.calendar.page_indicator_single",
+                            this.currentGridPage.firstDay(),
+                            this.currentGridPage.pageIndex() + 1,
+                            this.currentGridPage.pageCount())
+                    : Component.translatable(
+                            "harvestfestival.calendar.page_indicator",
+                            this.currentGridPage.firstDay(),
+                            this.currentGridPage.lastDay(),
+                            this.currentGridPage.pageIndex() + 1,
+                            this.currentGridPage.pageCount());
+            String clippedPage = clipToWidth(pageLabel.getString(), this.calendarBoxW - 50);
+            int pageLabelX = this.calendarBoxX + (this.calendarBoxW - this.font.width(clippedPage)) / 2;
+            graphics.text(this.font, clippedPage, pageLabelX, this.pageBarY + 4, INK_PRIMARY, false);
+        }
 
         // 3. Season pill + header text
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_SEASON_PILL,
@@ -407,20 +523,24 @@ public class CalendarScreen extends Screen {
         }
     }
 
-    private void updateHoveredSidebarDay(int mouseX, int mouseY) {
-        int nextIndex = -1;
-        int nextDay = -1;
-        if (!this.seasonEvents.isEmpty()
-                && mouseX >= this.sidebarListX && mouseX < this.sidebarListX + this.sidebarListW
-                && mouseY >= this.sidebarListY && mouseY < this.sidebarListY + this.sidebarListH) {
-            int relativeY = (mouseY - this.sidebarListY) + this.sidebarScrollOffset;
-            int index = relativeY / SIDEBAR_ROW_STRIDE;
-            int withinRow = relativeY % SIDEBAR_ROW_STRIDE;
-            if (index >= 0 && index < this.seasonEvents.size() && withinRow < SIDEBAR_ROW_HEIGHT) {
-                nextIndex = index;
-                nextDay = this.seasonEvents.get(index).day();
-            }
+    private int sidebarEventIndexAt(double mouseX, double mouseY) {
+        if (this.seasonEvents.isEmpty()
+                || mouseX < this.sidebarListX || mouseX >= this.sidebarListX + this.sidebarListW
+                || mouseY < this.sidebarListY || mouseY >= this.sidebarListY + this.sidebarListH) {
+            return -1;
         }
+        int relativeY = (int) (mouseY - this.sidebarListY) + this.sidebarScrollOffset;
+        int index = relativeY / SIDEBAR_ROW_STRIDE;
+        int withinRow = relativeY % SIDEBAR_ROW_STRIDE;
+        if (index >= 0 && index < this.seasonEvents.size() && withinRow < SIDEBAR_ROW_HEIGHT) {
+            return index;
+        }
+        return -1;
+    }
+
+    private void updateHoveredSidebarDay(int mouseX, int mouseY) {
+        int nextIndex = sidebarEventIndexAt(mouseX, mouseY);
+        int nextDay = nextIndex >= 0 ? this.seasonEvents.get(nextIndex).day() : -1;
         if (nextIndex != this.hoveredSidebarIndex) {
             this.hoveredSidebarIndex = nextIndex;
             this.hoveredRowTicks = 0;
@@ -465,7 +585,8 @@ public class CalendarScreen extends Screen {
                 }
                 int rowX = this.sidebarListX;
                 boolean hoveredRow = i == this.hoveredSidebarIndex;
-                boolean highlighted = event.day() == this.hoveredSidebarDay;
+                boolean highlighted = event.day() == this.hoveredSidebarDay
+                        || event.day() == this.highlightedEventDay;
                 if (highlighted) {
                     graphics.fill(rowX, rowY, rowX + rowContentWidth, rowY + SIDEBAR_ROW_HEIGHT, 0x38D4A24C);
                     graphics.outline(rowX, rowY, rowContentWidth, SIDEBAR_ROW_HEIGHT, 0x88B8843B);
@@ -565,7 +686,7 @@ public class CalendarScreen extends Screen {
         protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             Identifier sprite;
             if (!this.active) {
-                sprite = SPRITE_ARROW_LEFT_DISABLED;
+                sprite = this.left ? SPRITE_ARROW_LEFT_DISABLED : SPRITE_ARROW_RIGHT_DISABLED;
             } else if (this.isHoveredOrFocused()) {
                 sprite = this.left ? SPRITE_ARROW_LEFT_HIGHLIGHT : SPRITE_ARROW_RIGHT_HIGHLIGHT;
             } else {
@@ -670,8 +791,10 @@ public class CalendarScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            boolean clickedEventHighlight = CalendarScreen.this.highlightedEventDay == this.cell.day();
             boolean highlighted = this.isHoveredOrFocused()
-                    || CalendarScreen.this.hoveredSidebarDay == this.cell.day();
+                    || CalendarScreen.this.hoveredSidebarDay == this.cell.day()
+                    || clickedEventHighlight;
             Optional<CalendarMarker> primary = CalendarGridModel.primaryMarker(this.cell);
 
             Identifier slotSprite;
@@ -689,13 +812,16 @@ public class CalendarScreen extends Screen {
                     this.getX(), this.getY(), CELL_SIZE, CELL_SIZE);
 
             int daysPerSeason = CalendarScreen.this.snapshot.currentDate().daysPerSeason();
-            if (CalendarScreen.this.snapshot.canChooseBirthday()
+            boolean birthdaySelected = CalendarScreen.this.snapshot.canChooseBirthday()
                     && CalendarScreen.this.pendingSelection != null
                     && CalendarScreen.this.pendingSelection.season() == CalendarScreen.this.currentView.season()
-                    && CalendarScreen.this.pendingSelection.dayFor(daysPerSeason) == this.cell.day()) {
+                    && CalendarScreen.this.pendingSelection.dayFor(daysPerSeason) == this.cell.day();
+            if (birthdaySelected) {
                 graphics.fill(this.getX() + 1, this.getY() + 1,
                         this.getX() + CELL_SIZE - 1, this.getY() + CELL_SIZE - 1, 0x334CAF50);
                 graphics.outline(this.getX(), this.getY(), CELL_SIZE, CELL_SIZE, 0xFF4CAF50);
+            } else if (clickedEventHighlight) {
+                graphics.outline(this.getX(), this.getY(), CELL_SIZE, CELL_SIZE, 0xFFD99B26);
             }
 
             // Badges rendered in top-right (and bottom-right if overlapping today's star), clear of centered day digits.
@@ -714,9 +840,20 @@ public class CalendarScreen extends Screen {
 
             String dayString = Integer.toString(this.cell.day());
             int textW = CalendarScreen.this.font.width(dayString);
-            int textX = this.getX() + (CELL_SIZE - textW) / 2;
-            int textY = this.getY() + 8;
-            graphics.text(CalendarScreen.this.font, dayString, textX, textY, INK_PRIMARY, false);
+            if (textW <= CELL_SIZE - 4) {
+                int textX = this.getX() + (CELL_SIZE - textW) / 2;
+                int textY = this.getY() + 8;
+                graphics.text(CalendarScreen.this.font, dayString, textX, textY, INK_PRIMARY, false);
+            } else {
+                float scale = (CELL_SIZE - 6) / (float) textW;
+                float cx = this.getX() + (CELL_SIZE - textW * scale) / 2.0F;
+                float cy = this.getY() + (CELL_SIZE - CalendarScreen.this.font.lineHeight * scale) / 2.0F + 0.5F;
+                graphics.pose().pushMatrix();
+                graphics.pose().translate(cx, cy);
+                graphics.pose().scale(scale, scale);
+                graphics.text(CalendarScreen.this.font, dayString, 0, 0, INK_PRIMARY, false);
+                graphics.pose().popMatrix();
+            }
 
             // Strictly show tooltip ONLY on days with events; empty days show hover sprite and no tooltip.
             if (this.isHovered() && CalendarGridModel.hasTooltip(this.cell)) {
@@ -762,6 +899,7 @@ public class CalendarScreen extends Screen {
 
         @Override
         public void onPress(InputWithModifiers input) {
+            CalendarScreen.this.highlightedEventDay = -1;
             if (CalendarScreen.this.snapshot.canChooseBirthday() && !CalendarScreen.this.awaitingBirthdayResponse) {
                 int daysPerSeason = CalendarScreen.this.snapshot.currentDate().daysPerSeason();
                 int baseDay = CalendarDate.unscaleDay(this.cell.day(), daysPerSeason);

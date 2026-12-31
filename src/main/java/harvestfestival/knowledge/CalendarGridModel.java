@@ -13,6 +13,8 @@ import org.jspecify.annotations.Nullable;
 
 /** Pure calendar grid layout, season navigation, and per-day event aggregation rules. */
 public final class CalendarGridModel {
+    public static final int MAX_ROWS_PER_PAGE = 6;
+
     private static final String[] WEEKDAY_KEYS = {
         "harvestfestival.calendar.sun",
         "harvestfestival.calendar.mon",
@@ -44,6 +46,76 @@ public final class CalendarGridModel {
     public static int rowCount(Season season, long year, int daysPerSeason) {
         CalendarDate firstDay = CalendarDate.of(1, season, year, daysPerSeason);
         return (columnIndex(firstDay.weekday()) + daysPerSeason + 6) / 7;
+    }
+
+    public static int pageCount(Season season, long year, int daysPerSeason) {
+        int totalRows = rowCount(season, year, daysPerSeason);
+        return Math.max(1, (totalRows + MAX_ROWS_PER_PAGE - 1) / MAX_ROWS_PER_PAGE);
+    }
+
+    public static int pageForDay(Season season, long year, int daysPerSeason, int day) {
+        Objects.requireNonNull(season, "season");
+        if (daysPerSeason < CalendarDate.MIN_DAYS_PER_SEASON || daysPerSeason > CalendarDate.MAX_DAYS_PER_SEASON) {
+            throw new IllegalArgumentException("Days per season must be in "
+                    + CalendarDate.MIN_DAYS_PER_SEASON + ".." + CalendarDate.MAX_DAYS_PER_SEASON + ": " + daysPerSeason);
+        }
+        if (day < 1 || day > daysPerSeason) {
+            throw new IllegalArgumentException("Day out of range: " + day);
+        }
+        int startColumn = columnIndex(CalendarDate.of(1, season, year, daysPerSeason).weekday());
+        int globalRow = (startColumn + day - 1) / 7;
+        return globalRow / MAX_ROWS_PER_PAGE;
+    }
+
+    public static int initialPage(SeasonView view, CalendarDate today) {
+        Objects.requireNonNull(view, "view");
+        Objects.requireNonNull(today, "today");
+        if (SeasonView.ofDate(today).equals(view)) {
+            return pageForDay(view.season(), view.year(), today.daysPerSeason(), today.day());
+        }
+        return 0;
+    }
+
+    public static GridPage buildPage(SeasonView view, CalendarSnapshot snapshot, int pageIndex) {
+        Objects.requireNonNull(view, "view");
+        Objects.requireNonNull(snapshot, "snapshot");
+        List<DayCell> monthCells = buildMonth(view, snapshot);
+        int totalRows = rowCount(view.season(), view.year(), snapshot.currentDate().daysPerSeason());
+        return slicePage(monthCells, totalRows, pageIndex);
+    }
+
+    public static GridPage slicePage(List<DayCell> monthCells, int totalRows, int pageIndex) {
+        Objects.requireNonNull(monthCells, "monthCells");
+        if (monthCells.isEmpty()) {
+            throw new IllegalArgumentException("monthCells must not be empty");
+        }
+        if (totalRows < 1) {
+            throw new IllegalArgumentException("totalRows must be >= 1: " + totalRows);
+        }
+        int pages = Math.max(1, (totalRows + MAX_ROWS_PER_PAGE - 1) / MAX_ROWS_PER_PAGE);
+        int clampedPage = Math.clamp(pageIndex, 0, pages - 1);
+        int startRow = clampedPage * MAX_ROWS_PER_PAGE;
+        int endRowExclusive = Math.min(totalRows, startRow + MAX_ROWS_PER_PAGE);
+
+        List<DayCell> pageCells = new ArrayList<>();
+        for (DayCell cell : monthCells) {
+            if (cell.row() >= startRow && cell.row() < endRowExclusive) {
+                pageCells.add(new DayCell(
+                        cell.day(),
+                        cell.date(),
+                        cell.column(),
+                        cell.row() - startRow,
+                        cell.isToday(),
+                        cell.markers()));
+            }
+        }
+        return new GridPage(
+                clampedPage,
+                pages,
+                endRowExclusive - startRow,
+                pageCells.getFirst().day(),
+                pageCells.getLast().day(),
+                pageCells);
     }
 
     public static List<DayCell> buildMonth(SeasonView view, CalendarSnapshot snapshot) {
@@ -175,8 +247,13 @@ public final class CalendarGridModel {
     public static List<SeasonEvent> collectSeasonEvents(SeasonView view, CalendarSnapshot snapshot) {
         Objects.requireNonNull(view, "view");
         Objects.requireNonNull(snapshot, "snapshot");
+        return collectSeasonEvents(buildMonth(view, snapshot));
+    }
+
+    public static List<SeasonEvent> collectSeasonEvents(List<DayCell> monthCells) {
+        Objects.requireNonNull(monthCells, "monthCells");
         List<SeasonEvent> events = new ArrayList<>();
-        for (DayCell cell : buildMonth(view, snapshot)) {
+        for (DayCell cell : monthCells) {
             if (cell.markers().isEmpty()) {
                 continue;
             }
@@ -328,6 +405,54 @@ public final class CalendarGridModel {
         public DayCell {
             Objects.requireNonNull(date, "date");
             markers = List.copyOf(Objects.requireNonNull(markers, "markers"));
+        }
+    }
+
+    public record GridPage(
+            int pageIndex,
+            int pageCount,
+            int rowCount,
+            int firstDay,
+            int lastDay,
+            List<DayCell> cells
+    ) {
+        public GridPage {
+            if (pageCount < 1) {
+                throw new IllegalArgumentException("pageCount must be >= 1: " + pageCount);
+            }
+            if (pageIndex < 0 || pageIndex >= pageCount) {
+                throw new IllegalArgumentException("pageIndex out of range: " + pageIndex + " / " + pageCount);
+            }
+            if (rowCount < 1 || rowCount > MAX_ROWS_PER_PAGE) {
+                throw new IllegalArgumentException("rowCount out of range: " + rowCount);
+            }
+            Objects.requireNonNull(cells, "cells");
+            if (cells.isEmpty()) {
+                throw new IllegalArgumentException("cells must not be empty");
+            }
+            cells = List.copyOf(cells);
+            if (firstDay != cells.getFirst().day()) {
+                throw new IllegalArgumentException("firstDay mismatch: " + firstDay + " vs " + cells.getFirst().day());
+            }
+            if (lastDay != cells.getLast().day()) {
+                throw new IllegalArgumentException("lastDay mismatch: " + lastDay + " vs " + cells.getLast().day());
+            }
+        }
+
+        public boolean isPaginated() {
+            return pageCount > 1;
+        }
+
+        public int visibleRows() {
+            return isPaginated() ? MAX_ROWS_PER_PAGE : rowCount;
+        }
+
+        public boolean hasPrevious() {
+            return pageIndex > 0;
+        }
+
+        public boolean hasNext() {
+            return pageIndex + 1 < pageCount;
         }
     }
 }

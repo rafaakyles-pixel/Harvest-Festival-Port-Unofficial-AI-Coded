@@ -73,6 +73,9 @@
       { "season": "spring", "weekday": "saturday", "time": 22000, "location": "fisher.upstairs", "distance": 8.0 }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "fisher.upstairs", "distance": 8.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "park.customer", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "fisher.upstairs", "distance": 8.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "fisher.upstairs", "distance": 8.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.customer", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "fisher.upstairs", "distance": 8.0 },

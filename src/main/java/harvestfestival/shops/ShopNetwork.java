@@ -35,6 +35,11 @@ public final class ShopNetwork {
             public boolean canSell(Identifier npcId) {
                 return ShopRegistry.INSTANCE.findByNpc(npcId).map(ShopDefinition::canSell).orElse(false);
             }
+
+            @Override
+            public boolean canSell(Identifier npcId, Optional<FestivalDefinition> activeFestival) {
+                return ShopRegistry.INSTANCE.findForNpc(npcId, activeFestival).map(ShopDefinition::canSell).orElse(false);
+            }
         });
         NpcChatHooks.setOpenShopPayloadFactory(RequestOpenShopPayload::new);
         NpcChatHooks.setOpenShopModePayloadFactory(RequestOpenShopPayload::new);

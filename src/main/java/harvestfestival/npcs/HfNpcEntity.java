@@ -764,7 +764,7 @@ public class HfNpcEntity extends PathfinderMob {
         boolean shopOpen = server != null
                 && NpcChatHooks.isShopOpen(
                         id, WorldCalendar.get(server), WorldCalendar.timeOfDay(server), completedQuests, activeFestival);
-        boolean shopCanSell = shopOpen && NpcChatHooks.canSellToShop(id);
+        boolean shopCanSell = shopOpen && NpcChatHooks.canSellToShop(id, activeFestival);
         boolean closedForFestival = server != null
                 && !shopOpen
                 && NpcChatHooks.hasShop(id)

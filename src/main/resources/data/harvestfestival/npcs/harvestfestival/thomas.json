@@ -52,6 +52,9 @@
       { "season": "spring", "weekday": "monday", "time": 22000, "location": "townhall.bedroom.adult" }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "townhall.bedroom.adult", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "park.spruce", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "townhall.bedroom.adult", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "townhall.bedroom.adult", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.spruce", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "townhall.bedroom.adult", "distance": 5.0 },

@@ -7,5 +7,5 @@
   "length": 2,
   "requires_building": "harvestfestival:poultry_farm",
   "note": "harvestfestival:festival_chicken",
-  "playable": false
+  "playable": true
 }

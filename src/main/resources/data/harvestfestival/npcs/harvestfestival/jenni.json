@@ -72,6 +72,9 @@
       { "season": "spring", "weekday": "saturday", "time": 22000, "location": "pond.back", "distance": 20.0 }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "market.bedroom", "distance": 4.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "park.centre", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "market.bedroom", "distance": 4.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "market.bedroom", "distance": 4.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.centre", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "market.bedroom", "distance": 4.0 },

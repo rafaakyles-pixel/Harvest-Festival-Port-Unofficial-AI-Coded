@@ -1,0 +1,24 @@
+{
+  "id": "harvestfestival:chicken_mfc",
+  "npc": "harvestfestival:liara",
+  "festival": "harvestfestival:chicken",
+  "name_key": "harvestfestival.shop.mfc",
+  "hours": [
+    { "weekday": "sunday", "open": 6000, "close": 18000 },
+    { "weekday": "monday", "open": 6000, "close": 18000 },
+    { "weekday": "tuesday", "open": 6000, "close": 18000 },
+    { "weekday": "wednesday", "open": 6000, "close": 18000 },
+    { "weekday": "thursday", "open": 6000, "close": 18000 },
+    { "weekday": "friday", "open": 6000, "close": 18000 },
+    { "weekday": "saturday", "open": 6000, "close": 18000 }
+  ],
+  "listings": [
+    { "id": "cooked_chicken", "item": "minecraft:cooked_chicken", "cost": 250, "stock": 20 },
+    { "id": "baked_potato", "item": "minecraft:baked_potato", "cost": 150, "stock": 20 },
+    { "id": "tomato", "item": "harvestfestival:tomato", "cost": 50, "stock": 20 },
+    { "id": "egg_small", "item": "harvestfestival:egg", "size": "small", "cost": 50, "stock": 5 },
+    { "id": "egg_medium", "item": "harvestfestival:egg", "size": "medium", "cost": 100, "stock": 5 },
+    { "id": "orange", "item": "harvestfestival:orange", "cost": 200, "stock": 8 },
+    { "id": "apple", "item": "minecraft:apple", "cost": 100, "stock": 8 }
+  ]
+}

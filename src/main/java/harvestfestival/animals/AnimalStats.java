@@ -344,6 +344,20 @@ public record AnimalStats(
                 this.thrown, this.lastProcessedCycle);
     }
 
+    /** Marks this animal as a contest winner (golden), guaranteeing large products at high happiness. */
+    public AnimalStats withGolden() {
+        if (!this.domesticated || this.golden) {
+            return this;
+        }
+        return withState(
+                this.currentLifespan, this.daysNotFed, this.beenLoved, this.happiness,
+                this.isSick, this.wasSick, this.hasDied,
+                this.daysPassed, this.productsPerDay, this.producedProducts,
+                true, this.treated, this.genericTreats, this.typeTreats,
+                this.wasOutsideInSun, this.cleanliness, this.pregnant, this.daysPregnant,
+                this.thrown, this.lastProcessedCycle);
+    }
+
     public AnimalStats withOwner(@Nullable UUID newOwner) {
         return new AnimalStats(
                 this.domesticated, this.species, Optional.ofNullable(newOwner),

@@ -253,6 +253,11 @@ public final class HarvestFestival {
         harvestfestival.npcs.NpcChatHooks.registerOptionHandler(
                 harvestfestival.quests.FestivalService::handleOption);
         harvestfestival.quests.FestivalService.registerEvents();
+        harvestfestival.npcs.NpcChatHooks.registerExtraOptionsProvider(
+                harvestfestival.quests.AnimalContestService::collectOptions);
+        harvestfestival.npcs.NpcChatHooks.registerOptionHandler(
+                harvestfestival.quests.AnimalContestService::handleOption);
+        harvestfestival.quests.AnimalContestService.registerEvents();
         harvestfestival.knowledge.FestivalLifecycleManager.registerEvents();
         harvestfestival.calendar.FestivalData.setTownResolver((level, pos) -> {
             harvestfestival.town.TownSavedData townData = harvestfestival.town.TownSavedData.get(level);
@@ -467,6 +472,161 @@ public final class HarvestFestival {
             public void markTownFestivalCompleted(
                     net.minecraft.server.level.ServerLevel level, java.util.UUID townId) {
                 harvestfestival.town.TownSavedData.get(level).markFestivalCompletedToday(townId);
+            }
+
+            private harvestfestival.animals.AnimalSpecies toAnimalSpecies(ContestSpecies species) {
+                return switch (species) {
+                    case CHICKEN -> harvestfestival.animals.AnimalSpecies.CHICKEN;
+                    case COW -> harvestfestival.animals.AnimalSpecies.COW;
+                    case SHEEP -> harvestfestival.animals.AnimalSpecies.SHEEP;
+                };
+            }
+
+            private ContestAnimalSnapshot toSnapshot(net.minecraft.world.entity.Entity entity) {
+                var stats = harvestfestival.animals.AnimalContent.getStats(entity);
+                return new ContestAnimalSnapshot(
+                        entity.getUUID(),
+                        entity.getDisplayName().getString(),
+                        stats.happiness(),
+                        stats.species().isLivestock(),
+                        stats.hasEaten(),
+                        stats.treated(),
+                        stats.isClean(),
+                        stats.beenLoved(),
+                        stats.isSick());
+            }
+
+            @Override
+            public java.util.Optional<ContestAnimalSnapshot> findClosestManagedAnimal(
+                    net.minecraft.server.level.ServerLevel level,
+                    net.minecraft.core.BlockPos center,
+                    double radius,
+                    ContestSpecies species,
+                    java.util.UUID preferOwner,
+                    java.util.Set<java.util.UUID> excludedIds) {
+                var targetSpecies = toAnimalSpecies(species);
+                var box = new net.minecraft.world.phys.AABB(center).inflate(radius);
+                var candidates = level.getEntitiesOfClass(
+                        net.minecraft.world.entity.LivingEntity.class, box, entity ->
+                                entity.isAlive()
+                                        && (excludedIds == null || !excludedIds.contains(entity.getUUID()))
+                                        && harvestfestival.animals.AnimalContent.isManaged(entity)
+                                        && harvestfestival.animals.AnimalSpecies.resolveForEntity(entity)
+                                                .map(targetSpecies::equals).orElse(false));
+                net.minecraft.world.entity.LivingEntity bestOwned = null;
+                double bestOwnedDist = Double.MAX_VALUE;
+                net.minecraft.world.entity.LivingEntity bestAny = null;
+                double bestAnyDist = Double.MAX_VALUE;
+                for (var entity : candidates) {
+                    double dist = entity.distanceToSqr(center.getX() + 0.5D, center.getY(), center.getZ() + 0.5D);
+                    if (dist < bestAnyDist) {
+                        bestAnyDist = dist;
+                        bestAny = entity;
+                    }
+                    if (preferOwner != null) {
+                        var ownerOpt = harvestfestival.animals.AnimalContent.getStats(entity).owner();
+                        if (ownerOpt.isPresent() && ownerOpt.get().equals(preferOwner) && dist < bestOwnedDist) {
+                            bestOwnedDist = dist;
+                            bestOwned = entity;
+                        }
+                    }
+                }
+                var chosen = bestOwned != null ? bestOwned : bestAny;
+                return chosen != null ? java.util.Optional.of(toSnapshot(chosen)) : java.util.Optional.empty();
+            }
+
+            @Override
+            public java.util.Optional<ContestAnimalSnapshot> inspectManagedAnimal(
+                    net.minecraft.server.level.ServerLevel level,
+                    java.util.UUID entityId,
+                    ContestSpecies species) {
+                if (level == null || entityId == null) {
+                    return java.util.Optional.empty();
+                }
+                var entity = level.getEntity(entityId);
+                if (entity == null || !entity.isAlive() || !harvestfestival.animals.AnimalContent.isManaged(entity)) {
+                    return java.util.Optional.empty();
+                }
+                var targetSpecies = toAnimalSpecies(species);
+                boolean match = harvestfestival.animals.AnimalSpecies.resolveForEntity(entity)
+                        .map(targetSpecies::equals).orElse(false);
+                return match ? java.util.Optional.of(toSnapshot(entity)) : java.util.Optional.empty();
+            }
+
+            @Override
+            public java.util.Optional<java.util.UUID> spawnTemporaryContestAnimal(
+                    net.minecraft.server.level.ServerLevel level,
+                    net.minecraft.core.BlockPos pos,
+                    ContestSpecies species,
+                    String customName,
+                    int randomHappiness) {
+                var targetSpecies = toAnimalSpecies(species);
+                net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type =
+                        switch (species) {
+                            case CHICKEN -> harvestfestival.animals.AnimalContent.CHICKEN.get();
+                            case COW -> harvestfestival.animals.AnimalContent.COW.get();
+                            case SHEEP -> harvestfestival.animals.AnimalContent.SHEEP.get();
+                        };
+                var entity = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                if (entity == null) {
+                    return java.util.Optional.empty();
+                }
+                entity.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+                entity.setCustomName(net.minecraft.network.chat.Component.literal(customName));
+                entity.setInvulnerable(true);
+                var stats = harvestfestival.animals.AnimalStats.createDefault(targetSpecies, null)
+                        .affectHappiness(randomHappiness).stats()
+                        .recordProduced(harvestfestival.animals.AnimalStats.MAX_PRODUCTS_PER_DAY)
+                        .markDead();
+                harvestfestival.animals.AnimalContent.setStats(entity, stats);
+                if (!level.addFreshEntity(entity)) {
+                    return java.util.Optional.empty();
+                }
+                return java.util.Optional.of(entity.getUUID());
+            }
+
+            @Override
+            public void discardContestEntity(
+                    net.minecraft.server.level.ServerLevel level, java.util.UUID entityId) {
+                if (level == null || entityId == null) {
+                    return;
+                }
+                var entity = level.getEntity(entityId);
+                if (entity != null) {
+                    entity.discard();
+                }
+            }
+
+            @Override
+            public void rewardContestAnimal(
+                    net.minecraft.server.level.ServerLevel level,
+                    java.util.UUID entityId,
+                    int happinessBonus,
+                    boolean markGolden) {
+                if (level == null || entityId == null) {
+                    return;
+                }
+                var entity = level.getEntity(entityId);
+                if (entity != null && harvestfestival.animals.AnimalContent.isManaged(entity)) {
+                    var stats = harvestfestival.animals.AnimalContent.getStats(entity)
+                            .affectHappiness(happinessBonus).stats();
+                    if (markGolden) {
+                        stats = stats.withGolden();
+                    }
+                    harvestfestival.animals.AnimalContent.setStats(entity, stats);
+                }
+            }
+
+            @Override
+            public net.minecraft.world.item.ItemStack createSizeableReward(
+                    ContestSpecies species, harvestfestival.core.SizeableSize size, int count) {
+                var item = switch (species) {
+                    case CHICKEN -> harvestfestival.animals.AnimalContent.EGG.get();
+                    case COW -> harvestfestival.animals.AnimalContent.MILK.get();
+                    case SHEEP -> harvestfestival.animals.AnimalContent.WOOL.get();
+                };
+                return harvestfestival.core.SizeableContract.withSize(
+                        new net.minecraft.world.item.ItemStack(item, Math.max(1, count)), size);
             }
 
             private java.util.Optional<DailyQuestInstance> toInstance(

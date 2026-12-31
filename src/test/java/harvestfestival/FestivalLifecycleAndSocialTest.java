@@ -79,12 +79,12 @@ class FestivalLifecycleAndSocialTest {
         FestivalDefinition chicken = defs.get(id("chicken"));
         assertEquals(2, chicken.length());
         assertEquals(Optional.of(id("poultry_farm")), chicken.requiresBuilding());
-        assertFalse(chicken.playable());
+        assertTrue(chicken.playable());
 
         FestivalDefinition cow = defs.get(id("cow"));
         assertEquals(2, cow.length());
         assertEquals(Optional.of(id("barn")), cow.requiresBuilding());
-        assertFalse(cow.playable());
+        assertTrue(cow.playable());
 
         FestivalDefinition harvest = defs.get(id("harvest"));
         assertEquals(1, harvest.length());
@@ -93,7 +93,7 @@ class FestivalLifecycleAndSocialTest {
         FestivalDefinition sheep = defs.get(id("sheep"));
         assertEquals(2, sheep.length());
         assertEquals(Optional.of(id("barn")), sheep.requiresBuilding());
-        assertFalse(sheep.playable());
+        assertTrue(sheep.playable());
 
         FestivalDefinition starry = defs.get(id("starry_night"));
         assertEquals(1, starry.length());
@@ -199,12 +199,14 @@ class FestivalLifecycleAndSocialTest {
         assertTrue(FestivalLifecycleManager.findEligibleEveFestival(
                 withCafe, CalendarDate.of(21, Season.SPRING, 1), byLetter).isEmpty());
 
-        // Chicken (playable=false until 52-B) skipped even with poultry_farm built
+        // Chicken (playable=true since 52-B) requires poultry_farm built
+        CalendarDate chickenEve = CalendarDate.of(6, Season.SUMMER, 1);
+        assertTrue(FestivalLifecycleManager.findEligibleEveFestival(withPark, chickenEve, byLetter).isEmpty());
         townData.addBuilding(noPark.id(), new TownBuildingRecord(
                 id("poultry_farm"), new BlockPos(40, 0, 0), Rotation.NONE, true));
         Town withPoultry = townData.findById(noPark.id()).orElseThrow();
-        assertTrue(FestivalLifecycleManager.findEligibleEveFestival(
-                withPoultry, CalendarDate.of(6, Season.SUMMER, 1), byLetter).isEmpty());
+        assertEquals(Optional.of(defs.get(id("chicken"))),
+                FestivalLifecycleManager.findEligibleEveFestival(withPoultry, chickenEve, byLetter));
 
         // Advance day on Harvest eve delivers letter
         DayTransition eveTransition = FestivalLifecycleManager.advanceTownStateAndLetters(

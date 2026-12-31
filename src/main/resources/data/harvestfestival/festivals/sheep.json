@@ -7,5 +7,5 @@
   "length": 2,
   "requires_building": "harvestfestival:barn",
   "note": "harvestfestival:festival_sheep",
-  "playable": false
+  "playable": true
 }

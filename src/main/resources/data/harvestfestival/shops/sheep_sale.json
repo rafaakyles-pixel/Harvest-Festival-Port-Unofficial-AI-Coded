@@ -1,0 +1,25 @@
+{
+  "id": "harvestfestival:sheep_sale",
+  "npc": "harvestfestival:candice",
+  "festival": "harvestfestival:sheep",
+  "name_key": "harvestfestival.shop.sheep",
+  "hours": [
+    { "weekday": "sunday", "open": 6000, "close": 18000 },
+    { "weekday": "monday", "open": 6000, "close": 18000 },
+    { "weekday": "tuesday", "open": 6000, "close": 18000 },
+    { "weekday": "wednesday", "open": 6000, "close": 18000 },
+    { "weekday": "thursday", "open": 6000, "close": 18000 },
+    { "weekday": "friday", "open": 6000, "close": 18000 },
+    { "weekday": "saturday", "open": 6000, "close": 18000 }
+  ],
+  "listings": [
+    { "id": "treat_sheep", "item": "harvestfestival:treat_sheep", "count": 16, "cost": 100 },
+    { "id": "grass", "item": "harvestfestival:grass", "count": 16, "cost": 500 },
+    { "id": "trough", "item": "harvestfestival:trough", "count": 3, "cost": 1000 },
+    { "id": "medicine", "item": "harvestfestival:medicine", "count": 2, "cost": 1000 },
+    { "id": "miracle_potion", "item": "harvestfestival:miracle_potion", "count": 1, "cost": 1000 },
+    { "id": "brush", "item": "harvestfestival:brush", "count": 1, "cost": 500 },
+    { "id": "shears", "item": "minecraft:shears", "count": 1, "cost": 1000 },
+    { "id": "name_tag", "item": "minecraft:name_tag", "count": 1, "cost": 100 }
+  ]
+}

@@ -443,7 +443,8 @@ public final class ShopTransactions {
         if (server == null) {
             return;
         }
-        var shopOpt = ShopRegistry.INSTANCE.findByNpc(npc.getNpcId());
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(player.level(), npc.blockPosition());
+        var shopOpt = ShopRegistry.INSTANCE.findForNpc(npc.getNpcId(), activeFestival);
         if (shopOpt.isEmpty()) {
             return;
         }
@@ -451,7 +452,6 @@ public final class ShopTransactions {
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
         Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
-        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(player.level(), npc.blockPosition());
         if (!ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
             return;
         }
@@ -469,7 +469,8 @@ public final class ShopTransactions {
         if (server == null || !(player.level() instanceof ServerLevel serverLevel)) {
             return;
         }
-        var shopOpt = ShopRegistry.INSTANCE.findByNpc(npc.getNpcId());
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(serverLevel, npc.blockPosition());
+        var shopOpt = ShopRegistry.INSTANCE.findForNpc(npc.getNpcId(), activeFestival);
         if (shopOpt.isEmpty()) {
             return;
         }
@@ -480,7 +481,6 @@ public final class ShopTransactions {
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
         Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
-        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(serverLevel, npc.blockPosition());
         var listingOpt = shop.findListing(payload.listingId());
         if (listingOpt.isEmpty()) {
             if (ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival)) {
@@ -563,6 +563,7 @@ public final class ShopTransactions {
         }
 
         ItemStack deliveredStack;
+        int deliveredCount = 0;
         if (listing.isBlueprint()) {
             Identifier buildingId = listing.buildingId().orElseThrow();
             Optional<BuildingDefinition> defOpt = TownBuildingService.get().getDefinition(buildingId);
@@ -584,7 +585,8 @@ public final class ShopTransactions {
                 sendOpenShopSnapshot(player, npc, server, shop, date, completedQuests, false);
                 return;
             }
-            deliveredStack = new ItemStack(item, Math.multiplyExact(listing.count(), payload.quantity()));
+            deliveredCount = Math.multiplyExact(listing.count(), payload.quantity());
+            deliveredStack = listing.createItemStack(item, 1);
         }
 
         Inventory inventory = player.getInventory();
@@ -606,7 +608,7 @@ public final class ShopTransactions {
         if (listing.isBlueprint()) {
             deliverStack(player, deliveredStack);
         } else {
-            deliverItems(player, deliveredStack.getItem(), deliveredStack.getCount());
+            deliverConfiguredStacks(player, deliveredStack, deliveredCount);
         }
         if (!listing.notes().isEmpty()) {
             PlayerTracking.learnNotes(player, listing.notes());
@@ -663,7 +665,8 @@ public final class ShopTransactions {
         if (server == null) {
             return;
         }
-        var shopOpt = ShopRegistry.INSTANCE.findByNpc(npc.getNpcId());
+        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(player.level(), npc.blockPosition());
+        var shopOpt = ShopRegistry.INSTANCE.findForNpc(npc.getNpcId(), activeFestival);
         if (shopOpt.isEmpty()) {
             return;
         }
@@ -674,7 +677,6 @@ public final class ShopTransactions {
         CalendarDate date = WorldCalendar.get(server);
         long timeOfDay = WorldCalendar.timeOfDay(server);
         Predicate<Identifier> completedQuests = questId -> PlayerQuests.isCompleted(player, questId);
-        Optional<FestivalDefinition> activeFestival = FestivalData.getActiveAt(player.level(), npc.blockPosition());
         if (!ShopRegistry.isOpen(shop, date, timeOfDay, completedQuests, activeFestival) || !shop.canSell()) {
             return;
         }
@@ -821,12 +823,15 @@ public final class ShopTransactions {
         }
     }
 
-    private static void deliverItems(ServerPlayer player, Item item, int totalItems) {
-        int maxStackSize = Math.max(1, new ItemStack(item).getMaxStackSize());
+    private static void deliverConfiguredStacks(ServerPlayer player, ItemStack template, int totalItems) {
+        if (template.isEmpty() || totalItems <= 0) {
+            return;
+        }
+        int maxStackSize = Math.max(1, template.getMaxStackSize());
         int remaining = totalItems;
         while (remaining > 0) {
             int batchSize = Math.min(remaining, maxStackSize);
-            deliverStack(player, new ItemStack(item, batchSize));
+            deliverStack(player, template.copyWithCount(batchSize));
             remaining -= batchSize;
         }
     }
@@ -933,7 +938,9 @@ public final class ShopTransactions {
                         listing.displayNameKey(),
                         listing.tooltipKey(),
                         materials,
-                        0L));
+                        0L,
+                        listing.dyeColor(),
+                        listing.sizeableSize()));
             }
         }
 

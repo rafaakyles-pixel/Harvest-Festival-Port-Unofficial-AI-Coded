@@ -3,6 +3,7 @@ package harvestfestival.shops.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import harvestfestival.buildings.BlueprintItem;
 import harvestfestival.core.HfCore;
+import harvestfestival.core.SizeableContract;
 import harvestfestival.npcs.CloseNpcChatPayload;
 import harvestfestival.shops.NpcShopModel;
 import harvestfestival.shops.NpcShopModel.Availability;
@@ -30,6 +31,7 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -37,6 +39,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Rustic oak-themed shop screen matching {@code NpcChatScreen}, supporting tags, blueprints, demolition, and selling. */
@@ -1077,7 +1080,12 @@ public class NpcShopScreen extends Screen {
         if (offer.buildingId().isPresent() && (offer.isBlueprint() || offer.isDemolition())) {
             return BlueprintItem.createStack(offer.buildingId().get());
         }
-        return resolveItemStack(offer.itemId(), Math.max(1, offer.count()));
+        ItemStack stack = resolveItemStack(offer.itemId(), Math.max(1, offer.count()));
+        if (!stack.isEmpty()) {
+            offer.dyeColor().ifPresent(rgb -> stack.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb)));
+            offer.sizeableSize().ifPresent(size -> SizeableContract.withSize(stack, size));
+        }
+        return stack;
     }
 
     private static ItemStack resolveItemStack(Identifier itemId, int count) {

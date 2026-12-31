@@ -63,6 +63,9 @@
       { "season": "spring", "weekday": "sunday", "time": 21000, "location": "carpenter.entrance", "distance": 24.0 }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "carpenter.downstairs", "distance": 3.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "stage.left", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "carpenter.downstairs", "distance": 3.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "carpenter.downstairs", "distance": 3.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "stage.left", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "carpenter.downstairs", "distance": 3.0 },

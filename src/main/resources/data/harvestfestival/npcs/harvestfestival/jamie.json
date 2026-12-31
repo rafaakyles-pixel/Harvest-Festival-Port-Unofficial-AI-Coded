@@ -54,6 +54,9 @@
       { "season": "spring", "weekday": "sunday", "time": 22000, "location": "townhall.bedroom.adult" }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "jamie", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "stage.right", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "jamie", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "jamie", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "stage.right", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "jamie", "distance": 5.0 },

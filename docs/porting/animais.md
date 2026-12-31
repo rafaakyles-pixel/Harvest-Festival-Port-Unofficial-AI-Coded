@@ -116,6 +116,8 @@ Entregas da **Fatia 48-A** (aceita pelo responsável em **26/12/2026**), da **Fa
   - `PageAnimals` exibe tanto animais HF quanto animais vanilla domesticados via `ranch_tag`, com badges compactos e tooltip rico em vez dos ícones de ferramentas 0.5× do `ButtonRelationsAnimal` 1.12.2.
   - Partículas de quebra de blocos cheios usam `BlockContentBreakParticle` amostrando a textura exata exibida no bloco (sem `hay_block` nem ícone de item `chicken_feed`).
 
+- **`AnimalStats.withGolden()` (Fatia 52-B, 30/12/2026):** adicionado helper imutável `withGolden()` (marca `golden = true` ao vencer o 1º lugar nos concursos de animais, habilitando produtos `LARGE` em alta felicidade no `rollProductSize`).
+
 ## Validação
 
 - `.\gradlew.bat build test --rerun` (Java 25, Gradle 9.2.1): **BUILD SUCCESSFUL**, **124 suítes / 633 testes executados, 0 falhas, 0 erros, 0 ignorados**.

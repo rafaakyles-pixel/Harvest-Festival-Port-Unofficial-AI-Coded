@@ -2,6 +2,7 @@ package harvestfestival.quests;
 
 import harvestfestival.calendar.Season;
 import harvestfestival.core.HfCore;
+import harvestfestival.core.SizeableSize;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -13,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** Decoupled bridge connecting harvestfestival.quests to town, crops, tools, and mine dimensions. */
 public interface QuestWorldBridge {
@@ -213,7 +215,63 @@ public interface QuestWorldBridge {
         return Optional.empty();
     }
 
+    enum ContestSpecies {
+        CHICKEN("chicken"),
+        COW("cow"),
+        SHEEP("sheep");
+
+        private final String id;
+
+        ContestSpecies(String id) {
+            this.id = id;
+        }
+
+        public String id() {
+            return id;
+        }
+    }
+
+    record ContestAnimalSnapshot(
+            UUID entityId,
+            String displayName,
+            int happiness,
+            boolean livestock,
+            boolean hasEaten,
+            boolean hadTreat,
+            boolean isClean,
+            boolean beenLoved,
+            boolean isSick) {}
+
     default void markTownFestivalCompleted(ServerLevel level, UUID townId) {}
+
+    default Optional<ContestAnimalSnapshot> findClosestManagedAnimal(
+            ServerLevel level,
+            BlockPos center,
+            double radius,
+            ContestSpecies species,
+            @Nullable UUID preferOwner,
+            Set<UUID> excludedIds) {
+        return Optional.empty();
+    }
+
+    default Optional<ContestAnimalSnapshot> inspectManagedAnimal(
+            ServerLevel level, UUID entityId, ContestSpecies species) {
+        return Optional.empty();
+    }
+
+    default Optional<UUID> spawnTemporaryContestAnimal(
+            ServerLevel level, BlockPos pos, ContestSpecies species, String customName, int randomHappiness) {
+        return Optional.empty();
+    }
+
+    default void discardContestEntity(ServerLevel level, UUID entityId) {}
+
+    default void rewardContestAnimal(
+            ServerLevel level, UUID entityId, int happinessBonus, boolean markGolden) {}
+
+    default ItemStack createSizeableReward(ContestSpecies species, SizeableSize size, int count) {
+        return ItemStack.EMPTY;
+    }
 
     QuestWorldBridge DEFAULT_NOOP = new QuestWorldBridge() {
         @Override

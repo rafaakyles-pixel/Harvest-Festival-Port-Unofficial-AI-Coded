@@ -64,6 +64,9 @@
       { "season": "spring", "weekday": "sunday", "time": 21000, "location": "jade", "distance": 3.0 }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "jade", "distance": 3.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "park.back.left", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "jade", "distance": 3.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "jade", "distance": 3.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "noodles", "distance": 1.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "jade", "distance": 3.0 },

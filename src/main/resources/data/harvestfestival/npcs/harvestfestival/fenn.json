@@ -50,6 +50,9 @@
       { "season": "spring", "weekday": "monday", "time": 18000, "location": "fenn" }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "fenn", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "park.bush", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "fenn", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "fenn", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.bush", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "fenn", "distance": 5.0 },

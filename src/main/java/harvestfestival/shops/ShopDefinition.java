@@ -21,7 +21,8 @@ public record ShopDefinition(
         List<ShopListing> listings,
         boolean acceptsShippingItems,
         List<ShopSellRule> sellRules,
-        Optional<Identifier> requiresQuest
+        Optional<Identifier> requiresQuest,
+        Optional<Identifier> festival
 ) {
     public ShopDefinition(
             Identifier id,
@@ -29,7 +30,7 @@ public record ShopDefinition(
             String nameKey,
             ShopHours hours,
             List<ShopListing> listings) {
-        this(id, npcId, nameKey, hours, listings, false, List.of(), Optional.empty());
+        this(id, npcId, nameKey, hours, listings, false, List.of(), Optional.empty(), Optional.empty());
     }
 
     public ShopDefinition(
@@ -40,7 +41,19 @@ public record ShopDefinition(
             List<ShopListing> listings,
             boolean acceptsShippingItems,
             List<ShopSellRule> sellRules) {
-        this(id, npcId, nameKey, hours, listings, acceptsShippingItems, sellRules, Optional.empty());
+        this(id, npcId, nameKey, hours, listings, acceptsShippingItems, sellRules, Optional.empty(), Optional.empty());
+    }
+
+    public ShopDefinition(
+            Identifier id,
+            Identifier npcId,
+            String nameKey,
+            ShopHours hours,
+            List<ShopListing> listings,
+            boolean acceptsShippingItems,
+            List<ShopSellRule> sellRules,
+            Optional<Identifier> requiresQuest) {
+        this(id, npcId, nameKey, hours, listings, acceptsShippingItems, sellRules, requiresQuest, Optional.empty());
     }
 
     public static final Codec<ShopDefinition> CODEC = RecordCodecBuilder.<RawShop>create(i -> i.group(
@@ -70,7 +83,8 @@ public record ShopDefinition(
                 }
                 return DataResult.success(list);
             }).optionalFieldOf("sell_rules", List.of()).forGetter(RawShop::sellRules),
-            Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(RawShop::requiresQuest)
+            Identifier.CODEC.optionalFieldOf("requires_quest").forGetter(RawShop::requiresQuest),
+            Identifier.CODEC.optionalFieldOf("festival").forGetter(RawShop::festival)
     ).apply(i, RawShop::new)).flatXmap(
             raw -> {
                 String resolvedNameKey = raw.nameKey()
@@ -84,7 +98,8 @@ public record ShopDefinition(
                         raw.listings(),
                         raw.acceptsShippingItems(),
                         raw.sellRules(),
-                        raw.requiresQuest()));
+                        raw.requiresQuest(),
+                        raw.festival()));
             },
             def -> DataResult.success(new RawShop(
                     def.id(),
@@ -94,7 +109,8 @@ public record ShopDefinition(
                     def.listings(),
                     def.acceptsShippingItems(),
                     def.sellRules(),
-                    def.requiresQuest()))
+                    def.requiresQuest(),
+                    def.festival()))
     );
 
     public ShopDefinition {
@@ -126,6 +142,11 @@ public record ShopDefinition(
             sellRules = List.copyOf(sellRules);
         }
         requiresQuest = requiresQuest == null ? Optional.empty() : requiresQuest;
+        festival = festival == null ? Optional.empty() : festival;
+    }
+
+    public boolean isHolidayShop() {
+        return festival.isPresent();
     }
 
     public boolean isUnlocked(Predicate<Identifier> completedQuests) {
@@ -231,6 +252,7 @@ public record ShopDefinition(
             List<ShopListing> listings,
             boolean acceptsShippingItems,
             List<ShopSellRule> sellRules,
-            Optional<Identifier> requiresQuest
+            Optional<Identifier> requiresQuest,
+            Optional<Identifier> festival
     ) {}
 }

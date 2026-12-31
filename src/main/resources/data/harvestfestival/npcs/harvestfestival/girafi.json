@@ -57,6 +57,9 @@
       { "season": "spring", "weekday": "sunday", "time": 16000, "location": "goddess.right.back", "distance": 24.0 }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "girafi", "distance": 1.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "festival.cow.bench", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "girafi", "distance": 1.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "girafi", "distance": 1.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "festival.cow.bench", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "girafi", "distance": 1.0 },

@@ -74,6 +74,9 @@
       { "season": "spring", "weekday": "saturday", "time": 22000, "location": "liara", "distance": 16.0 }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "liara", "distance": 16.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "park.cafe", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "liara", "distance": 16.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "liara", "distance": 16.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.cafe", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "liara", "distance": 16.0 },

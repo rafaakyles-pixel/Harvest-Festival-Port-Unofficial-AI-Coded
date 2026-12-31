@@ -44,9 +44,10 @@ public final class ShopRegistry extends SimplePreparableReloadListener<ShopRegis
                 && id.getPath().endsWith(".json")), message -> LogUtils.getLogger().warn(message));
     }
 
-    static Table read(Map<Identifier, Resource> resources, Consumer<String> warn) {
+    public static Table read(Map<Identifier, Resource> resources, Consumer<String> warn) {
         Map<Identifier, ShopDefinition> byId = new LinkedHashMap<>();
         Map<Identifier, ShopDefinition> byNpc = new LinkedHashMap<>();
+        Map<NpcFestivalKey, ShopDefinition> holidayByNpc = new LinkedHashMap<>();
         var sortedEntries = resources.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(Comparator.comparing(Identifier::toString)))
                 .toList();
@@ -61,18 +62,30 @@ public final class ShopRegistry extends SimplePreparableReloadListener<ShopRegis
                     warn.accept("Ignoring duplicate shop id " + def.id() + " from " + entry.getKey());
                     continue;
                 }
-                if (byNpc.containsKey(def.npcId())) {
-                    warn.accept("Ignoring shop " + def.id() + " from " + entry.getKey()
-                            + ": NPC " + def.npcId() + " already owns shop " + byNpc.get(def.npcId()).id());
-                    continue;
+                if (def.festival().isPresent()) {
+                    NpcFestivalKey key = new NpcFestivalKey(def.npcId(), def.festival().get());
+                    if (holidayByNpc.containsKey(key)) {
+                        warn.accept("Ignoring holiday shop " + def.id() + " from " + entry.getKey()
+                                + ": NPC " + def.npcId() + " already owns festival shop "
+                                + holidayByNpc.get(key).id() + " for festival " + def.festival().get());
+                        continue;
+                    }
+                    byId.put(def.id(), def);
+                    holidayByNpc.put(key, def);
+                } else {
+                    if (byNpc.containsKey(def.npcId())) {
+                        warn.accept("Ignoring shop " + def.id() + " from " + entry.getKey()
+                                + ": NPC " + def.npcId() + " already owns shop " + byNpc.get(def.npcId()).id());
+                        continue;
+                    }
+                    byId.put(def.id(), def);
+                    byNpc.put(def.npcId(), def);
                 }
-                byId.put(def.id(), def);
-                byNpc.put(def.npcId(), def);
             } catch (IOException | RuntimeException ex) {
                 warn.accept("Ignoring shop definition " + entry.getKey() + ": " + ex.getMessage());
             }
         }
-        return new Table(Map.copyOf(byId), Map.copyOf(byNpc));
+        return new Table(Map.copyOf(byId), Map.copyOf(byNpc), Map.copyOf(holidayByNpc));
     }
 
     @Override
@@ -86,6 +99,25 @@ public final class ShopRegistry extends SimplePreparableReloadListener<ShopRegis
 
     public Optional<ShopDefinition> findByNpc(Identifier npcId) {
         return Optional.ofNullable(active.byNpc().get(npcId));
+    }
+
+    public Optional<ShopDefinition> findHolidayByNpc(Identifier npcId, Identifier festivalId) {
+        return Optional.ofNullable(active.holidayByNpc().get(new NpcFestivalKey(npcId, festivalId)));
+    }
+
+    public Optional<ShopDefinition> findForNpc(Identifier npcId, Optional<FestivalDefinition> activeFestival) {
+        return findForNpc(active, npcId, activeFestival);
+    }
+
+    public static Optional<ShopDefinition> findForNpc(
+            Table table, Identifier npcId, Optional<FestivalDefinition> activeFestival) {
+        if (activeFestival != null && activeFestival.isPresent()) {
+            ShopDefinition holiday = table.holidayByNpc().get(new NpcFestivalKey(npcId, activeFestival.get().id()));
+            if (holiday != null) {
+                return Optional.of(holiday);
+            }
+        }
+        return Optional.ofNullable(table.byNpc().get(npcId));
     }
 
     public Collection<ShopDefinition> all() {
@@ -104,6 +136,13 @@ public final class ShopRegistry extends SimplePreparableReloadListener<ShopRegis
             Optional<FestivalDefinition> activeFestival) {
         if (!shop.isUnlocked(completedQuests)) {
             return false;
+        }
+        if (shop.festival().isPresent()) {
+            if (activeFestival == null || activeFestival.isEmpty()
+                    || !activeFestival.get().id().equals(shop.festival().get())) {
+                return false;
+            }
+            return shop.hours().isOpen(date.weekday(), timeOfDay, completedQuests);
         }
         if (activeFestival != null && activeFestival.isPresent() && !activeFestival.get().shopsOpen()) {
             return false;
@@ -129,12 +168,21 @@ public final class ShopRegistry extends SimplePreparableReloadListener<ShopRegis
             long timeOfDay,
             Predicate<Identifier> completedQuests,
             Optional<FestivalDefinition> activeFestival) {
-        return findByNpc(npcId)
+        return findForNpc(npcId, activeFestival)
                 .map(shop -> isOpen(shop, date, timeOfDay, completedQuests, activeFestival))
                 .orElse(false);
     }
 
-    public record Table(Map<Identifier, ShopDefinition> byId, Map<Identifier, ShopDefinition> byNpc) {
-        static final Table EMPTY = new Table(Map.of(), Map.of());
+    public record NpcFestivalKey(Identifier npcId, Identifier festivalId) {}
+
+    public record Table(
+            Map<Identifier, ShopDefinition> byId,
+            Map<Identifier, ShopDefinition> byNpc,
+            Map<NpcFestivalKey, ShopDefinition> holidayByNpc) {
+        static final Table EMPTY = new Table(Map.of(), Map.of(), Map.of());
+
+        public Table(Map<Identifier, ShopDefinition> byId, Map<Identifier, ShopDefinition> byNpc) {
+            this(byId, byNpc, Map.of());
+        }
     }
 }

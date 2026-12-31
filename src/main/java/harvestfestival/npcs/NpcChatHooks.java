@@ -77,6 +77,10 @@ public final class NpcChatHooks {
         default boolean canSell(Identifier npcId) {
             return false;
         }
+
+        default boolean canSell(Identifier npcId, Optional<FestivalDefinition> activeFestival) {
+            return canSell(npcId);
+        }
     }
 
     public interface OptionHandler {
@@ -181,6 +185,10 @@ public final class NpcChatHooks {
 
     public static boolean canSellToShop(Identifier npcId) {
         return SHOP_HOOK.get().canSell(npcId);
+    }
+
+    public static boolean canSellToShop(Identifier npcId, Optional<FestivalDefinition> activeFestival) {
+        return SHOP_HOOK.get().canSell(npcId, activeFestival);
     }
 
     public static void setQuestActionPayloadFactory(

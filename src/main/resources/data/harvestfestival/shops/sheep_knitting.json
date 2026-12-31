@@ -1,0 +1,52 @@
+{
+  "id": "harvestfestival:sheep_knitting",
+  "npc": "harvestfestival:katlin",
+  "festival": "harvestfestival:sheep",
+  "name_key": "harvestfestival.shop.knitting",
+  "hours": [
+    { "weekday": "sunday", "open": 6000, "close": 18000 },
+    { "weekday": "monday", "open": 6000, "close": 18000 },
+    { "weekday": "tuesday", "open": 6000, "close": 18000 },
+    { "weekday": "wednesday", "open": 6000, "close": 18000 },
+    { "weekday": "thursday", "open": 6000, "close": 18000 },
+    { "weekday": "friday", "open": 6000, "close": 18000 },
+    { "weekday": "saturday", "open": 6000, "close": 18000 }
+  ],
+  "listings": [
+    { "id": "string", "item": "minecraft:string", "cost": 50, "stock": 16 },
+    { "id": "white_wool", "item": "minecraft:white_wool", "cost": 200, "stock": 16 },
+    {
+      "id": "wooly_hat",
+      "item": "minecraft:leather_helmet",
+      "cost": 500,
+      "stock": 1,
+      "display_name_key": "item.harvestfestival.wooly_hat",
+      "dye_color": 16777215
+    },
+    {
+      "id": "wooly_coat",
+      "item": "minecraft:leather_chestplate",
+      "cost": 800,
+      "stock": 1,
+      "display_name_key": "item.harvestfestival.wooly_coat",
+      "dye_color": 16777215
+    },
+    {
+      "id": "wooly_pants",
+      "item": "minecraft:leather_leggings",
+      "cost": 700,
+      "stock": 1,
+      "display_name_key": "item.harvestfestival.wooly_pants",
+      "dye_color": 16777215
+    },
+    {
+      "id": "wooly_boots",
+      "item": "minecraft:leather_boots",
+      "cost": 400,
+      "stock": 1,
+      "display_name_key": "item.harvestfestival.wooly_boots",
+      "dye_color": 16777215
+    },
+    { "id": "cooked_mutton", "item": "minecraft:cooked_mutton", "cost": 300, "stock": 20 }
+  ]
+}

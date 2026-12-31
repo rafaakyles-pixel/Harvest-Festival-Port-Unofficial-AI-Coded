@@ -1,5 +1,6 @@
 package harvestfestival.shops;
 
+import harvestfestival.core.SizeableSize;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +21,9 @@ public record ShopOfferSnapshot(
         String displayNameKey,
         String tooltipKey,
         List<MaterialCost> materials,
-        long refund
+        long refund,
+        Optional<Integer> dyeColor,
+        Optional<SizeableSize> sizeableSize
 ) {
     public enum OfferKind {
         ITEM,
@@ -87,7 +90,25 @@ public record ShopOfferSnapshot(
             long cost,
             int remainingStock) {
         this(listingId, itemId, count, cost, remainingStock,
-                OfferKind.ITEM, Optional.empty(), "", "", List.of(), 0L);
+                OfferKind.ITEM, Optional.empty(), "", "", List.of(), 0L,
+                Optional.empty(), Optional.empty());
+    }
+
+    public ShopOfferSnapshot(
+            String listingId,
+            Identifier itemId,
+            int count,
+            long cost,
+            int remainingStock,
+            OfferKind kind,
+            Optional<Identifier> buildingId,
+            String displayNameKey,
+            String tooltipKey,
+            List<MaterialCost> materials,
+            long refund) {
+        this(listingId, itemId, count, cost, remainingStock,
+                kind, buildingId, displayNameKey, tooltipKey, materials, refund,
+                Optional.empty(), Optional.empty());
     }
 
     public ShopOfferSnapshot {
@@ -97,6 +118,8 @@ public record ShopOfferSnapshot(
         tooltipKey = tooltipKey == null ? "" : tooltipKey;
         materials = materials == null ? List.of() : List.copyOf(materials);
         refund = Math.max(0L, refund);
+        dyeColor = dyeColor == null ? Optional.empty() : dyeColor;
+        sizeableSize = sizeableSize == null ? Optional.empty() : sizeableSize;
     }
 
     public boolean hasMaterials() {
@@ -132,6 +155,10 @@ public record ShopOfferSnapshot(
                     MaterialCost.STREAM_CODEC.encode(buf, mat);
                 }
                 ByteBufCodecs.VAR_LONG.encode(buf, offer.refund);
+                ByteBufCodecs.BOOL.encode(buf, offer.dyeColor.isPresent());
+                offer.dyeColor.ifPresent(rgb -> ByteBufCodecs.VAR_INT.encode(buf, rgb));
+                ByteBufCodecs.BOOL.encode(buf, offer.sizeableSize.isPresent());
+                offer.sizeableSize.ifPresent(size -> SizeableSize.STREAM_CODEC.encode(buf, size));
             },
             buf -> {
                 String listingId = ByteBufCodecs.STRING_UTF8.decode(buf);
@@ -151,9 +178,16 @@ public record ShopOfferSnapshot(
                     materials.add(MaterialCost.STREAM_CODEC.decode(buf));
                 }
                 long refund = ByteBufCodecs.VAR_LONG.decode(buf);
+                Optional<Integer> dyeColor = ByteBufCodecs.BOOL.decode(buf)
+                        ? Optional.of(ByteBufCodecs.VAR_INT.decode(buf))
+                        : Optional.empty();
+                Optional<SizeableSize> sizeableSize = ByteBufCodecs.BOOL.decode(buf)
+                        ? Optional.of(SizeableSize.STREAM_CODEC.decode(buf))
+                        : Optional.empty();
                 return new ShopOfferSnapshot(
                         listingId, itemId, count, cost, remainingStock,
-                        kind, buildingId, displayNameKey, tooltipKey, materials, refund);
+                        kind, buildingId, displayNameKey, tooltipKey, materials, refund,
+                        dyeColor, sizeableSize);
             }
     );
 }

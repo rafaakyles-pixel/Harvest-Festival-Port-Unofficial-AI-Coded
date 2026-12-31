@@ -61,6 +61,9 @@
       { "season": "spring", "weekday": "monday", "time": 15000, "location": "abi" }
     ],
     "holiday_entries": [
+      { "festival": "harvestfestival:chicken", "time": 0, "location": "abi", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 6000, "location": "park.back.lamps", "distance": 5.0 },
+      { "festival": "harvestfestival:chicken", "time": 18000, "location": "abi", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 0, "location": "abi", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 8000, "location": "park.back.lamps", "distance": 5.0 },
       { "festival": "harvestfestival:harvest", "time": 20000, "location": "abi", "distance": 5.0 },

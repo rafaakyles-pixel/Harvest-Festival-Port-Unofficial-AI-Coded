@@ -7,10 +7,17 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import harvestfestival.calendar.CalendarDate;
 import harvestfestival.calendar.Season;
 import harvestfestival.core.HfCore;
+import harvestfestival.core.SizeableContract;
+import harvestfestival.core.SizeableSize;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
 
 /** Single purchasable, blueprint, or demolition entry in a shop catalog. */
 public record ShopListing(
@@ -44,19 +51,36 @@ public record ShopListing(
         ).apply(i, UnlockGate::new));
     }
 
-    public record Presentation(Optional<Identifier> spawnEntity, String displayNameKey, String tooltipKey) {
-        public static final Presentation NONE = new Presentation(Optional.empty(), "", "");
+    public record Presentation(
+            Optional<Identifier> spawnEntity,
+            String displayNameKey,
+            String tooltipKey,
+            Optional<Integer> dyeColor,
+            Optional<SizeableSize> sizeableSize) {
+        public static final Presentation NONE =
+                new Presentation(Optional.empty(), "", "", Optional.empty(), Optional.empty());
 
         public static final MapCodec<Presentation> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Identifier.CODEC.optionalFieldOf("spawn_entity").forGetter(Presentation::spawnEntity),
                 Codec.STRING.optionalFieldOf("display_name_key", "").forGetter(Presentation::displayNameKey),
-                Codec.STRING.optionalFieldOf("tooltip_key", "").forGetter(Presentation::tooltipKey)
+                Codec.STRING.optionalFieldOf("tooltip_key", "").forGetter(Presentation::tooltipKey),
+                Codec.intRange(0, 0xFFFFFF).optionalFieldOf("dye_color").forGetter(Presentation::dyeColor),
+                SizeableSize.CODEC.optionalFieldOf("size").forGetter(Presentation::sizeableSize)
         ).apply(i, Presentation::new));
+
+        public Presentation(Optional<Identifier> spawnEntity, String displayNameKey, String tooltipKey) {
+            this(spawnEntity, displayNameKey, tooltipKey, Optional.empty(), Optional.empty());
+        }
 
         public Presentation {
             spawnEntity = spawnEntity == null ? Optional.empty() : spawnEntity;
             displayNameKey = displayNameKey == null ? "" : displayNameKey;
             tooltipKey = tooltipKey == null ? "" : tooltipKey;
+            dyeColor = dyeColor == null ? Optional.empty() : dyeColor;
+            if (dyeColor.isPresent() && (dyeColor.get() < 0 || dyeColor.get() > 0xFFFFFF)) {
+                throw new IllegalArgumentException("Shop listing dyeColor out of range [0..0xFFFFFF]: " + dyeColor.get());
+            }
+            sizeableSize = sizeableSize == null ? Optional.empty() : sizeableSize;
         }
     }
 
@@ -362,6 +386,27 @@ public record ShopListing(
 
     public String tooltipKey() {
         return presentation.tooltipKey();
+    }
+
+    public Optional<Integer> dyeColor() {
+        return presentation.dyeColor();
+    }
+
+    public Optional<SizeableSize> sizeableSize() {
+        return presentation.sizeableSize();
+    }
+
+    /** Creates a configured ItemStack applying dye color, sizeable tier, and custom display name when present. */
+    public ItemStack createItemStack(Item resolvedItem, int stackCount) {
+        ItemStack stack = new ItemStack(resolvedItem, Math.max(1, stackCount));
+        dyeColor().ifPresent(rgb -> stack.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb)));
+        sizeableSize().ifPresent(size -> SizeableContract.withSize(stack, size));
+        if (!isEntity() && !isBlueprint() && !isDemolition() && !displayNameKey().isEmpty()) {
+            stack.set(
+                    DataComponents.CUSTOM_NAME,
+                    Component.translatable(displayNameKey()).withStyle(style -> style.withItalic(false)));
+        }
+        return stack;
     }
 
     public boolean hasMaterials() {

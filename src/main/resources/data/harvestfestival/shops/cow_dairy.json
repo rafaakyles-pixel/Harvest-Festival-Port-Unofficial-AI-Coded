@@ -1,0 +1,25 @@
+{
+  "id": "harvestfestival:cow_dairy",
+  "npc": "harvestfestival:liara",
+  "festival": "harvestfestival:cow",
+  "name_key": "harvestfestival.shop.dairy",
+  "hours": [
+    { "weekday": "sunday", "open": 6000, "close": 18000 },
+    { "weekday": "monday", "open": 6000, "close": 18000 },
+    { "weekday": "tuesday", "open": 6000, "close": 18000 },
+    { "weekday": "wednesday", "open": 6000, "close": 18000 },
+    { "weekday": "thursday", "open": 6000, "close": 18000 },
+    { "weekday": "friday", "open": 6000, "close": 18000 },
+    { "weekday": "saturday", "open": 6000, "close": 18000 }
+  ],
+  "listings": [
+    { "id": "milk_small", "item": "harvestfestival:milk", "size": "small", "cost": 100, "stock": 20 },
+    { "id": "milk_medium", "item": "harvestfestival:milk", "size": "medium", "cost": 150, "stock": 10 },
+    { "id": "milk_large", "item": "harvestfestival:milk", "size": "large", "cost": 200, "stock": 5 },
+    { "id": "milk_bucket", "item": "minecraft:milk_bucket", "cost": 120, "stock": 10 },
+    { "id": "cake", "item": "minecraft:cake", "cost": 300, "stock": 5 },
+    { "id": "cookie", "item": "minecraft:cookie", "cost": 50, "stock": 20 },
+    { "id": "pumpkin_pie", "item": "minecraft:pumpkin_pie", "cost": 150, "stock": 8 },
+    { "id": "bread", "item": "minecraft:bread", "cost": 140, "stock": 10 }
+  ]
+}

@@ -1100,6 +1100,7 @@
     "harvestfestival.stats.next":  "Next Page",
     "harvestfestival.stats.previous":  "Previous Page",
     "harvestfestival.stats.page":  "Page %1$s / %2$s",
+    "harvestfestival.stats.close":  "Close",
     "harvestfestival.stats.search.hint":  "Search...",
     "harvestfestival.stats.collection.unknown":  "???",
     "harvestfestival.stats.collection.value":  "Sell Value: %sG",

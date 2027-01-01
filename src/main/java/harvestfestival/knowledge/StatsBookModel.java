@@ -57,6 +57,43 @@ public final class StatsBookModel {
 
     public record CollectionSummary(int obtainedCount, int totalCount, long totalShipped) {}
 
+    public record ScrollbarMetrics(int thumbY, int thumbHeight) {}
+
+    public static int clampScrollOffset(int offset, int itemCount, int visibleRows) {
+        if (visibleRows <= 0 || itemCount <= visibleRows) {
+            return 0;
+        }
+        return Math.clamp(offset, 0, itemCount - visibleRows);
+    }
+
+    public static ScrollbarMetrics computeScrollbar(
+            int trackY, int trackHeight, int itemCount, int visibleRows, int scrollOffset, int minThumbHeight) {
+        if (trackHeight <= 0 || visibleRows <= 0 || itemCount <= visibleRows) {
+            return new ScrollbarMetrics(trackY, Math.max(0, trackHeight));
+        }
+        int minThumb = Math.min(Math.max(1, minThumbHeight), trackHeight);
+        int rawThumb = (int) Math.round((double) visibleRows * trackHeight / itemCount);
+        int thumbHeight = Math.clamp(rawThumb, minThumb, trackHeight);
+        int maxScroll = itemCount - visibleRows;
+        int clampedOffset = Math.clamp(scrollOffset, 0, maxScroll);
+        int travel = Math.max(0, trackHeight - thumbHeight);
+        int thumbY = trackY + (maxScroll == 0 ? 0 : (int) Math.round((double) clampedOffset * travel / maxScroll));
+        return new ScrollbarMetrics(thumbY, thumbHeight);
+    }
+
+    /** Computes the scroll offset corresponding to dragging a scrollbar thumb center to {@code mouseY}. */
+    public static int scrollOffsetForThumbDrag(
+            int trackY, int trackHeight, int itemCount, int visibleRows, int minThumbHeight, double mouseY) {
+        if (trackHeight <= 0 || visibleRows <= 0 || itemCount <= visibleRows) {
+            return 0;
+        }
+        ScrollbarMetrics metrics = computeScrollbar(trackY, trackHeight, itemCount, visibleRows, 0, minThumbHeight);
+        int maxScroll = Math.max(0, itemCount - visibleRows);
+        int travel = Math.max(1, trackHeight - metrics.thumbHeight());
+        double clamped = Math.clamp(mouseY - trackY - (metrics.thumbHeight() / 2.0D), 0.0D, travel);
+        return Math.clamp((int) Math.round((clamped / travel) * maxScroll), 0, maxScroll);
+    }
+
     public static <T> PageSlice<T> paginate(List<T> source, int requestedPage, int pageSize) {
         Objects.requireNonNull(source, "source");
         if (pageSize <= 0) {

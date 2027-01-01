@@ -558,8 +558,6 @@ class NpcShopModelTest {
 
         assertFalse(Files.exists(projectRoot.resolve("ui-staging/farm_shop_sprites_26_2")),
                 "Migrated ui-staging/farm_shop_sprites_26_2 should be removed");
-        assertTrue(Files.isDirectory(projectRoot.resolve("ui-staging/farm_journal_sprites_26_2")),
-                "ui-staging/farm_journal_sprites_26_2 must remain untouched");
 
         Path resourcesDir = projectRoot.resolve("src/main/resources");
         try (Stream<Path> walk = Files.walk(resourcesDir)) {

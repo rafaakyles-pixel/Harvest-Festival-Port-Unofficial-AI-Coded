@@ -264,7 +264,8 @@ public record StatsBookSnapshot(
                             relationships.hasStatus(npcId, RelationStatus.TALKED),
                             relationships.hasStatus(npcId, RelationStatus.GIFTED),
                             relationships.hasStatus(npcId, RelationStatus.MARRIED),
-                            def.marriageCandidate());
+                            def.marriageCandidate(),
+                            def.texture());
                 })
                 .toList();
     }
@@ -422,28 +423,49 @@ public record StatsBookSnapshot(
             boolean talked,
             boolean gifted,
             boolean married,
-            boolean marriageCandidate
+            boolean marriageCandidate,
+            Identifier texture
     ) {
-        public static final StreamCodec<ByteBuf, NpcRelationEntry> STREAM_CODEC = StreamCodec.composite(
-                Identifier.STREAM_CODEC,
-                NpcRelationEntry::npcId,
-                ByteBufCodecs.STRING_UTF8,
-                NpcRelationEntry::nameKey,
-                ByteBufCodecs.VAR_INT,
-                NpcRelationEntry::points,
-                ByteBufCodecs.VAR_INT,
-                NpcRelationEntry::hearts,
-                ByteBufCodecs.BOOL,
-                NpcRelationEntry::met,
-                ByteBufCodecs.BOOL,
-                NpcRelationEntry::talked,
-                ByteBufCodecs.BOOL,
-                NpcRelationEntry::gifted,
-                ByteBufCodecs.BOOL,
-                NpcRelationEntry::married,
-                ByteBufCodecs.BOOL,
-                NpcRelationEntry::marriageCandidate,
-                NpcRelationEntry::new);
+        public static final Identifier DEFAULT_TEXTURE =
+                Identifier.fromNamespaceAndPath("harvestfestival", "missing_npc_portrait");
+
+        public static final StreamCodec<ByteBuf, NpcRelationEntry> STREAM_CODEC = StreamCodec.of(
+                (buf, entry) -> {
+                    Identifier.STREAM_CODEC.encode(buf, entry.npcId);
+                    ByteBufCodecs.STRING_UTF8.encode(buf, entry.nameKey);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.points);
+                    ByteBufCodecs.VAR_INT.encode(buf, entry.hearts);
+                    ByteBufCodecs.BOOL.encode(buf, entry.met);
+                    ByteBufCodecs.BOOL.encode(buf, entry.talked);
+                    ByteBufCodecs.BOOL.encode(buf, entry.gifted);
+                    ByteBufCodecs.BOOL.encode(buf, entry.married);
+                    ByteBufCodecs.BOOL.encode(buf, entry.marriageCandidate);
+                    Identifier.STREAM_CODEC.encode(buf, entry.texture);
+                },
+                buf -> new NpcRelationEntry(
+                        Identifier.STREAM_CODEC.decode(buf),
+                        ByteBufCodecs.STRING_UTF8.decode(buf),
+                        ByteBufCodecs.VAR_INT.decode(buf),
+                        ByteBufCodecs.VAR_INT.decode(buf),
+                        ByteBufCodecs.BOOL.decode(buf),
+                        ByteBufCodecs.BOOL.decode(buf),
+                        ByteBufCodecs.BOOL.decode(buf),
+                        ByteBufCodecs.BOOL.decode(buf),
+                        ByteBufCodecs.BOOL.decode(buf),
+                        Identifier.STREAM_CODEC.decode(buf)));
+
+        public NpcRelationEntry(
+                Identifier npcId,
+                String nameKey,
+                int points,
+                int hearts,
+                boolean met,
+                boolean talked,
+                boolean gifted,
+                boolean married,
+                boolean marriageCandidate) {
+            this(npcId, nameKey, points, hearts, met, talked, gifted, married, marriageCandidate, DEFAULT_TEXTURE);
+        }
 
         public NpcRelationEntry {
             Objects.requireNonNull(npcId, "npcId");
@@ -452,6 +474,7 @@ public record StatsBookSnapshot(
                 points = 0;
             }
             hearts = Math.max(0, Math.min(RelationshipData.MAX_HEARTS, hearts));
+            texture = texture == null ? DEFAULT_TEXTURE : texture;
         }
     }
 

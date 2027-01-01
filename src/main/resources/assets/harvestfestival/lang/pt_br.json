@@ -1100,6 +1100,7 @@
     "harvestfestival.stats.next":  "Próxima Página",
     "harvestfestival.stats.previous":  "Página Anterior",
     "harvestfestival.stats.page":  "Página %1$s / %2$s",
+    "harvestfestival.stats.close":  "Fechar",
     "harvestfestival.stats.search.hint":  "Buscar...",
     "harvestfestival.stats.collection.unknown":  "???",
     "harvestfestival.stats.collection.value":  "Valor de Venda: %sG",

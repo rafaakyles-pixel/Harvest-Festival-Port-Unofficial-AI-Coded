@@ -20,7 +20,8 @@ record SilhouetteItemsRenderState(
         List<Object> cacheKey,
         @Nullable ScreenRectangle scissorArea,
         @Nullable ScreenRectangle bounds) implements PictureInPictureRenderState {
-    static final int BLACK_SILHOUETTE_COLOR = 0xFF000000;
+    /** Exact muted tan used by the locked icons in {@code textures/gui/icons.png} (e.g. fruit trees). */
+    static final int LOCKED_SILHOUETTE_COLOR = 0xFFB0A483;
 
     record Entry(int x, int y, TrackingItemStackRenderState itemState) {}
 

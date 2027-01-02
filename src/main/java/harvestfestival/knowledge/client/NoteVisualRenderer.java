@@ -46,8 +46,8 @@ final class NoteVisualRenderer {
         }
         ToolFamily family = NoteVisualModel.familyForStep(System.currentTimeMillis() / CYCLE_MILLIS);
         switch (kind) {
-            case UPGRADING -> renderUpgrading(graphics, font, family, rightPageX, textBottomY, contentBottomY, mouseX, mouseY);
-            case REPAIRING -> renderRepairing(graphics, font, family, rightPageX, textBottomY, contentBottomY, mouseX, mouseY);
+            case UPGRADING -> renderUpgrading(graphics, font, family, rightPageX, rightPageCenter, textBottomY, contentBottomY, mouseX, mouseY);
+            case REPAIRING -> renderRepairing(graphics, font, family, rightPageX, rightPageCenter, textBottomY, contentBottomY, mouseX, mouseY);
             case CURSED_TOOLS -> renderCursedTools(graphics, font, rightPageCenter, textBottomY, contentBottomY, mouseX, mouseY);
             case NONE -> {}
         }
@@ -58,15 +58,16 @@ final class NoteVisualRenderer {
             Font font,
             ToolFamily family,
             int rightPageX,
+            int rightPageCenter,
             int textBottomY,
             int contentBottomY,
             int mouseX,
             int mouseY) {
         List<UpgradeRow> rows = NoteVisualModel.upgradeRows(family);
         int startY = textBottomY + 4;
-        int available = Math.max(75, contentBottomY - startY);
-        int rowStep = Math.min(18, Math.max(15, available / rows.size()));
-        int baseX = rightPageX + 1;
+        int available = Math.max(68, contentBottomY - startY);
+        int rowStep = Math.min(18, Math.max(14, available / rows.size()));
+        int baseX = Math.max(rightPageX, rightPageCenter - 59);
         for (int i = 0; i < rows.size(); i++) {
             UpgradeRow row = rows.get(i);
             int y = startY + (i * rowStep);
@@ -94,15 +95,16 @@ final class NoteVisualRenderer {
             Font font,
             ToolFamily family,
             int rightPageX,
+            int rightPageCenter,
             int textBottomY,
             int contentBottomY,
             int mouseX,
             int mouseY) {
         List<RepairRow> rows = NoteVisualModel.repairRows(family);
         int startY = textBottomY + 4;
-        int available = Math.max(90, contentBottomY - startY);
-        int rowStep = Math.min(17, Math.max(15, available / rows.size()));
-        int baseX = rightPageX + 1;
+        int available = Math.max(78, contentBottomY - startY);
+        int rowStep = Math.min(17, Math.max(13, available / rows.size()));
+        int baseX = Math.max(rightPageX, rightPageCenter - 59);
         for (int i = 0; i < rows.size(); i++) {
             RepairRow row = rows.get(i);
             int y = startY + (i * rowStep);

@@ -1108,6 +1108,8 @@
     "harvestfestival.stats.collection.obtained":  "Obtido",
     "harvestfestival.stats.collection.unobtained":  "Ainda não obtido",
     "harvestfestival.stats.collection.empty":  "Nenhum item encontrado",
+    "harvestfestival.stats.collection.select_hint":  "Passe o cursor ou clique em um item à esquerda para ver detalhes.",
+    "harvestfestival.stats.collection.total_shipped":  "Total Enviado: %s",
     "harvestfestival.stats.relations.unknown":  "???????",
     "harvestfestival.stats.relations.hearts":  "%1$s / %2$s Corações",
     "harvestfestival.stats.relations.status.talked":  "Conversou Hoje",

@@ -7,8 +7,9 @@ import harvestfestival.animals.AnimalSpecies;
 import harvestfestival.animals.AnimalStats;
 import harvestfestival.calendar.Season;
 import harvestfestival.core.SizeableSize;
-import harvestfestival.knowledge.StatsBookLayout.RelationCardMetrics;
-import harvestfestival.knowledge.StatsBookLayout.SplitListMetrics;
+import harvestfestival.crops.CropTestSupport;
+import harvestfestival.knowledge.StatsBookLayout.BookListMetrics;
+import harvestfestival.knowledge.StatsBookLayout.RelationRowMetrics;
 import harvestfestival.knowledge.StatsBookModel.CollectionSummary;
 import harvestfestival.knowledge.StatsBookModel.ScrollbarMetrics;
 import harvestfestival.knowledge.StatsBookModel.PageSlice;
@@ -445,6 +446,7 @@ class StatsBookTest {
 
     @Test
     void bundledResourcesTexturesTagsAndTranslationsAreValid() throws Exception {
+        CropTestSupport.bindItems();
         ClassLoader cl = StatsBookTest.class.getClassLoader();
 
         assertEquals(1, KnowledgeContent.STATS_BOOK.get().components().get(DataComponents.MAX_STACK_SIZE));
@@ -523,6 +525,8 @@ class StatsBookTest {
                 "harvestfestival.stats.collection.obtained",
                 "harvestfestival.stats.collection.unobtained",
                 "harvestfestival.stats.collection.empty",
+                "harvestfestival.stats.collection.select_hint",
+                "harvestfestival.stats.collection.total_shipped",
                 "harvestfestival.stats.relations.unknown",
                 "harvestfestival.stats.relations.hearts",
                 "harvestfestival.stats.relations.status.talked",
@@ -555,13 +559,16 @@ class StatsBookTest {
         String base = "assets/harvestfestival/textures/gui/sprites/journal/";
 
         Map<String, int[]> expectedPngs = new LinkedHashMap<>();
-        expectedPngs.put("panel_frame.png", new int[]{32, 32});
-        expectedPngs.put("title_plaque.png", new int[]{32, 22});
-        expectedPngs.put("counter_pill.png", new int[]{20, 16});
-        expectedPngs.put("inner_container.png", new int[]{24, 24});
-        expectedPngs.put("search_box.png", new int[]{24, 18});
+        expectedPngs.put("book_bg.png", new int[]{316, 196});
+        expectedPngs.put("divider_line.png", new int[]{16, 1});
+        expectedPngs.put("portrait_frame_minimal.png", new int[]{26, 26});
+        expectedPngs.put("row_hover.png", new int[]{24, 24});
+        expectedPngs.put("row_selected.png", new int[]{24, 24});
+        expectedPngs.put("search_box.png", new int[]{24, 16});
         expectedPngs.put("item_slot.png", new int[]{22, 22});
         expectedPngs.put("item_slot_locked.png", new int[]{22, 22});
+        expectedPngs.put("scrollbar_track.png", new int[]{6, 24});
+        expectedPngs.put("scrollbar_thumb.png", new int[]{6, 18});
         expectedPngs.put("btn_close.png", new int[]{16, 16});
         expectedPngs.put("btn_close_highlighted.png", new int[]{16, 16});
         expectedPngs.put("page_prev.png", new int[]{14, 14});
@@ -577,44 +584,32 @@ class StatsBookTest {
         expectedPngs.put("icons/tab_trophy.png", new int[]{16, 16});
         expectedPngs.put("icons/tab_heart.png", new int[]{16, 16});
         expectedPngs.put("icons/tab_notes.png", new int[]{16, 16});
+        expectedPngs.put("icons/tab_quill.png", new int[]{16, 16});
+        expectedPngs.put("icons/sub_farming.png", new int[]{16, 16});
         expectedPngs.put("icons/sub_activities.png", new int[]{16, 16});
         expectedPngs.put("icons/sub_town.png", new int[]{16, 16});
         expectedPngs.put("icons/sub_other.png", new int[]{16, 16});
+        expectedPngs.put("icons/sub_quests_active.png", new int[]{16, 16});
         expectedPngs.put("icons/sub_quests_done.png", new int[]{16, 16});
-        expectedPngs.put("status/search_icon.png", new int[]{10, 10});
-        expectedPngs.put("npc_card.png", new int[]{24, 24});
-        expectedPngs.put("npc_card_unknown.png", new int[]{24, 24});
-        expectedPngs.put("portrait_frame.png", new int[]{28, 28});
         expectedPngs.put("portraits/portrait_unknown.png", new int[]{24, 24});
+        expectedPngs.put("status/search_icon.png", new int[]{10, 10});
         expectedPngs.put("status/talk_done.png", new int[]{12, 12});
         expectedPngs.put("status/talk_pending.png", new int[]{12, 12});
         expectedPngs.put("status/gift_done.png", new int[]{12, 12});
         expectedPngs.put("status/gift_pending.png", new int[]{12, 12});
-        expectedPngs.put("list_row.png", new int[]{24, 22});
-        expectedPngs.put("list_row_selected.png", new int[]{24, 22});
-        expectedPngs.put("detail_card.png", new int[]{24, 24});
-        expectedPngs.put("scrollbar_track.png", new int[]{8, 24});
-        expectedPngs.put("scrollbar_thumb.png", new int[]{8, 18});
 
         List<String> nineSliceSprites = List.of(
-                "panel_frame.png",
-                "title_plaque.png",
-                "counter_pill.png",
-                "inner_container.png",
+                "portrait_frame_minimal.png",
+                "row_hover.png",
+                "row_selected.png",
                 "search_box.png",
                 "item_slot.png",
                 "item_slot_locked.png",
-                "npc_card.png",
-                "npc_card_unknown.png",
-                "portrait_frame.png",
-                "list_row.png",
-                "list_row_selected.png",
-                "detail_card.png",
                 "scrollbar_track.png",
                 "scrollbar_thumb.png");
 
-        assertEquals(40, expectedPngs.size());
-        assertEquals(15, nineSliceSprites.size());
+        assertEquals(38, expectedPngs.size());
+        assertEquals(8, nineSliceSprites.size());
 
         for (var entry : expectedPngs.entrySet()) {
             String rel = entry.getKey();
@@ -632,6 +627,9 @@ class StatsBookTest {
                 assertEquals("nine_slice", scaling.get("type").getAsString(), "Invalid scaling type for " + rel);
                 assertEquals(dim[0], scaling.get("width").getAsInt(), "mcmeta width mismatch for " + rel);
                 assertEquals(dim[1], scaling.get("height").getAsInt(), "mcmeta height mismatch for " + rel);
+                if (rel.equals("portrait_frame_minimal.png")) {
+                    assertEquals(4, scaling.get("border").getAsInt(), "portrait_frame_minimal border must be 4");
+                }
             }
         }
 
@@ -668,6 +666,12 @@ class StatsBookTest {
                 "Journal sprites directory must match exact active mcmeta set");
         assertTrue(actualPngs.stream().noneMatch(p -> p.startsWith("status/heart_")),
                 "Custom status/heart_*.png sprites must not be migrated; use vanilla hearts");
+        for (String removed : List.of(
+                "panel_frame.png", "title_plaque.png", "counter_pill.png", "inner_container.png",
+                "npc_card.png", "npc_card_unknown.png", "portrait_frame.png",
+                "list_row.png", "list_row_selected.png", "detail_card.png")) {
+            assertFalse(actualPngs.contains(removed), "Obsolete mural sprite must be removed: " + removed);
+        }
 
         // All 19 NPC textures declared in data/harvestfestival/npcs/*.json must exist as 64x64 PNGs.
         Path npcsDir = projectRoot.resolve("src/main/resources/data/harvestfestival/npcs");
@@ -683,7 +687,9 @@ class StatsBookTest {
         assertEquals(19, npcCount, "Expected 19 NPC JSON definitions with 64x64 skins");
 
         assertFalse(Files.exists(projectRoot.resolve("ui-staging/farm_journal_sprites_26_2")),
-                "ui-staging/farm_journal_sprites_26_2 must be removed in 53-C3");
+                "ui-staging/farm_journal_sprites_26_2 must remain removed");
+        assertTrue(Files.exists(projectRoot.resolve("ui-staging/farm_journal_book_sprites_26_2")),
+                "ui-staging/farm_journal_book_sprites_26_2 must be retained until visual validation");
 
         Path resourcesDir = projectRoot.resolve("src/main/resources");
         try (Stream<Path> walk = Files.walk(resourcesDir)) {
@@ -724,27 +730,30 @@ class StatsBookTest {
         // Dynamic collection pagination preserves backwards-compatible COLLECTION_PAGE_SIZE = 112.
         assertEquals(112, StatsBookModel.COLLECTION_PAGE_SIZE);
         StatsBookLayout standard = StatsBookLayout.compute(640, 360);
-        assertEquals(12, standard.collectionCols());
+        assertEquals(StatsBookLayout.BOOK_FULL_WIDTH, standard.bookW());
+        assertEquals(StatsBookLayout.BOOK_HEIGHT, standard.bookH());
+        assertEquals(6, standard.collectionCols());
         assertEquals(6, standard.collectionRows());
-        assertEquals(72, standard.collectionPageSize());
+        assertEquals(36, standard.collectionPageSize());
 
         List<CollectionItemEntry> many = new ArrayList<>();
-        for (int i = 0; i < 150; i++) {
+        for (int i = 0; i < 80; i++) {
             many.add(new CollectionItemEntry(Identifier.parse("harvestfestival:item_" + i), 10L, true, 1L));
         }
         PageSlice<CollectionItemEntry> dynamicSlice = StatsBookModel.paginate(many, 0, standard.collectionPageSize());
-        assertEquals(72, dynamicSlice.items().size());
+        assertEquals(36, dynamicSlice.items().size());
         assertEquals(3, dynamicSlice.totalPages());
         PageSlice<CollectionItemEntry> lastDynamic = StatsBookModel.paginate(many, 2, standard.collectionPageSize());
-        assertEquals(6, lastDynamic.items().size());
+        assertEquals(8, lastDynamic.items().size());
 
-        // Dynamic Relations card pagination preserves backwards-compatible RELATIONS_PAGE_SIZE = 14.
+        // Dynamic Relations spread pagination (4+4 = 8) preserves backwards-compatible RELATIONS_PAGE_SIZE = 14.
         assertEquals(14, StatsBookModel.RELATIONS_PAGE_SIZE);
         assertEquals(8, standard.relationsPageSize());
-        assertEquals(4, standard.relationsRowsPerColumn());
-        List<NpcRelationEntry> nineteenNpcs = new ArrayList<>();
-        for (int i = 0; i < 19; i++) {
-            nineteenNpcs.add(new NpcRelationEntry(
+        assertEquals(4, standard.relationRows().rowsPerPage());
+        assertEquals(4, StatsBookLayout.PORTRAIT_FRAME_INSET);
+        List<NpcRelationEntry> twentyThreeNpcs = new ArrayList<>();
+        for (int i = 0; i < 23; i++) {
+            twentyThreeNpcs.add(new NpcRelationEntry(
                     Identifier.parse("harvestfestival:npc_" + i),
                     "harvestfestival.npc." + i + ".name",
                     i * 1000,
@@ -755,13 +764,51 @@ class StatsBookTest {
                     false,
                     false));
         }
-        PageSlice<NpcRelationEntry> relPage0 = StatsBookModel.paginate(nineteenNpcs, 0, standard.relationsPageSize());
+        PageSlice<NpcRelationEntry> relPage0 = StatsBookModel.paginate(twentyThreeNpcs, 0, standard.relationsPageSize());
         assertEquals(8, relPage0.items().size());
         assertEquals(3, relPage0.totalPages());
-        PageSlice<NpcRelationEntry> relPage1 = StatsBookModel.paginate(nineteenNpcs, 1, standard.relationsPageSize());
-        assertEquals(8, relPage1.items().size());
-        PageSlice<NpcRelationEntry> relPage2 = StatsBookModel.paginate(nineteenNpcs, 2, standard.relationsPageSize());
-        assertEquals(3, relPage2.items().size());
+        PageSlice<NpcRelationEntry> relPage2 = StatsBookModel.paginate(twentyThreeNpcs, 2, standard.relationsPageSize());
+        assertEquals(7, relPage2.items().size());
+
+        // Note filtering (blank keeps category incl. locked; non-blank filters learned notes by title or id path).
+        NoteEntry learnedNote = new NoteEntry(
+                Identifier.parse("harvestfestival:watering_guide"),
+                NoteCategory.FARMING,
+                "k.water",
+                "d.water",
+                NoteIcon.PAPER,
+                false,
+                true,
+                false);
+        NoteEntry lockedNote = new NoteEntry(
+                Identifier.parse("harvestfestival:secret_crop"),
+                NoteCategory.FARMING,
+                "k.crop",
+                "d.crop",
+                NoteIcon.PAPER,
+                false,
+                false,
+                false);
+        NoteEntry otherCatNote = new NoteEntry(
+                Identifier.parse("harvestfestival:mining_water"),
+                NoteCategory.ACTIVITIES,
+                "k.mining",
+                "d.mining",
+                NoteIcon.PAPER,
+                false,
+                true,
+                false);
+        List<NoteEntry> sampleNotes = List.of(learnedNote, lockedNote, otherCatNote);
+        Map<String, String> noteTitles = Map.of(
+                "k.water", "Irrigation Tips",
+                "k.crop", "Secret Crop",
+                "k.mining", "Cave Water");
+        assertEquals(2, StatsBookModel.filterNotes(sampleNotes, NoteCategory.FARMING, "", e -> noteTitles.get(e.titleKey())).size());
+        assertEquals(List.of(learnedNote),
+                StatsBookModel.filterNotes(sampleNotes, NoteCategory.FARMING, "irrig", e -> noteTitles.get(e.titleKey())));
+        assertEquals(List.of(learnedNote),
+                StatsBookModel.filterNotes(sampleNotes, NoteCategory.FARMING, "watering_", e -> noteTitles.get(e.titleKey())));
+        assertTrue(StatsBookModel.filterNotes(sampleNotes, NoteCategory.FARMING, "secret", e -> noteTitles.get(e.titleKey())).isEmpty());
 
         // Scrollbar math helpers for Notes and Quests split list.
         assertEquals(0, StatsBookModel.clampScrollOffset(5, 4, 6));
@@ -935,68 +982,43 @@ class StatsBookTest {
 
     private static void assertValidLayout(int screenW, int screenH, String label) {
         StatsBookLayout l = StatsBookLayout.compute(screenW, screenH);
-        boolean expectedCompact = screenH <= StatsBookLayout.COMPACT_HEIGHT_THRESHOLD;
-        assertEquals(expectedCompact, l.compact(), "compact flag mismatch for " + label);
-
-        if (screenW >= 640 && screenH >= 360) {
-            assertEquals(StatsBookLayout.MAX_PANEL_WIDTH, l.panelW(), "panel should not stretch for " + label);
-            assertEquals((screenW - l.panelW()) / 2, l.panelX(), "panel should be horizontally centered for " + label);
+        boolean expectedFull = screenW >= 427;
+        assertEquals(!expectedFull, l.compact(), "compact flag mismatch for " + label);
+        if (expectedFull) {
+            assertEquals(StatsBookLayout.BOOK_FULL_WIDTH, l.bookW(), "book should stay 1:1 316px for " + label);
+            assertEquals((screenW - l.bookW()) / 2, l.bookX(), "book should be centered for " + label);
         }
+        assertEquals(StatsBookLayout.BOOK_HEIGHT, l.bookH(), "book height must stay 196 for " + label);
 
-        // Panel, overhanging title plaque, and protruding tabs strictly inside viewport.
-        assertTrue(l.panelX() >= 0 && l.panelX() + l.panelW() <= screenW, "panel X out of bounds for " + label);
+        // Book and protruding tabs strictly inside viewport.
+        assertTrue(l.bookX() >= 0 && l.bookX() + l.bookW() <= screenW, "book X out of bounds for " + label);
+        assertTrue(l.bookY() >= 0 && l.bookBottom() <= screenH, "book Y out of bounds for " + label);
         assertTrue(l.leftTabX() >= 0, "left tabs clipped at left edge for " + label);
         assertTrue(l.rightTabX() + StatsBookLayout.TAB_SIZE <= screenW, "right tabs clipped at right edge for " + label);
-        assertTrue(l.titlePlaqueY() >= 0, "title plaque clipped at top for " + label);
-        assertTrue(l.panelBottom() <= screenH, "panel clipped at bottom for " + label);
 
-        int plaqueW = l.titlePlaqueWidth(200);
-        Rect titlePlaque = new Rect(l.titlePlaqueX(plaqueW), l.titlePlaqueY(), plaqueW, StatsBookLayout.TITLE_PLAQUE_HEIGHT);
-        Rect closeBtn = new Rect(l.closeX(), l.closeY(),
-                StatsBookLayout.CLOSE_BUTTON_SIZE, StatsBookLayout.CLOSE_BUTTON_SIZE);
+        Rect leftPage = new Rect(l.leftPageX(), l.bodyTopY(), l.pageW(), l.bodyHeight());
+        Rect rightPage = new Rect(l.rightPageX(), l.bodyTopY(), l.pageW(), l.bodyHeight());
+        assertFalse(leftPage.intersects(rightPage), "left and right pages overlap for " + label);
+
+        Rect closeBtn = new Rect(l.closeX(), l.closeY(), StatsBookLayout.CLOSE_BUTTON_SIZE, StatsBookLayout.CLOSE_BUTTON_SIZE);
         Rect searchBox = new Rect(l.searchBoxX(), l.searchBoxY(), l.searchBoxW(), StatsBookLayout.SEARCH_BOX_HEIGHT);
-        Rect inner = new Rect(l.innerX(), l.innerY(), l.innerW(), l.innerH());
-        Rect content = new Rect(l.contentX(), l.contentY(), l.contentW(), l.contentH());
-        Rect grid = new Rect(l.collectionGridX(), l.collectionGridY(), l.collectionGridW(), l.collectionGridH());
-        Rect prevBtn = new Rect(l.pagePrevX(), l.footerY(),
-                StatsBookLayout.PAGE_BUTTON_SIZE, StatsBookLayout.PAGE_BUTTON_SIZE);
-        Rect nextBtn = new Rect(l.pageNextX(), l.footerY(),
-                StatsBookLayout.PAGE_BUTTON_SIZE, StatsBookLayout.PAGE_BUTTON_SIZE);
-
-        assertFalse(titlePlaque.intersects(closeBtn), "title plaque overlaps close button for " + label);
-        assertFalse(titlePlaque.intersects(searchBox), "title plaque overlaps search box for " + label);
         assertFalse(closeBtn.intersects(searchBox), "close button overlaps search box for " + label);
-        assertFalse(searchBox.intersects(inner), "search box overlaps inner container for " + label);
-        assertFalse(prevBtn.intersects(inner), "prev button overlaps inner container for " + label);
-        assertFalse(nextBtn.intersects(inner), "next button overlaps inner container for " + label);
-        assertFalse(prevBtn.intersects(nextBtn), "pagination buttons overlap for " + label);
-        assertTrue(prevBtn.y() + prevBtn.h() <= l.panelBottom() - 8, "pagination crowds bottom border for " + label);
-        assertTrue(inner.contains(content), "content escapes inner container for " + label);
-        assertTrue(inner.contains(grid), "collection grid escapes inner container for " + label);
-        assertTrue(l.collectionCols() >= 9 && l.collectionRows() >= 6,
-                "collection grid too small (" + l.collectionCols() + "x" + l.collectionRows() + ") for " + label);
+        assertTrue(searchBox.bottom() <= l.headerDividerY(), "search box crosses header divider for " + label);
+        assertTrue(closeBtn.bottom() <= l.headerDividerY(), "close button crosses header divider for " + label);
 
-        for (int textW : new int[]{16, 60, 140}) {
-            int pillW = l.counterPillWidth(textW);
-            Rect counterPill = new Rect(l.counterPillX(), l.counterPillY(), pillW, StatsBookLayout.COUNTER_PILL_HEIGHT);
-            assertFalse(counterPill.intersects(titlePlaque), "counter pill overlaps title plaque for " + label);
-            assertFalse(counterPill.intersects(searchBox), "counter pill overlaps search box for " + label);
-            assertFalse(counterPill.intersects(inner), "counter pill overlaps inner container for " + label);
-            assertFalse(counterPill.intersects(closeBtn), "counter pill overlaps close button for " + label);
-        }
-
-        // Tabs stay strictly between upper and lower seasonal corners.
-        int topCornerBottom = l.panelY() - 12 + 48;
-        int bottomCornerTop = l.panelY() + l.panelH() - 38;
+        // Tabs stay strictly inside book height and preserve 2px shadow + parchment icon alignment.
+        assertEquals(0, StatsBookLayout.TAB_OVERLAP, "tabs must sit flush against book edge");
+        assertEquals(9, StatsBookLayout.TAB_BOOK_BRIDGE_WIDTH, "tab bridge must span 5px cover + 4px page edges");
         for (int i = 0; i < 4; i++) {
             int ly = l.leftTabY(i);
-            assertTrue(ly >= topCornerBottom, "left tab " + i + " overlaps top corner for " + label);
-            assertTrue(ly + StatsBookLayout.TAB_SIZE <= bottomCornerTop,
-                    "left tab " + i + " overlaps bottom corner for " + label);
+            assertTrue(ly >= l.bookY() && ly + StatsBookLayout.TAB_SIZE <= l.bookBottom(),
+                    "left tab " + i + " escapes book height for " + label);
         }
-
-        // Flush 26x26 tabs preserve the 2px outer shadow against panel_frame and center 16x16 icons inside 19x16 parchment.
-        assertEquals(0, StatsBookLayout.TAB_OVERLAP, "tabs must sit flush against panel_frame");
+        for (int i = 0; i < StatsBookLayout.MAX_RIGHT_TABS; i++) {
+            int ry = l.rightTabY(i);
+            assertTrue(ry >= l.bookY() && ry + StatsBookLayout.TAB_SIZE <= l.bookBottom(),
+                    "right tab " + i + " escapes book height for " + label);
+        }
         for (boolean leftSide : new boolean[]{true, false}) {
             int tabX = leftSide ? l.leftTabX() : l.rightTabX();
             int tabY = l.tabsStartY();
@@ -1008,159 +1030,109 @@ class StatsBookTest {
                     StatsBookLayout.tabHoverY(tabY),
                     StatsBookLayout.tabHoverW(),
                     StatsBookLayout.tabHoverH());
-            assertEquals(parchment, hover, "tab hover must match exact parchment interior for leftSide=" + leftSide);
+            assertEquals(parchment, hover, "tab hover mismatch for leftSide=" + leftSide);
             Rect icon = new Rect(
                     StatsBookLayout.tabIconX(tabX, leftSide),
                     StatsBookLayout.tabIconY(tabY),
                     StatsBookLayout.TAB_ICON_SIZE,
                     StatsBookLayout.TAB_ICON_SIZE);
-            assertTrue(parchment.contains(icon), "tab icon escapes parchment interior for leftSide=" + leftSide);
-            int expectedLeftMargin = leftSide ? 2 : 1;
-            int expectedRightMargin = leftSide ? 1 : 2;
-            assertEquals(expectedLeftMargin, icon.x() - parchment.x(),
-                    "tab icon left margin mismatch for leftSide=" + leftSide);
-            assertEquals(expectedRightMargin, parchment.right() - icon.right(),
-                    "tab icon right margin mismatch for leftSide=" + leftSide);
+            assertTrue(parchment.contains(icon), "tab icon escapes parchment for leftSide=" + leftSide);
             Rect unread = new Rect(
                     StatsBookLayout.tabUnreadX(tabX, leftSide),
                     StatsBookLayout.tabUnreadY(tabY),
                     StatsBookLayout.TAB_UNREAD_SIZE,
                     StatsBookLayout.TAB_UNREAD_SIZE);
-            assertTrue(parchment.contains(unread), "tab unread badge escapes parchment interior for leftSide=" + leftSide);
+            assertTrue(parchment.contains(unread), "tab unread badge escapes parchment for leftSide=" + leftSide);
         }
 
-        // Preserved two-column tabs fit strictly inside content area without overlapping divider.
-        Rect leftCol = new Rect(l.leftColumnX(), l.contentY(), l.columnWidth(), l.contentH());
-        Rect rightCol = new Rect(l.rightColumnX(), l.contentY(), l.columnWidth(), l.contentH());
-        assertTrue(content.contains(leftCol), "left column escapes content for " + label);
-        assertTrue(content.contains(rightCol), "right column escapes content for " + label);
-        assertFalse(leftCol.intersects(rightCol), "columns overlap for " + label);
-        assertTrue(l.dividerX() >= leftCol.right() && l.dividerX() < rightCol.x(),
-                "divider out of column gap for " + label);
+        // Collections grid on left page + left footer paging.
+        Rect grid = new Rect(l.collectionGridX(), l.collectionGridY(), l.collectionGridW(), l.collectionGridH());
+        assertTrue(leftPage.contains(grid), "collection grid escapes left page for " + label);
+        assertEquals(expectedFull ? 6 : 5, l.collectionCols(), "collection cols mismatch for " + label);
+        assertEquals(6, l.collectionRows(), "collection rows mismatch for " + label);
 
-        // Relations 2x4 card grid geometry and internal non-overlap guarantees.
-        RelationCardMetrics cards = l.relationCards();
-        assertEquals(2, cards.cols(), "relations cols must be 2 for " + label);
-        assertEquals(4, cards.rows(), "relations rows must be 4 for " + label);
-        assertEquals(8, cards.pageSize(), "relations pageSize must be 8 for " + label);
-        assertEquals(cards.rows(), l.relationsRowsPerColumn(), "relationsRowsPerColumn mismatch for " + label);
-        assertEquals(cards.pageSize(), l.relationsPageSize(), "relationsPageSize mismatch for " + label);
+        Rect leftPrev = new Rect(l.leftPagePrevX(), l.footerY(), StatsBookLayout.PAGE_BUTTON_SIZE, StatsBookLayout.PAGE_BUTTON_SIZE);
+        Rect leftNext = new Rect(l.leftPageNextX(), l.footerY(), StatsBookLayout.PAGE_BUTTON_SIZE, StatsBookLayout.PAGE_BUTTON_SIZE);
+        Rect rightPrev = new Rect(l.rightPagePrevX(), l.footerY(), StatsBookLayout.PAGE_BUTTON_SIZE, StatsBookLayout.PAGE_BUTTON_SIZE);
+        Rect rightNext = new Rect(l.rightPageNextX(), l.footerY(), StatsBookLayout.PAGE_BUTTON_SIZE, StatsBookLayout.PAGE_BUTTON_SIZE);
+        assertFalse(leftPrev.intersects(leftNext), "left footer paging overlaps for " + label);
+        assertFalse(rightPrev.intersects(rightNext), "right footer paging overlaps for " + label);
+        assertFalse(leftPrev.intersects(leftPage), "left prev overlaps body for " + label);
+        assertFalse(rightPrev.intersects(rightPage), "right prev overlaps body for " + label);
+        assertTrue(leftPrev.bottom() <= l.pageBottomY(), "left paging exceeds page bottom for " + label);
+        assertTrue(rightPrev.bottom() <= l.pageBottomY(), "right paging exceeds page bottom for " + label);
 
-        Rect relGrid = new Rect(cards.gridX(), cards.gridY(), cards.gridW(), cards.gridH());
-        assertTrue(inner.contains(relGrid), "relations card grid escapes inner container for " + label);
+        // Relations 4+4 rows spread across left and right pages (4px-thick wooden frame).
+        RelationRowMetrics rel = l.relationRows();
+        assertEquals(4, rel.rowsPerPage(), "relations rowsPerPage must be 4 for " + label);
+        assertEquals(8, rel.spreadSize(), "relations spreadSize must be 8 for " + label);
+        assertEquals(expectedFull ? 32 : 24, rel.portraitFrameSize(), "portrait frame size mismatch for " + label);
+        assertEquals(expectedFull ? 24 : 16, rel.portraitInnerSize(), "portrait inner size mismatch for " + label);
+        List<Rect> relRects = new ArrayList<>();
+        for (int idx = 0; idx < rel.spreadSize(); idx++) {
+            int rx = rel.pageX(idx);
+            int rowOnPage = rel.rowIndexOnPage(idx);
+            int ry = rel.rowY(rowOnPage);
+            Rect row = new Rect(rx, ry, rel.rowW(), rel.rowH());
+            Rect hostPage = idx < rel.rowsPerPage() ? leftPage : rightPage;
+            assertTrue(hostPage.contains(row), "relation row " + idx + " escapes host page for " + label);
+            for (Rect prev : relRects) {
+                assertFalse(row.intersects(prev), "relation rows overlap for " + label);
+            }
+            relRects.add(row);
 
-        List<Rect> cardRects = new ArrayList<>(cards.pageSize());
-        for (int row = 0; row < cards.rows(); row++) {
-            for (int col = 0; col < cards.cols(); col++) {
-                int cx = cards.cardX(col);
-                int cy = cards.cardY(row);
-                Rect card = new Rect(cx, cy, cards.cardW(), cards.cardH());
-                assertTrue(inner.contains(card), "relation card (" + col + "," + row + ") escapes inner for " + label);
-                for (Rect prev : cardRects) {
-                    assertFalse(card.intersects(prev), "relation cards overlap for " + label);
-                }
-                cardRects.add(card);
+            Rect frame = new Rect(rel.portraitFrameX(rx), rel.portraitFrameY(ry), rel.portraitFrameSize(), rel.portraitFrameSize());
+            assertTrue(row.contains(frame), "portrait frame escapes row for " + label);
+            Rect pInner = new Rect(rel.portraitInnerX(rx), rel.portraitInnerY(ry), rel.portraitInnerSize(), rel.portraitInnerSize());
+            assertTrue(frame.contains(pInner), "portrait inner escapes frame for " + label);
+            Rect animalIcon = new Rect(rel.animalIconX(rx), rel.animalIconY(ry), 16, 16);
+            assertTrue(pInner.contains(animalIcon), "animal icon overlaps 4px frame border for " + label);
 
-                Rect frame = new Rect(
-                        cards.portraitFrameX(cx),
-                        cards.portraitFrameY(cy),
-                        cards.portraitFrameSize(),
-                        cards.portraitFrameSize());
-                assertTrue(card.contains(frame), "portrait frame escapes card for " + label);
+            Rect giftIcon = new Rect(rel.giftIconX(rx), rel.statusIconY(ry), StatsBookLayout.STATUS_ICON_SIZE, StatsBookLayout.STATUS_ICON_SIZE);
+            Rect talkIcon = new Rect(rel.talkIconX(rx), rel.statusIconY(ry), StatsBookLayout.STATUS_ICON_SIZE, StatsBookLayout.STATUS_ICON_SIZE);
+            Rect marriedBadge = new Rect(rel.marriedBadgeX(rx), rel.statusIconY(ry) + 2, StatsBookLayout.ANIMAL_BADGE_SIZE, StatsBookLayout.ANIMAL_BADGE_SIZE);
+            Rect hearts = new Rect(rel.infoX(rx), rel.heartsY(ry), rel.heartsTotalWidth(RelationshipData.MAX_HEARTS), StatsBookLayout.HEART_SIZE);
 
-                int pInnerSize = cards.portraitInnerSize();
-                assertTrue(pInnerSize >= 16, "portrait inner size too small for " + label);
-                Rect pInner = new Rect(cards.portraitInnerX(cx), cards.portraitInnerY(cy), pInnerSize, pInnerSize);
-                assertTrue(frame.contains(pInner), "portrait inner escapes frame for " + label);
+            assertTrue(row.contains(giftIcon), "gift icon escapes row for " + label);
+            assertTrue(row.contains(talkIcon), "talk icon escapes row for " + label);
+            assertTrue(row.contains(marriedBadge), "married badge escapes row for " + label);
+            assertTrue(row.contains(hearts), "hearts escape row for " + label);
+            assertFalse(giftIcon.intersects(talkIcon), "gift and talk overlap for " + label);
+            assertFalse(talkIcon.intersects(marriedBadge), "talk and married overlap for " + label);
+            assertFalse(frame.intersects(hearts), "portrait frame overlaps hearts for " + label);
+            assertFalse(giftIcon.intersects(hearts), "gift icon overlaps hearts for " + label);
+            assertFalse(talkIcon.intersects(hearts), "talk icon overlaps hearts for " + label);
+            assertTrue(rel.npcNameMaxWidth(false) >= 20, "npc name width too narrow for " + label);
+            assertTrue(rel.npcNameMaxWidth(true) >= 20, "married npc name width too narrow for " + label);
 
-                Rect animalIcon = new Rect(cards.animalIconX(cx), cards.animalIconY(cy), 16, 16);
-                assertTrue(frame.contains(animalIcon), "animal icon escapes frame for " + label);
+            int cursorX = rel.infoRight(rx) - StatsBookLayout.ANIMAL_BADGE_SIZE;
+            int leftmostAnimalBadgeX = cursorX - 5 * rel.animalBadgeStride();
+            Rect allAnimalBadges = new Rect(leftmostAnimalBadgeX, rel.animalBadgeY(ry), rel.infoRight(rx) - leftmostAnimalBadgeX, StatsBookLayout.ANIMAL_BADGE_SIZE);
+            assertTrue(row.contains(allAnimalBadges), "animal badges escape row for " + label);
+            assertFalse(frame.intersects(allAnimalBadges), "frame overlaps animal badges for " + label);
+            assertFalse(hearts.intersects(allAnimalBadges), "hearts overlap animal badges for " + label);
+            assertTrue(leftmostAnimalBadgeX - 2 - rel.infoX(rx) >= 20, "animal name width too narrow for " + label);
+        }
 
-                Rect giftIcon = new Rect(
-                        cards.giftIconX(cx),
-                        cards.statusIconY(cy),
-                        StatsBookLayout.STATUS_ICON_SIZE,
-                        StatsBookLayout.STATUS_ICON_SIZE);
-                Rect talkIcon = new Rect(
-                        cards.talkIconX(cx),
-                        cards.statusIconY(cy),
-                        StatsBookLayout.STATUS_ICON_SIZE,
-                        StatsBookLayout.STATUS_ICON_SIZE);
-                Rect marriedBadge = new Rect(
-                        cards.marriedBadgeX(cx),
-                        cards.statusIconY(cy) + 2,
-                        StatsBookLayout.ANIMAL_BADGE_SIZE,
-                        StatsBookLayout.ANIMAL_BADGE_SIZE);
-                Rect hearts = new Rect(
-                        cards.infoX(cx),
-                        cards.heartsY(cy),
-                        cards.heartsTotalWidth(RelationshipData.MAX_HEARTS),
-                        StatsBookLayout.HEART_SIZE);
-
-                assertTrue(card.contains(giftIcon), "gift icon escapes card for " + label);
-                assertTrue(card.contains(talkIcon), "talk icon escapes card for " + label);
-                assertTrue(card.contains(marriedBadge), "married badge escapes card for " + label);
-                assertTrue(card.contains(hearts), "hearts escape card for " + label);
-                assertTrue(hearts.x() >= cards.infoX(cx) && hearts.right() <= cards.infoRight(cx),
-                        "hearts exceed info bounds for " + label);
-                assertFalse(giftIcon.intersects(talkIcon), "gift and talk icons overlap for " + label);
-                assertFalse(talkIcon.intersects(marriedBadge), "talk icon and married badge overlap for " + label);
-                assertFalse(frame.intersects(hearts), "portrait frame overlaps hearts for " + label);
-                assertFalse(frame.intersects(marriedBadge), "portrait frame overlaps married badge for " + label);
-                assertFalse(giftIcon.intersects(hearts), "gift icon overlaps hearts for " + label);
-                assertFalse(talkIcon.intersects(hearts), "talk icon overlaps hearts for " + label);
-                assertFalse(marriedBadge.intersects(hearts), "married badge overlaps hearts for " + label);
-                assertTrue(cards.npcNameMaxWidth(false) >= 24, "npc name width too narrow for " + label);
-                assertTrue(cards.npcNameMaxWidth(true) >= 24, "married npc name width too narrow for " + label);
-
-                // All 6 simultaneous animal badges (F, ♥, T, C, !, ★) leave >= 20px for name without colliding.
-                int cursorX = cards.infoRight(cx) - StatsBookLayout.ANIMAL_BADGE_SIZE;
-                int leftmostAnimalBadgeX = cursorX - 5 * cards.animalBadgeStride();
-                Rect allAnimalBadges = new Rect(
-                        leftmostAnimalBadgeX,
-                        cards.animalBadgeY(cy),
-                        (cards.infoRight(cx) - leftmostAnimalBadgeX),
-                        StatsBookLayout.ANIMAL_BADGE_SIZE);
-                assertTrue(card.contains(allAnimalBadges), "animal badges escape card for " + label);
-                assertFalse(frame.intersects(allAnimalBadges), "portrait frame overlaps animal badges for " + label);
-                assertFalse(hearts.intersects(allAnimalBadges), "hearts overlap animal badges for " + label);
-                assertTrue(leftmostAnimalBadgeX - 3 - cards.infoX(cx) >= 20,
-                        "animal name width too narrow with 6 badges for " + label);
+        // Notes and Quests book lists on left page + detail area on right page.
+        Rect fullLeftBody = new Rect(l.leftPageX(), l.bodyTopY(), l.pageW(), l.pageBottomY() - l.bodyTopY());
+        for (BookListMetrics list : List.of(l.noteList(), l.questList())) {
+            Rect rowsArea = new Rect(list.listX(), list.listY(), list.rowW(), list.listHeight());
+            Rect track = new Rect(list.trackX(), list.trackY(), StatsBookLayout.SCROLLBAR_WIDTH, list.trackH());
+            Rect detail = new Rect(list.detailX(), list.detailY(), list.detailW(), list.detailH());
+            assertTrue(fullLeftBody.contains(rowsArea), "list rows escape left page for " + label);
+            assertTrue(fullLeftBody.contains(track), "scrollbar escapes left page for " + label);
+            assertTrue(rightPage.contains(detail), "detail escapes right page for " + label);
+            assertFalse(rowsArea.intersects(track), "list rows overlap scrollbar for " + label);
+            assertFalse(rowsArea.intersects(detail), "list rows overlap detail for " + label);
+            assertEquals(list.listHeight(), list.trackH(), "scrollbar height mismatch for " + label);
+            for (int r = 0; r < list.visibleRows(); r++) {
+                Rect row = new Rect(list.listX(), list.rowY(r), list.rowW(), list.rowH());
+                assertTrue(rowsArea.contains(row), "list row " + r + " escapes list bounds for " + label);
             }
         }
-
-        // Master-detail split list geometry shared by Notes and Quests.
-        SplitListMetrics split = l.splitList();
-        assertTrue(split.visibleRows() >= 6, "split list visibleRows too small for " + label);
-        assertTrue(split.rowW() >= 88, "split list rowW too narrow for " + label);
-        assertTrue(split.detailInnerW() >= 118, "detail inner width too narrow for NoteVisualRenderer in " + label);
-        assertTrue(split.detailInnerH() >= 136, "detail inner height too short for " + label);
-
-        Rect leftRows = new Rect(split.listX(), split.listY(), split.rowW(), split.listHeight());
-        Rect track = new Rect(split.trackX(), split.trackY(), StatsBookLayout.SCROLLBAR_WIDTH, split.trackH());
-        Rect detailCard = new Rect(split.detailX(), split.detailY(), split.detailW(), split.detailH());
-        assertTrue(inner.contains(leftRows), "split list rows escape inner container for " + label);
-        assertTrue(inner.contains(track), "scrollbar track escapes inner container for " + label);
-        assertTrue(inner.contains(detailCard), "detail card escapes inner container for " + label);
-        assertFalse(leftRows.intersects(track), "split list rows overlap scrollbar track for " + label);
-        assertFalse(leftRows.intersects(detailCard), "split list rows overlap detail card for " + label);
-        assertFalse(track.intersects(detailCard), "scrollbar track overlaps detail card for " + label);
-        assertEquals(split.listHeight(), split.trackH(), "scrollbar track height must match list height for " + label);
-
-        for (int row = 0; row < split.visibleRows(); row++) {
-            Rect r = new Rect(split.listX(), split.rowY(row), split.rowW(), StatsBookLayout.LIST_ROW_HEIGHT);
-            assertTrue(leftRows.contains(r), "split list row " + row + " escapes list bounds for " + label);
-        }
-
-        Rect detailPrev = new Rect(split.detailPrevX(), l.footerY(),
-                StatsBookLayout.PAGE_BUTTON_SIZE, StatsBookLayout.PAGE_BUTTON_SIZE);
-        Rect detailNext = new Rect(split.detailNextX(), l.footerY(),
-                StatsBookLayout.PAGE_BUTTON_SIZE, StatsBookLayout.PAGE_BUTTON_SIZE);
-        assertFalse(detailPrev.intersects(detailNext), "detail pagination buttons overlap for " + label);
-        assertFalse(detailPrev.intersects(inner), "detail prev overlaps inner container for " + label);
-        assertFalse(detailNext.intersects(inner), "detail next overlaps inner container for " + label);
-        assertTrue(detailPrev.y() + detailPrev.h() <= l.panelBottom() - 8,
-                "detail pagination crowds bottom border for " + label);
+        assertEquals(7, l.noteList().visibleRows(), "notes must show 7 rows for " + label);
+        assertEquals(6, l.questList().visibleRows(), "quests must show 6 rows for " + label);
     }
 
     /** Exact MC 26.2 {@code Window.calculateScale(requestedScale, false)} + {@code ceil} viewport size. */

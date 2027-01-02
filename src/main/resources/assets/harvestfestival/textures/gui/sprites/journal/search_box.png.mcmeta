@@ -3,7 +3,7 @@
     "scaling": {
       "type": "nine_slice",
       "width": 24,
-      "height": 18,
+      "height": 16,
       "border": 4
     }
   }

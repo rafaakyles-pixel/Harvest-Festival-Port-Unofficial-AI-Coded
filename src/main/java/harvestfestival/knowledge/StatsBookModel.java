@@ -202,6 +202,30 @@ public final class StatsBookModel {
                 .toList();
     }
 
+    public static List<NoteEntry> filterNotes(
+            List<NoteEntry> notes,
+            NoteCategory category,
+            String rawQuery,
+            Function<NoteEntry, String> titleResolver) {
+        Objects.requireNonNull(titleResolver, "titleResolver");
+        List<NoteEntry> byCategory = filterNotesByCategory(notes, category);
+        if (rawQuery == null || rawQuery.isBlank()) {
+            return byCategory;
+        }
+        String query = rawQuery.trim().toLowerCase(Locale.ROOT);
+        return byCategory.stream()
+                .filter(entry -> {
+                    if (!entry.learned()) {
+                        return false;
+                    }
+                    String title = titleResolver.apply(entry);
+                    String titleLower = title == null ? "" : title.toLowerCase(Locale.ROOT);
+                    String pathLower = entry.id().getPath().toLowerCase(Locale.ROOT);
+                    return titleLower.contains(query) || pathLower.contains(query);
+                })
+                .toList();
+    }
+
     public static String noteDisplayTitle(NoteEntry entry, Function<String, String> translator) {
         Objects.requireNonNull(entry, "entry");
         Objects.requireNonNull(translator, "translator");

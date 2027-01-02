@@ -1,23 +1,37 @@
 package harvestfestival.knowledge.client;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
+import harvestfestival.core.HfCore;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Offscreen renderer that batches locked item stacks and blits them using a solid tint color
- * (pure black silhouette on opaque item pixels while leaving transparent pixels untouched).
+ * Offscreen renderer that batches locked item stacks and blits them as a flat monochrome silhouette
+ * (using vanilla {@code core/rendertype_outline} fragment shader so non-black tint colors replace
+ * opaque item pixels uniformly while leaving transparent pixels untouched).
  */
 final class SilhouetteItemsPipRenderer extends PictureInPictureRenderer<SilhouetteItemsRenderState> {
     private static final int FULL_BRIGHT = 15728880; // 0xF000F0, matching OversizedItemRenderer.
+    static final RenderPipeline SILHOUETTE_PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "pipeline/gui_item_silhouette"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/rendertype_outline"))
+            .build();
     private @Nullable List<Object> lastCacheKey;
+
+    static void registerPipeline(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(SILHOUETTE_PIPELINE);
+    }
 
     @Override
     public Class<SilhouetteItemsRenderState> getRenderStateClass() {
@@ -72,7 +86,7 @@ final class SilhouetteItemsPipRenderer extends PictureInPictureRenderer<Silhouet
             @Override
             public void addBlitToCurrentLayer(BlitRenderState blit) {
                 guiRenderState.addBlitToCurrentLayer(new BlitRenderState(
-                        blit.pipeline(),
+                        SILHOUETTE_PIPELINE,
                         blit.textureSetup(),
                         blit.pose(),
                         blit.x0(),

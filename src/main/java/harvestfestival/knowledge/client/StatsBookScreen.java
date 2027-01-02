@@ -4,15 +4,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 import harvestfestival.animals.AnimalContent;
 import harvestfestival.animals.AnimalSpecies;
 import harvestfestival.animals.AnimalStats;
-import harvestfestival.calendar.Season;
-import harvestfestival.calendar.WorldCalendar;
 import harvestfestival.core.HfCore;
 import harvestfestival.knowledge.MarkNoteReadPayload;
 import harvestfestival.knowledge.NoteCategory;
 import harvestfestival.knowledge.NoteIcon;
 import harvestfestival.knowledge.StatsBookLayout;
-import harvestfestival.knowledge.StatsBookLayout.RelationCardMetrics;
-import harvestfestival.knowledge.StatsBookLayout.SplitListMetrics;
+import harvestfestival.knowledge.StatsBookLayout.BookListMetrics;
+import harvestfestival.knowledge.StatsBookLayout.RelationRowMetrics;
 import harvestfestival.knowledge.StatsBookModel;
 import harvestfestival.knowledge.StatsBookModel.CollectionSummary;
 import harvestfestival.knowledge.StatsBookModel.MainTab;
@@ -28,7 +26,6 @@ import harvestfestival.knowledge.StatsBookSnapshot.CollectionItemEntry;
 import harvestfestival.knowledge.StatsBookSnapshot.NoteEntry;
 import harvestfestival.knowledge.StatsBookSnapshot.NpcRelationEntry;
 import harvestfestival.player.RelationshipData;
-import harvestfestival.tools.ToolContent;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,7 +57,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jspecify.annotations.Nullable;
 
-/** Farm Journal / Book of Statistics screen with modular nine-slice sprites, adaptive layout, and revamped Collections, Relations, Notes, and Quests tabs. */
+/** Farm Journal / Book of Statistics screen rendered as a minimalist open book with adaptive layout. */
 public class StatsBookScreen extends Screen {
     // Still actively consumed by NoteVisualRenderer.drawArrow (0, 235, 15x10).
     public static final Identifier LEFT_BOOK_TEXTURE =
@@ -69,10 +66,9 @@ public class StatsBookScreen extends Screen {
     public static final Identifier ICONS_TEXTURE =
             Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "textures/gui/icons.png");
 
-    private static final Identifier SPRITE_PANEL_FRAME = sprite("journal/panel_frame");
-    private static final Identifier SPRITE_TITLE_PLAQUE = sprite("journal/title_plaque");
-    private static final Identifier SPRITE_COUNTER_PILL = sprite("journal/counter_pill");
-    private static final Identifier SPRITE_INNER_CONTAINER = sprite("journal/inner_container");
+    private static final Identifier TEX_BOOK_BG =
+            Identifier.fromNamespaceAndPath(HfCore.MOD_ID, "textures/gui/sprites/journal/book_bg.png");
+    private static final Identifier SPRITE_DIVIDER_LINE = sprite("journal/divider_line");
     private static final Identifier SPRITE_SEARCH_BOX = sprite("journal/search_box");
     private static final Identifier SPRITE_SEARCH_ICON = sprite("journal/status/search_icon");
     private static final Identifier SPRITE_ITEM_SLOT = sprite("journal/item_slot");
@@ -96,21 +92,21 @@ public class StatsBookScreen extends Screen {
     private static final Identifier SPRITE_ICON_TAB_TROPHY = sprite("journal/icons/tab_trophy");
     private static final Identifier SPRITE_ICON_TAB_HEART = sprite("journal/icons/tab_heart");
     private static final Identifier SPRITE_ICON_TAB_NOTES = sprite("journal/icons/tab_notes");
+    private static final Identifier SPRITE_ICON_TAB_QUILL = sprite("journal/icons/tab_quill");
+    private static final Identifier SPRITE_ICON_SUB_FARMING = sprite("journal/icons/sub_farming");
     private static final Identifier SPRITE_ICON_SUB_ACTIVITIES = sprite("journal/icons/sub_activities");
     private static final Identifier SPRITE_ICON_SUB_TOWN = sprite("journal/icons/sub_town");
     private static final Identifier SPRITE_ICON_SUB_OTHER = sprite("journal/icons/sub_other");
+    private static final Identifier SPRITE_ICON_SUB_QUESTS_ACTIVE = sprite("journal/icons/sub_quests_active");
     private static final Identifier SPRITE_ICON_SUB_QUESTS_DONE = sprite("journal/icons/sub_quests_done");
-    private static final Identifier SPRITE_NPC_CARD = sprite("journal/npc_card");
-    private static final Identifier SPRITE_NPC_CARD_UNKNOWN = sprite("journal/npc_card_unknown");
-    private static final Identifier SPRITE_PORTRAIT_FRAME = sprite("journal/portrait_frame");
+    private static final Identifier SPRITE_PORTRAIT_FRAME_MINIMAL = sprite("journal/portrait_frame_minimal");
     private static final Identifier SPRITE_PORTRAIT_UNKNOWN = sprite("journal/portraits/portrait_unknown");
     private static final Identifier SPRITE_TALK_DONE = sprite("journal/status/talk_done");
     private static final Identifier SPRITE_TALK_PENDING = sprite("journal/status/talk_pending");
     private static final Identifier SPRITE_GIFT_DONE = sprite("journal/status/gift_done");
     private static final Identifier SPRITE_GIFT_PENDING = sprite("journal/status/gift_pending");
-    private static final Identifier SPRITE_LIST_ROW = sprite("journal/list_row");
-    private static final Identifier SPRITE_LIST_ROW_SELECTED = sprite("journal/list_row_selected");
-    private static final Identifier SPRITE_DETAIL_CARD = sprite("journal/detail_card");
+    private static final Identifier SPRITE_ROW_HOVER = sprite("journal/row_hover");
+    private static final Identifier SPRITE_ROW_SELECTED = sprite("journal/row_selected");
     private static final Identifier SPRITE_SCROLLBAR_TRACK = sprite("journal/scrollbar_track");
     private static final Identifier SPRITE_SCROLLBAR_THUMB = sprite("journal/scrollbar_thumb");
 
@@ -120,18 +116,16 @@ public class StatsBookScreen extends Screen {
             Identifier.withDefaultNamespace("hud/heart/full");
 
     private static final int LEGACY_TEXTURE_SIZE = 256;
-    private static final int INK_COLOR = 0xFF3B2012;
-    private static final int MUTED_INK_COLOR = 0xFF6B4E34;
-    private static final int DIVIDER_COLOR = 0xFFCBB18A;
-    private static final int LIGHT_PLAQUE_TEXT = 0xFFFFF6E3;
-    private static final int SEARCH_TEXT_COLOR = 0xFF2B180A;
-    private static final int SEARCH_HINT_COLOR = 0xFF7A5638;
-    private static final int PANEL_CREAM_COLOR = 0xFFF5E7CE;
-    private static final int TAB_JOIN_BLEND_COLOR = 0xFFF6EAD0;
-    private static final int SLOT_HOVER_OUTLINE = 0xFFE8C87A;
-    private static final int CARD_HOVER_OVERLAY = 0x1EFFF6E3;
+    private static final int TITLE_INK = 0xFF4A2E1B;
+    private static final int BODY_INK = 0xFF63422B;
+    private static final int MUTED_INK = 0xFF9C856B;
+    private static final int SECRET_INK = 0xFF005A50;
+    private static final int GOLD_INK = 0xFF8C6214;
+    private static final int SEARCH_TEXT_COLOR = 0xFF4A2E1B;
+    private static final int SEARCH_HINT_COLOR = 0xFF9C856B;
+    private static final int SLOT_HOVER_OUTLINE = 0xFFD2A45A;
+    private static final int SLOT_SELECTED_OUTLINE = 0xFFB07830;
     private static final int TAB_HOVER_OVERLAY = 0x28FFF6E3;
-    private static final int SECRET_INK_COLOR = 0xFF005A50;
     private static final int UNREAD_BADGE_BG = 0xEE3E230E;
     private static final int UNREAD_BADGE_COLOR = 0xFFFFE066;
     private static final DecimalFormat NUMBER_FORMAT = new DecimalFormat("#,###");
@@ -142,6 +136,7 @@ public class StatsBookScreen extends Screen {
     private NoteCategory selectedNoteCategory = NoteCategory.FARMING;
     private RelationsSubTab selectedRelationsSubTab = RelationsSubTab.NPCS;
     private QuestSubTab selectedQuestSubTab = QuestSubTab.ACTIVE;
+    private @Nullable Identifier selectedCollectionItemId;
     private @Nullable Identifier selectedNoteId;
     private @Nullable Identifier selectedQuestId;
     private int collectionPage;
@@ -152,7 +147,9 @@ public class StatsBookScreen extends Screen {
     private int questsScrollOffset;
     private int questTextPage;
     private boolean draggingScrollbar;
-    private String searchQuery = "";
+    private boolean suppressSearchCallback;
+    private String collectionSearchQuery = "";
+    private String notesSearchQuery = "";
 
     private final List<JournalTabButton> leftTabButtons = new ArrayList<>();
     private final List<JournalTabButton> rightTabButtons = new ArrayList<>();
@@ -195,7 +192,7 @@ public class StatsBookScreen extends Screen {
         this.draggingScrollbar = false;
         StatsBookLayout layout = computeLayout();
 
-        // Main left tabs (added via addWidget so unselected tabs render behind panel_frame).
+        // Main left tabs (unselected tabs render behind book_bg, selected tab bridges across cover+edges).
         addLeftTab(new JournalTabButton(
                 layout.leftTabX(),
                 layout.leftTabY(0),
@@ -243,8 +240,8 @@ public class StatsBookScreen extends Screen {
                 layout.leftTabY(3),
                 true,
                 Component.translatable("harvestfestival.stats.tab.quests"),
-                null,
-                new ItemStack(Items.FEATHER),
+                SPRITE_ICON_TAB_QUILL,
+                ItemStack.EMPTY,
                 () -> this.currentTab == MainTab.QUESTS,
                 () -> false,
                 () -> List.of(Component.translatable("harvestfestival.stats.tab.quests")),
@@ -271,6 +268,7 @@ public class StatsBookScreen extends Screen {
                             () -> {
                                 if (this.selectedCategoryIndex != idx) {
                                     this.selectedCategoryIndex = idx;
+                                    this.selectedCollectionItemId = null;
                                     this.collectionPage = 0;
                                     updatePaginationButtons();
                                 }
@@ -318,21 +316,18 @@ public class StatsBookScreen extends Screen {
                 for (int i = 0; i < noteCategories.size(); i++) {
                     NoteCategory category = noteCategories.get(i);
                     Identifier iconSprite = switch (category) {
-                        case FARMING -> null;
+                        case FARMING -> SPRITE_ICON_SUB_FARMING;
                         case ACTIVITIES -> SPRITE_ICON_SUB_ACTIVITIES;
                         case TOWNSHIP -> SPRITE_ICON_SUB_TOWN;
                         case OTHER -> SPRITE_ICON_SUB_OTHER;
                     };
-                    ItemStack iconStack = category == NoteCategory.FARMING
-                            ? new ItemStack(ToolContent.HOE.get())
-                            : ItemStack.EMPTY;
                     addRightTab(new JournalTabButton(
                             layout.rightTabX(),
                             layout.rightTabY(i),
                             false,
                             Component.translatable(category.titleKey()),
                             iconSprite,
-                            iconStack,
+                            ItemStack.EMPTY,
                             () -> this.selectedNoteCategory == category,
                             () -> StatsBookModel.unreadNoteCount(this.snapshot.notes(), category) > 0,
                             () -> {
@@ -360,8 +355,8 @@ public class StatsBookScreen extends Screen {
                         layout.rightTabY(0),
                         false,
                         Component.translatable("harvestfestival.stats.quests.tab.active"),
-                        null,
-                        new ItemStack(Items.FEATHER),
+                        SPRITE_ICON_SUB_QUESTS_ACTIVE,
+                        ItemStack.EMPTY,
                         () -> this.selectedQuestSubTab == QuestSubTab.ACTIVE,
                         () -> false,
                         () -> List.of(Component.translatable("harvestfestival.stats.quests.tab.active")
@@ -400,9 +395,10 @@ public class StatsBookScreen extends Screen {
             }
         }
 
-        boolean detailPaging = this.currentTab == MainTab.NOTES || this.currentTab == MainTab.QUESTS;
-        int prevX = detailPaging ? layout.splitList().detailPrevX() : layout.pagePrevX();
-        int nextX = detailPaging ? layout.splitList().detailNextX() : layout.pageNextX();
+        // Collections paginates on the left page; Relations, Notes, and Quests paginate on the right page.
+        boolean leftPaging = this.currentTab == MainTab.COLLECTIONS;
+        int prevX = leftPaging ? layout.leftPagePrevX() : layout.rightPagePrevX();
+        int nextX = leftPaging ? layout.leftPageNextX() : layout.rightPageNextX();
         this.previousButton = this.addRenderableWidget(new PageNavButton(
                 prevX,
                 layout.footerY(),
@@ -416,6 +412,7 @@ public class StatsBookScreen extends Screen {
                 Component.translatable("harvestfestival.stats.next"),
                 () -> changePage(1)));
 
+        boolean searchEnabled = isSearchEnabled();
         this.searchBox = new EditBox(
                 this.font,
                 layout.searchEditX(),
@@ -428,23 +425,46 @@ public class StatsBookScreen extends Screen {
         this.searchBox.setBordered(false);
         this.searchBox.setTextColor(SEARCH_TEXT_COLOR);
         this.searchBox.setTextShadow(false);
-        this.searchBox.setValue(this.searchQuery);
-        this.searchBox.setResponder(text -> {
-            if (!text.equals(this.searchQuery)) {
-                this.searchQuery = text;
-                this.collectionPage = 0;
-                updatePaginationButtons();
-            }
-        });
-        this.searchBox.visible = this.currentTab == MainTab.COLLECTIONS;
-        this.searchBox.active = this.currentTab == MainTab.COLLECTIONS;
+        this.suppressSearchCallback = true;
+        this.searchBox.setValue(activeSearchQuery());
+        this.suppressSearchCallback = false;
+        this.searchBox.setResponder(this::onSearchChanged);
+        this.searchBox.visible = searchEnabled;
+        this.searchBox.active = searchEnabled;
         this.addRenderableWidget(this.searchBox);
 
-        // Added via addWidget so it renders strictly above seasonal corners and title plaque.
+        // Added via addWidget so it renders strictly above book contents.
         this.closeButton = new CloseButton(layout.closeX(), layout.closeY(), this::onClose);
         this.addWidget(this.closeButton);
 
         updatePaginationButtons();
+    }
+
+    private boolean isSearchEnabled() {
+        return this.currentTab == MainTab.COLLECTIONS || this.currentTab == MainTab.NOTES;
+    }
+
+    private String activeSearchQuery() {
+        return this.currentTab == MainTab.NOTES ? this.notesSearchQuery : this.collectionSearchQuery;
+    }
+
+    private void onSearchChanged(String text) {
+        if (this.suppressSearchCallback) {
+            return;
+        }
+        if (this.currentTab == MainTab.NOTES) {
+            if (!text.equals(this.notesSearchQuery)) {
+                this.notesSearchQuery = text;
+                this.notesScrollOffset = 0;
+                updatePaginationButtons();
+            }
+        } else if (this.currentTab == MainTab.COLLECTIONS) {
+            if (!text.equals(this.collectionSearchQuery)) {
+                this.collectionSearchQuery = text;
+                this.collectionPage = 0;
+                updatePaginationButtons();
+            }
+        }
     }
 
     private void addLeftTab(JournalTabButton button) {
@@ -464,13 +484,29 @@ public class StatsBookScreen extends Screen {
         }
     }
 
+    private List<NoteEntry> filteredNotes() {
+        return StatsBookModel.filterNotes(
+                this.snapshot.notes(),
+                this.selectedNoteCategory,
+                this.notesSearchQuery,
+                entry -> Component.translatable(entry.titleKey()).getString());
+    }
+
+    private @Nullable BookListMetrics activeListMetrics(StatsBookLayout layout) {
+        return switch (this.currentTab) {
+            case NOTES -> layout.noteList();
+            case QUESTS -> layout.questList();
+            default -> null;
+        };
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) {
             return true;
         }
         StatsBookLayout layout = computeLayout();
-        if (this.currentTab == MainTab.COLLECTIONS && this.searchBox != null) {
+        if (isSearchEnabled() && this.searchBox != null) {
             boolean insideSearch = isHovered(
                     (int) event.x(),
                     (int) event.y(),
@@ -487,23 +523,44 @@ public class StatsBookScreen extends Screen {
                 this.clearFocus();
             }
         }
-        if (event.button() == 0 && (this.currentTab == MainTab.NOTES || this.currentTab == MainTab.QUESTS)) {
-            SplitListMetrics split = layout.splitList();
+
+        if (event.button() == 0 && this.currentTab == MainTab.COLLECTIONS) {
+            CollectionCategorySnapshot category = currentCategory();
+            if (category != null) {
+                List<CollectionItemEntry> filtered = StatsBookModel.filterCollection(
+                        category.items(), this.collectionSearchQuery, StatsBookScreen::itemDisplayName);
+                PageSlice<CollectionItemEntry> slice = StatsBookModel.paginate(
+                        filtered, this.collectionPage, layout.collectionPageSize());
+                int cols = layout.collectionCols();
+                for (int idx = 0; idx < slice.items().size(); idx++) {
+                    int slotX = layout.collectionSlotX(idx % cols);
+                    int slotY = layout.collectionSlotY(idx / cols);
+                    if (isHovered((int) event.x(), (int) event.y(), slotX, slotY, StatsBookLayout.SLOT_SIZE, StatsBookLayout.SLOT_SIZE)) {
+                        Identifier clickedId = slice.items().get(idx).itemId();
+                        this.selectedCollectionItemId = clickedId.equals(this.selectedCollectionItemId) ? null : clickedId;
+                        AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
+                        return true;
+                    }
+                }
+            }
+        }
+
+        BookListMetrics list = activeListMetrics(layout);
+        if (event.button() == 0 && list != null) {
             double mx = event.x();
             double my = event.y();
             int itemCount = this.currentTab == MainTab.NOTES
-                    ? StatsBookModel.filterNotesByCategory(this.snapshot.notes(), this.selectedNoteCategory).size()
+                    ? filteredNotes().size()
                     : StatsBookModel.selectQuests(this.snapshot, this.selectedQuestSubTab).size();
 
-            if (mx >= split.listX() && mx < split.listX() + split.rowW()
-                    && my >= split.listY() && my < split.listY() + split.listHeight()) {
-                int relY = (int) (my - split.listY());
-                int row = relY / StatsBookLayout.LIST_ROW_STRIDE;
-                int withinRow = relY % StatsBookLayout.LIST_ROW_STRIDE;
-                if (withinRow < StatsBookLayout.LIST_ROW_HEIGHT) {
+            if (mx >= list.listX() && mx < list.listX() + list.rowW()
+                    && my >= list.listY() && my < list.listY() + list.listHeight()) {
+                int relY = (int) (my - list.listY());
+                int row = relY / list.rowStride();
+                int withinRow = relY % list.rowStride();
+                if (withinRow < list.rowH()) {
                     if (this.currentTab == MainTab.NOTES) {
-                        List<NoteEntry> filtered = StatsBookModel.filterNotesByCategory(
-                                this.snapshot.notes(), this.selectedNoteCategory);
+                        List<NoteEntry> filtered = filteredNotes();
                         int idx = this.notesScrollOffset + row;
                         if (idx >= 0 && idx < filtered.size()) {
                             NoteEntry entry = filtered.get(idx);
@@ -528,15 +585,15 @@ public class StatsBookScreen extends Screen {
                 }
             }
 
-            if (itemCount > split.visibleRows()
-                    && mx >= split.trackX() && mx < split.trackX() + StatsBookLayout.SCROLLBAR_WIDTH
-                    && my >= split.trackY() && my < split.trackY() + split.trackH()) {
+            if (itemCount > list.visibleRows()
+                    && mx >= list.trackX() && mx < list.trackX() + StatsBookLayout.SCROLLBAR_WIDTH
+                    && my >= list.trackY() && my < list.trackY() + list.trackH()) {
                 int currentOffset = this.currentTab == MainTab.NOTES ? this.notesScrollOffset : this.questsScrollOffset;
                 ScrollbarMetrics metrics = StatsBookModel.computeScrollbar(
-                        split.trackY(),
-                        split.trackH(),
+                        list.trackY(),
+                        list.trackH(),
                         itemCount,
-                        split.visibleRows(),
+                        list.visibleRows(),
                         currentOffset,
                         StatsBookLayout.MIN_SCROLLBAR_THUMB_HEIGHT);
                 if (my >= metrics.thumbY() && my < metrics.thumbY() + metrics.thumbHeight()) {
@@ -544,7 +601,7 @@ public class StatsBookScreen extends Screen {
                     return true;
                 }
                 int dir = my < metrics.thumbY() ? -1 : 1;
-                scrollSplitList(dir * split.visibleRows(), itemCount, split.visibleRows());
+                scrollSplitList(dir * list.visibleRows(), itemCount, list.visibleRows());
                 return true;
             }
         }
@@ -553,18 +610,17 @@ public class StatsBookScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (this.draggingScrollbar && event.button() == 0
-                && (this.currentTab == MainTab.NOTES || this.currentTab == MainTab.QUESTS)) {
-            SplitListMetrics split = computeLayout().splitList();
+        BookListMetrics list = activeListMetrics(computeLayout());
+        if (this.draggingScrollbar && event.button() == 0 && list != null) {
             int itemCount = this.currentTab == MainTab.NOTES
-                    ? StatsBookModel.filterNotesByCategory(this.snapshot.notes(), this.selectedNoteCategory).size()
+                    ? filteredNotes().size()
                     : StatsBookModel.selectQuests(this.snapshot, this.selectedQuestSubTab).size();
-            if (itemCount > split.visibleRows()) {
+            if (itemCount > list.visibleRows()) {
                 int target = StatsBookModel.scrollOffsetForThumbDrag(
-                        split.trackY(),
-                        split.trackH(),
+                        list.trackY(),
+                        list.trackH(),
                         itemCount,
-                        split.visibleRows(),
+                        list.visibleRows(),
                         StatsBookLayout.MIN_SCROLLBAR_THUMB_HEIGHT,
                         event.y());
                 if (this.currentTab == MainTab.NOTES) {
@@ -594,19 +650,19 @@ public class StatsBookScreen extends Screen {
         }
         int delta = scrollY > 0.0D ? -1 : 1;
         StatsBookLayout layout = computeLayout();
-        if (this.currentTab == MainTab.NOTES || this.currentTab == MainTab.QUESTS) {
-            SplitListMetrics split = layout.splitList();
-            if (mouseX >= split.detailX()
-                    && mouseX < split.detailX() + split.detailW()
-                    && mouseY >= layout.innerY()
-                    && mouseY < layout.innerY() + layout.innerH()) {
+        BookListMetrics list = activeListMetrics(layout);
+        if (list != null) {
+            if (mouseX >= list.detailX()
+                    && mouseX < list.detailX() + list.detailW()
+                    && mouseY >= layout.bodyTopY()
+                    && mouseY < layout.pageBottomY()) {
                 changePage(delta);
                 return true;
             }
             int itemCount = this.currentTab == MainTab.NOTES
-                    ? StatsBookModel.filterNotesByCategory(this.snapshot.notes(), this.selectedNoteCategory).size()
+                    ? filteredNotes().size()
                     : StatsBookModel.selectQuests(this.snapshot, this.selectedQuestSubTab).size();
-            scrollSplitList(delta, itemCount, split.visibleRows());
+            scrollSplitList(delta, itemCount, list.visibleRows());
             return true;
         }
         changePage(delta);
@@ -616,28 +672,27 @@ public class StatsBookScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
-        if (this.currentTab == MainTab.NOTES || this.currentTab == MainTab.QUESTS) {
-            SplitListMetrics split = computeLayout().splitList();
+        StatsBookLayout layout = computeLayout();
+        BookListMetrics list = activeListMetrics(layout);
+        if (list != null && !(this.searchBox != null && this.searchBox.isFocused())) {
             if (key == InputConstants.KEY_UP || key == InputConstants.KEY_DOWN) {
                 int delta = key == InputConstants.KEY_UP ? -1 : 1;
                 if (this.currentTab == MainTab.NOTES) {
-                    int count = StatsBookModel.filterNotesByCategory(
-                            this.snapshot.notes(), this.selectedNoteCategory).size();
-                    scrollSplitList(delta, count, split.visibleRows());
+                    scrollSplitList(delta, filteredNotes().size(), list.visibleRows());
                 } else {
-                    moveQuestSelection(delta, split.visibleRows());
+                    moveQuestSelection(delta, list.visibleRows());
                 }
                 return true;
             }
             if (key == InputConstants.KEY_PAGEUP || key == InputConstants.KEY_PAGEDOWN) {
                 int delta = key == InputConstants.KEY_PAGEUP ? -1 : 1;
-                if (currentDetailTotalPages(computeLayout()) > 1) {
+                if (currentDetailTotalPages(layout) > 1) {
                     changePage(delta);
                 } else {
                     int count = this.currentTab == MainTab.NOTES
-                            ? StatsBookModel.filterNotesByCategory(this.snapshot.notes(), this.selectedNoteCategory).size()
+                            ? filteredNotes().size()
                             : StatsBookModel.selectQuests(this.snapshot, this.selectedQuestSubTab).size();
-                    scrollSplitList(delta * split.visibleRows(), count, split.visibleRows());
+                    scrollSplitList(delta * list.visibleRows(), count, list.visibleRows());
                 }
                 return true;
             }
@@ -664,37 +719,22 @@ public class StatsBookScreen extends Screen {
         this.pendingTooltip = null;
         StatsBookLayout layout = computeLayout();
 
-        // 1. Unselected tabs drawn behind the panel frame.
+        // 1. Unselected tabs drawn behind the book cover (revealing their 2px outer shadow).
         renderTabs(graphics, mouseX, mouseY, partialTick, false);
 
-        // 2. Main wooden nine-slice panel frame.
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                SPRITE_PANEL_FRAME,
-                layout.panelX(),
-                layout.panelY(),
-                layout.panelW(),
-                layout.panelH());
+        // 2. Open book background (1:1 at 316x196 or spine-preserving cropped halves on narrow viewports).
+        renderBookBackground(graphics, layout);
 
-        // 3. Selected left/right tabs overlapping the frame edge.
+        // 3. Selected left/right tabs bridging seamlessly across cover + layered page edges into cream.
         renderTabs(graphics, mouseX, mouseY, partialTick, true);
 
-        // 4. Header: counter pill on left, search box + magnifying glass on right (Collections).
-        renderHeader(graphics, layout);
+        // 4. Left & right page headers and dividers.
+        renderHeaders(graphics, layout);
 
-        // 5. Recessed inner container framing the active tab content.
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                SPRITE_INNER_CONTAINER,
-                layout.innerX(),
-                layout.innerY(),
-                layout.innerW(),
-                layout.innerH());
-
-        // 6. Standard renderable widgets (search EditBox, pagination buttons, invisible NoteSlotButtons).
+        // 5. Standard renderable widgets (search EditBox, pagination buttons).
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-        // 7. Active tab contents inside inner container + footer label.
+        // 6. Active tab content across both book pages.
         switch (this.currentTab) {
             case COLLECTIONS -> renderCollections(graphics, layout, mouseX, mouseY);
             case RELATIONS -> renderRelations(graphics, layout, mouseX, mouseY);
@@ -702,42 +742,39 @@ public class StatsBookScreen extends Screen {
             case QUESTS -> renderQuests(graphics, layout, mouseX, mouseY);
         }
 
-        // 8. Advance stratum so corners, title plaque, and close button always render above 3D item icons.
+        // 7. Advance stratum so close button and tooltips always render above 3D item icons.
         graphics.nextStratum();
 
-        // 9. Seasonal corners reused from calendar sprites.
-        renderSeasonalCorners(graphics, layout);
-
-        // 10. Title plaque rendered above upper seasonal corner tips.
-        String titleText = activeTitleText();
-        int plaqueW = layout.titlePlaqueWidth(this.font.width(titleText));
-        int plaqueX = layout.titlePlaqueX(plaqueW);
-        int plaqueY = layout.titlePlaqueY();
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                SPRITE_TITLE_PLAQUE,
-                plaqueX,
-                plaqueY,
-                plaqueW,
-                StatsBookLayout.TITLE_PLAQUE_HEIGHT);
-        graphics.centeredText(
-                this.font,
-                clipToWidth(titleText, plaqueW - 18),
-                plaqueX + plaqueW / 2,
-                plaqueY + 7,
-                LIGHT_PLAQUE_TEXT);
-
-        // 11. Close button strictly above corners and title plaque.
         if (this.closeButton != null) {
             this.closeButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
         }
 
-        // 12. Deferred tooltips always emitted last.
+        // 8. Deferred tooltips emitted last.
         if (!this.pendingTooltipLines.isEmpty()) {
             graphics.setComponentTooltipForNextFrame(this.font, this.pendingTooltipLines, mouseX, mouseY);
         } else if (this.pendingTooltip != null) {
             graphics.setTooltipForNextFrame(this.font, this.pendingTooltip, mouseX, mouseY);
         }
+    }
+
+    private void renderBookBackground(GuiGraphicsExtractor graphics, StatsBookLayout layout) {
+        int bx = layout.bookX();
+        int by = layout.bookY();
+        int bw = layout.bookW();
+        int bh = layout.bookH();
+        if (bw == StatsBookLayout.BOOK_FULL_WIDTH) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_BOOK_BG, bx, by, 0.0F, 0.0F, bw, bh, 316, 196);
+            return;
+        }
+        // Preserve outer cover (9px each side) and central spine shadow on narrow viewports (e.g. 320x240).
+        int leftHalfW = bw / 2;
+        int rightHalfW = bw - leftHalfW;
+        int leftInnerW = leftHalfW - 9;
+        int rightInnerW = rightHalfW - 9;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_BOOK_BG, bx, by, 0.0F, 0.0F, 9, bh, 316, 196);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_BOOK_BG, bx + 9, by, 158.0F - leftInnerW, 0.0F, leftInnerW, bh, 316, 196);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_BOOK_BG, bx + leftHalfW, by, 158.0F, 0.0F, rightInnerW, bh, 316, 196);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_BOOK_BG, bx + bw - 9, by, 307.0F, 0.0F, 9, bh, 316, 196);
     }
 
     private void renderTabs(
@@ -754,27 +791,21 @@ public class StatsBookScreen extends Screen {
         }
     }
 
-    private void renderHeader(GuiGraphicsExtractor graphics, StatsBookLayout layout) {
-        String counterText = activeCounterText();
-        if (!counterText.isEmpty()) {
-            int pillW = layout.counterPillWidth(this.font.width(counterText));
-            graphics.blitSprite(
-                    RenderPipelines.GUI_TEXTURED,
-                    SPRITE_COUNTER_PILL,
-                    layout.counterPillX(),
-                    layout.counterPillY(),
-                    pillW,
-                    StatsBookLayout.COUNTER_PILL_HEIGHT);
-            String clippedCounter = clipToWidth(counterText, Math.max(20, pillW - 10));
-            drawCenteredNoShadow(
-                    graphics,
-                    Component.literal(clippedCounter),
-                    layout.counterPillX() + pillW / 2,
-                    layout.counterPillY() + 4,
-                    INK_COLOR);
+    private void renderHeaders(GuiGraphicsExtractor graphics, StatsBookLayout layout) {
+        // Left page header: bold title + right-aligned counter + divider_line.
+        String leftTitle = activeLeftTitleText();
+        String counter = activeCounterText();
+        int counterW = counter.isEmpty() ? 0 : this.font.width(counter);
+        int titleMaxW = Math.max(40, layout.pageW() - (counter.isEmpty() ? 0 : counterW + 6));
+        Component titleComp = Component.literal(clipStyledToWidth(leftTitle, titleMaxW, true)).withStyle(ChatFormatting.BOLD);
+        graphics.text(this.font, titleComp, layout.leftPageX(), layout.pageTopY() + 4, TITLE_INK, false);
+        if (!counter.isEmpty()) {
+            graphics.text(this.font, counter, layout.leftPageX() + layout.pageW() - counterW, layout.pageTopY() + 4, MUTED_INK, false);
         }
+        drawDivider(graphics, layout.leftPageX(), layout.headerDividerY(), layout.pageW());
 
-        if (this.currentTab == MainTab.COLLECTIONS) {
+        // Right page header: search box (Collections/Notes), NPC label (Quests), or clean (Relations) + divider_line.
+        if (isSearchEnabled()) {
             graphics.blitSprite(
                     RenderPipelines.GUI_TEXTURED,
                     SPRITE_SEARCH_BOX,
@@ -785,11 +816,11 @@ public class StatsBookScreen extends Screen {
             graphics.blitSprite(
                     RenderPipelines.GUI_TEXTURED,
                     SPRITE_SEARCH_ICON,
-                    layout.searchBoxX() + 4,
-                    layout.searchBoxY() + 4,
+                    layout.searchBoxX() + 3,
+                    layout.searchBoxY() + 3,
                     StatsBookLayout.SEARCH_ICON_SIZE,
                     StatsBookLayout.SEARCH_ICON_SIZE);
-            if (this.searchQuery.isEmpty() && (this.searchBox == null || !this.searchBox.isFocused())) {
+            if (activeSearchQuery().isEmpty() && (this.searchBox == null || !this.searchBox.isFocused())) {
                 // Draw placeholder manually with dropShadow = false (EditBox.setHint forces dropShadow = true in 26.2).
                 graphics.text(
                         this.font,
@@ -799,43 +830,31 @@ public class StatsBookScreen extends Screen {
                         SEARCH_HINT_COLOR,
                         false);
             }
+        } else if (this.currentTab == MainTab.QUESTS) {
+            List<ActiveQuestEntry> questList = StatsBookModel.selectQuests(this.snapshot, this.selectedQuestSubTab);
+            ActiveQuestEntry selectedQuest = currentSelectedQuest(questList);
+            if (selectedQuest != null) {
+                Component npcLine = Component.translatable(
+                        "harvestfestival.stats.quests.npc",
+                        Component.translatable(selectedQuest.npcNameKey()));
+                int maxNpcW = Math.max(40, layout.closeX() - 4 - layout.rightPageX());
+                graphics.text(
+                        this.font,
+                        clipToWidth(npcLine.getString(), maxNpcW),
+                        layout.rightPageX(),
+                        layout.pageTopY() + 4,
+                        MUTED_INK,
+                        false);
+            }
         }
+        drawDivider(graphics, layout.rightPageX(), layout.headerDividerY(), layout.pageW());
     }
 
-    private void renderSeasonalCorners(GuiGraphicsExtractor graphics, StatsBookLayout layout) {
-        Minecraft mc = Minecraft.getInstance();
-        Season season = mc.level != null ? WorldCalendar.get(mc.level).season() : Season.SPRING;
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                sprite(StatsBookLayout.seasonalCornerSpritePath("corner_tl", season)),
-                layout.panelX() - 10,
-                layout.panelY() - 12,
-                64,
-                48);
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                sprite(StatsBookLayout.seasonalCornerSpritePath("corner_tr", season)),
-                layout.panelX() + layout.panelW() - 54,
-                layout.panelY() - 12,
-                64,
-                48);
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                sprite(StatsBookLayout.seasonalCornerSpritePath("corner_bl", season)),
-                layout.panelX() - 10,
-                layout.panelY() + layout.panelH() - 34,
-                64,
-                44);
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                sprite(StatsBookLayout.seasonalCornerSpritePath("corner_br", season)),
-                layout.panelX() + layout.panelW() - 62,
-                layout.panelY() + layout.panelH() - 38,
-                72,
-                48);
+    private void drawDivider(GuiGraphicsExtractor graphics, int x, int y, int width) {
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_DIVIDER_LINE, x, y, width, 1);
     }
 
-    private String activeTitleText() {
+    private String activeLeftTitleText() {
         return switch (this.currentTab) {
             case COLLECTIONS -> {
                 CollectionCategorySnapshot category = currentCategory();
@@ -890,15 +909,15 @@ public class StatsBookScreen extends Screen {
             drawCenteredNoShadow(
                     graphics,
                     Component.translatable("harvestfestival.stats.collection.empty"),
-                    layout.pageCenterX(),
-                    layout.innerY() + layout.innerH() / 2 - 4,
-                    MUTED_INK_COLOR);
+                    layout.leftPageCenterX(),
+                    layout.bodyTopY() + layout.bodyHeight() / 2 - 4,
+                    MUTED_INK);
             return;
         }
 
         List<CollectionItemEntry> filtered = StatsBookModel.filterCollection(
                 category.items(),
-                this.searchQuery,
+                this.collectionSearchQuery,
                 StatsBookScreen::itemDisplayName);
         PageSlice<CollectionItemEntry> slice = StatsBookModel.paginate(
                 filtered,
@@ -906,13 +925,24 @@ public class StatsBookScreen extends Screen {
                 layout.collectionPageSize());
         this.collectionPage = slice.page();
 
+        CollectionItemEntry hoveredEntry = null;
+        CollectionItemEntry pinnedEntry = null;
+        if (this.selectedCollectionItemId != null) {
+            for (CollectionItemEntry candidate : category.items()) {
+                if (candidate.itemId().equals(this.selectedCollectionItemId)) {
+                    pinnedEntry = candidate;
+                    break;
+                }
+            }
+        }
+
         if (slice.items().isEmpty()) {
             drawCenteredNoShadow(
                     graphics,
                     Component.translatable("harvestfestival.stats.collection.empty"),
-                    layout.pageCenterX(),
-                    layout.innerY() + layout.innerH() / 2 - 4,
-                    MUTED_INK_COLOR);
+                    layout.leftPageCenterX(),
+                    layout.bodyTopY() + layout.bodyHeight() / 2 - 4,
+                    MUTED_INK);
         } else {
             List<CollectionItemEntry> pageItems = slice.items();
             int cols = layout.collectionCols();
@@ -939,9 +969,9 @@ public class StatsBookScreen extends Screen {
                 int slotY = layout.collectionSlotY(idx / cols);
                 ItemStack stack = resolveItemStack(entry.itemId());
                 if (entry.obtained()) {
-                    graphics.item(stack, slotX + 3, slotY + 3);
+                    graphics.item(stack, slotX + 2, slotY + 2);
                 } else {
-                    SilhouetteItemsRenderState.Entry sil = resolveSilhouetteEntry(stack, slotX + 3, slotY + 3);
+                    SilhouetteItemsRenderState.Entry sil = resolveSilhouetteEntry(stack, slotX + 2, slotY + 2);
                     if (sil != null) {
                         silhouettes.add(sil);
                     }
@@ -957,19 +987,154 @@ public class StatsBookScreen extends Screen {
 
             graphics.nextStratum();
 
-            // Pass 3: Hover outline and deferred tooltip (no rectangular overlay over locked slots).
+            // Pass 3: Selected / hover outline and deferred tooltip.
             for (int idx = 0; idx < pageItems.size(); idx++) {
                 CollectionItemEntry entry = pageItems.get(idx);
                 int slotX = layout.collectionSlotX(idx % cols);
                 int slotY = layout.collectionSlotY(idx / cols);
-                if (isHovered(mouseX, mouseY, slotX, slotY, StatsBookLayout.SLOT_SIZE, StatsBookLayout.SLOT_SIZE)) {
+                boolean hovered = isHovered(mouseX, mouseY, slotX, slotY, StatsBookLayout.SLOT_SIZE, StatsBookLayout.SLOT_SIZE);
+                boolean selected = entry.itemId().equals(this.selectedCollectionItemId);
+                if (hovered) {
                     graphics.outline(slotX, slotY, StatsBookLayout.SLOT_SIZE, StatsBookLayout.SLOT_SIZE, SLOT_HOVER_OUTLINE);
+                    hoveredEntry = entry;
                     this.pendingTooltipLines = buildCollectionTooltip(entry);
+                } else if (selected) {
+                    graphics.outline(slotX, slotY, StatsBookLayout.SLOT_SIZE, StatsBookLayout.SLOT_SIZE, SLOT_SELECTED_OUTLINE);
                 }
             }
         }
 
-        renderPageFooter(graphics, layout, slice.page(), slice.totalPages());
+        // Right page: item detail sheet (hover > pinned > category summary).
+        CollectionItemEntry detailEntry = hoveredEntry != null ? hoveredEntry : pinnedEntry;
+        renderCollectionDetail(graphics, layout, category, detailEntry);
+
+        // Left page footer pagination.
+        renderPageFooter(graphics, layout.leftPageCenterX(), layout.footerY(), slice.page(), slice.totalPages());
+    }
+
+    private void renderCollectionDetail(
+            GuiGraphicsExtractor graphics,
+            StatsBookLayout layout,
+            CollectionCategorySnapshot category,
+            @Nullable CollectionItemEntry entry) {
+        int rx = layout.rightPageX();
+        int rw = layout.pageW();
+        int rCenter = layout.rightPageCenterX();
+        int topY = layout.bodyTopY();
+
+        if (entry == null) {
+            CollectionSummary summary = StatsBookModel.collectionSummary(category);
+            Component catTitle = Component.literal(
+                    clipStyledToWidth(Component.translatable(category.titleKey()).getString(), rw - 4, true))
+                    .withStyle(ChatFormatting.BOLD);
+            int y = topY + 24;
+            drawCenteredNoShadow(graphics, catTitle, rCenter, y, TITLE_INK);
+            y += 14;
+            drawDivider(graphics, rx + 8, y, rw - 16);
+            y += 10;
+            drawCenteredNoShadow(graphics, Component.literal(summary.obtainedCount() + " / " + summary.totalCount()), rCenter, y, BODY_INK);
+            y += 13;
+            drawCenteredNoShadow(
+                    graphics,
+                    Component.translatable("harvestfestival.stats.collection.total_shipped", NUMBER_FORMAT.format(summary.totalShipped())),
+                    rCenter,
+                    y,
+                    BODY_INK);
+            y += 20;
+            List<FormattedCharSequence> hintLines = this.font.split(
+                    Component.translatable("harvestfestival.stats.collection.select_hint"),
+                    Math.max(40, rw - 12));
+            for (FormattedCharSequence line : hintLines) {
+                drawCenteredNoShadow(graphics, line, rCenter, y, MUTED_INK);
+                y += 10;
+            }
+            return;
+        }
+
+        int frameSize = 24;
+        int frameX = rCenter - frameSize / 2;
+        int frameY = topY + 8;
+        graphics.blitSprite(
+                RenderPipelines.GUI_TEXTURED,
+                entry.obtained() ? SPRITE_ITEM_SLOT : SPRITE_ITEM_SLOT_LOCKED,
+                frameX,
+                frameY,
+                frameSize,
+                frameSize);
+        ItemStack stack = resolveItemStack(entry.itemId());
+        if (entry.obtained()) {
+            graphics.item(stack, frameX + 4, frameY + 4);
+        } else {
+            SilhouetteItemsRenderState.Entry sil = resolveSilhouetteEntry(stack, frameX + 4, frameY + 4);
+            if (sil != null) {
+                submitSilhouettes(graphics, List.of(sil), frameX, frameY, frameX + frameSize, frameY + frameSize);
+            }
+        }
+        graphics.nextStratum();
+
+        int y = frameY + frameSize + 8;
+        if (entry.obtained()) {
+            Component nameComp = Component.literal(itemDisplayName(entry)).withStyle(ChatFormatting.BOLD);
+            List<FormattedCharSequence> nameLines = this.font.split(nameComp, Math.max(40, rw - 8));
+            int shownNameLines = Math.min(2, nameLines.size());
+            for (int i = 0; i < shownNameLines; i++) {
+                drawCenteredNoShadow(graphics, nameLines.get(i), rCenter, y, TITLE_INK);
+                y += 10;
+            }
+            y += 4;
+            drawDivider(graphics, rx + 6, y, rw - 12);
+            y += 8;
+
+            if (StatsBookModel.isPriceRevealed(entry)) {
+                drawCenteredNoShadow(
+                        graphics,
+                        Component.translatable("harvestfestival.stats.collection.value", NUMBER_FORMAT.format(entry.sellValue())),
+                        rCenter,
+                        y,
+                        GOLD_INK);
+                y += 13;
+            } else if (entry.sellValue() > 0L) {
+                drawCenteredNoShadow(
+                        graphics,
+                        Component.translatable("harvestfestival.stats.collection.value_hidden"),
+                        rCenter,
+                        y,
+                        MUTED_INK);
+                y += 13;
+            }
+
+            if (entry.shippedCount() > 0L) {
+                drawCenteredNoShadow(
+                        graphics,
+                        Component.translatable("harvestfestival.stats.collection.shipped", NUMBER_FORMAT.format(entry.shippedCount())),
+                        rCenter,
+                        y,
+                        BODY_INK);
+            } else {
+                drawCenteredNoShadow(
+                        graphics,
+                        Component.translatable("harvestfestival.stats.collection.obtained"),
+                        rCenter,
+                        y,
+                        MUTED_INK);
+            }
+        } else {
+            drawCenteredNoShadow(
+                    graphics,
+                    Component.translatable("harvestfestival.stats.collection.unknown").withStyle(ChatFormatting.BOLD),
+                    rCenter,
+                    y,
+                    MUTED_INK);
+            y += 14;
+            drawDivider(graphics, rx + 6, y, rw - 12);
+            y += 10;
+            drawCenteredNoShadow(
+                    graphics,
+                    Component.translatable("harvestfestival.stats.collection.unobtained"),
+                    rCenter,
+                    y,
+                    MUTED_INK);
+        }
     }
 
     private void renderRelations(
@@ -979,7 +1144,7 @@ public class StatsBookScreen extends Screen {
             return;
         }
 
-        RelationCardMetrics cards = layout.relationCards();
+        RelationRowMetrics rowsMetrics = layout.relationRows();
         PageSlice<NpcRelationEntry> slice = StatsBookModel.paginate(
                 this.snapshot.relations(),
                 this.relationsPage,
@@ -990,47 +1155,28 @@ public class StatsBookScreen extends Screen {
             drawCenteredNoShadow(
                     graphics,
                     Component.translatable("harvestfestival.stats.relations.empty"),
-                    layout.pageCenterX(),
-                    layout.innerY() + layout.innerH() / 2 - 4,
-                    MUTED_INK_COLOR);
+                    layout.leftPageCenterX(),
+                    layout.bodyTopY() + layout.bodyHeight() / 2 - 4,
+                    MUTED_INK);
         } else {
-            List<NpcRelationEntry> rows = slice.items();
-            for (int idx = 0; idx < rows.size(); idx++) {
-                NpcRelationEntry entry = rows.get(idx);
-                int col = idx % cards.cols();
-                int row = idx / cards.cols();
-                int cardX = cards.cardX(col);
-                int cardY = cards.cardY(row);
-                boolean hovered = isHovered(mouseX, mouseY, cardX, cardY, cards.cardW(), cards.cardH());
+            List<NpcRelationEntry> entries = slice.items();
+            for (int idx = 0; idx < entries.size(); idx++) {
+                NpcRelationEntry entry = entries.get(idx);
+                int rowX = rowsMetrics.pageX(idx);
+                int rowOnPage = rowsMetrics.rowIndexOnPage(idx);
+                int rowY = rowsMetrics.rowY(rowOnPage);
+                boolean hovered = isHovered(mouseX, mouseY, rowX, rowY, rowsMetrics.rowW(), rowsMetrics.rowH());
 
-                graphics.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
-                        entry.met() ? SPRITE_NPC_CARD : SPRITE_NPC_CARD_UNKNOWN,
-                        cardX,
-                        cardY,
-                        cards.cardW(),
-                        cards.cardH());
                 if (hovered) {
-                    graphics.fill(cardX + 2, cardY + 2, cardX + cards.cardW() - 2, cardY + cards.cardH() - 2, CARD_HOVER_OVERLAY);
+                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_ROW_HOVER, rowX, rowY, rowsMetrics.rowW(), rowsMetrics.rowH());
                 }
 
-                graphics.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
-                        SPRITE_PORTRAIT_FRAME,
-                        cards.portraitFrameX(cardX),
-                        cards.portraitFrameY(cardY),
-                        cards.portraitFrameSize(),
-                        cards.portraitFrameSize());
-
-                int innerX = cards.portraitInnerX(cardX);
-                int innerY = cards.portraitInnerY(cardY);
-                int innerSize = cards.portraitInnerSize();
-                if (entry.met() && isValidNpcPortraitTexture(entry.texture())) {
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, entry.texture(), innerX, innerY, 8.0F, 8.0F, innerSize, innerSize, 8, 8, 64, 64);
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, entry.texture(), innerX, innerY, 40.0F, 8.0F, innerSize, innerSize, 8, 8, 64, 64);
-                } else {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_PORTRAIT_UNKNOWN, innerX, innerY, innerSize, innerSize);
-                }
+                renderPortraitFrame(
+                        graphics,
+                        rowsMetrics.portraitFrameX(rowX),
+                        rowsMetrics.portraitFrameY(rowY),
+                        rowsMetrics.portraitFrameSize(),
+                        entry.met() ? entry.texture() : null);
 
                 boolean marriedVisible = entry.met() && entry.married();
                 String rawName = entry.met()
@@ -1038,68 +1184,51 @@ public class StatsBookScreen extends Screen {
                         : Component.translatable("harvestfestival.stats.relations.unknown").getString();
                 graphics.text(
                         this.font,
-                        clipToWidth(rawName, cards.npcNameMaxWidth(marriedVisible)),
-                        cards.infoX(cardX),
-                        cards.nameY(cardY),
-                        entry.met() ? INK_COLOR : MUTED_INK_COLOR,
+                        clipToWidth(rawName, rowsMetrics.npcNameMaxWidth(marriedVisible)),
+                        rowsMetrics.infoX(rowX),
+                        rowsMetrics.nameY(rowY),
+                        entry.met() ? TITLE_INK : MUTED_INK,
                         false);
 
                 if (marriedVisible) {
-                    drawStatusBadge(graphics, cards.marriedBadgeX(cardX), cards.statusIconY(cardY) + 2, "♥", true, 0xFFD81B60);
+                    drawStatusBadge(graphics, rowsMetrics.marriedBadgeX(rowX), rowsMetrics.statusIconY(rowY) + 2, "♥", true, 0xFFD81B60);
                 }
                 boolean talked = entry.met() && entry.talked();
                 boolean gifted = entry.met() && entry.gifted();
                 graphics.blitSprite(
                         RenderPipelines.GUI_TEXTURED,
                         talked ? SPRITE_TALK_DONE : SPRITE_TALK_PENDING,
-                        cards.talkIconX(cardX),
-                        cards.statusIconY(cardY),
+                        rowsMetrics.talkIconX(rowX),
+                        rowsMetrics.statusIconY(rowY),
                         StatsBookLayout.STATUS_ICON_SIZE,
                         StatsBookLayout.STATUS_ICON_SIZE);
                 graphics.blitSprite(
                         RenderPipelines.GUI_TEXTURED,
                         gifted ? SPRITE_GIFT_DONE : SPRITE_GIFT_PENDING,
-                        cards.giftIconX(cardX),
-                        cards.statusIconY(cardY),
+                        rowsMetrics.giftIconX(rowX),
+                        rowsMetrics.statusIconY(rowY),
                         StatsBookLayout.STATUS_ICON_SIZE,
                         StatsBookLayout.STATUS_ICON_SIZE);
 
                 int filledHearts = entry.met() ? entry.hearts() : 0;
-                int heartsStartX = cards.infoX(cardX);
-                int heartsY = cards.heartsY(cardY);
-                for (int h = 0; h < RelationshipData.MAX_HEARTS; h++) {
-                    int hx = heartsStartX + (h * cards.heartStep());
-                    graphics.blitSprite(
-                            RenderPipelines.GUI_TEXTURED,
-                            HEART_CONTAINER_SPRITE,
-                            hx,
-                            heartsY,
-                            StatsBookLayout.HEART_SIZE,
-                            StatsBookLayout.HEART_SIZE);
-                    if (h < filledHearts) {
-                        graphics.blitSprite(
-                                RenderPipelines.GUI_TEXTURED,
-                                HEART_FULL_SPRITE,
-                                hx,
-                                heartsY,
-                                StatsBookLayout.HEART_SIZE,
-                                StatsBookLayout.HEART_SIZE);
-                    }
+                drawHearts(graphics, rowsMetrics.infoX(rowX), rowsMetrics.heartsY(rowY), rowsMetrics.heartStep(), filledHearts, RelationshipData.MAX_HEARTS);
+
+                if (rowOnPage < rowsMetrics.rowsPerPage() - 1 && idx + 1 < entries.size()) {
+                    drawDivider(graphics, rowX, rowsMetrics.rowBottom(rowOnPage), rowsMetrics.rowW());
                 }
 
                 if (hovered) {
-                    graphics.outline(cardX, cardY, cards.cardW(), cards.cardH(), SLOT_HOVER_OUTLINE);
                     this.pendingTooltipLines = buildRelationTooltip(entry);
                 }
             }
         }
 
-        renderPageFooter(graphics, layout, slice.page(), slice.totalPages());
+        renderPageFooter(graphics, layout.rightPageCenterX(), layout.footerY(), slice.page(), slice.totalPages());
     }
 
     private void renderAnimalRelations(
             GuiGraphicsExtractor graphics, StatsBookLayout layout, int mouseX, int mouseY) {
-        RelationCardMetrics cards = layout.relationCards();
+        RelationRowMetrics rowsMetrics = layout.relationRows();
         PageSlice<AnimalRelationEntry> slice = StatsBookModel.paginate(
                 this.snapshot.animals(),
                 this.animalRelationsPage,
@@ -1108,77 +1237,65 @@ public class StatsBookScreen extends Screen {
 
         if (slice.items().isEmpty()) {
             List<FormattedCharSequence> emptyLines = this.font.split(
-                    Component.translatable("harvestfestival.stats.relations.animals.empty")
-                            .withStyle(ChatFormatting.BOLD),
-                    Math.min(200, layout.contentW() - 16));
-            int y = layout.innerY() + 36;
+                    Component.translatable("harvestfestival.stats.relations.animals.empty").withStyle(ChatFormatting.BOLD),
+                    Math.max(40, layout.pageW() - 8));
+            int y = layout.bodyTopY() + 34;
             for (FormattedCharSequence line : emptyLines) {
-                drawCenteredNoShadow(graphics, line, layout.pageCenterX(), y, INK_COLOR);
+                drawCenteredNoShadow(graphics, line, layout.leftPageCenterX(), y, TITLE_INK);
                 y += 10;
             }
             List<FormattedCharSequence> hintLines = this.font.split(
                     Component.translatable("harvestfestival.stats.relations.animals.empty_hint"),
-                    Math.min(220, layout.contentW() - 16));
+                    Math.max(40, layout.pageW() - 8));
             y += 4;
             for (FormattedCharSequence line : hintLines) {
-                drawCenteredNoShadow(graphics, line, layout.pageCenterX(), y, MUTED_INK_COLOR);
+                drawCenteredNoShadow(graphics, line, layout.leftPageCenterX(), y, MUTED_INK);
                 y += 10;
             }
         } else {
-            List<AnimalRelationEntry> rows = slice.items();
+            List<AnimalRelationEntry> entries = slice.items();
 
-            // Pass 1: Card backgrounds, subtle hover wash, and portrait frames.
-            for (int idx = 0; idx < rows.size(); idx++) {
-                int col = idx % cards.cols();
-                int row = idx / cards.cols();
-                int cardX = cards.cardX(col);
-                int cardY = cards.cardY(row);
-                boolean hovered = isHovered(mouseX, mouseY, cardX, cardY, cards.cardW(), cards.cardH());
-
-                graphics.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
-                        SPRITE_NPC_CARD,
-                        cardX,
-                        cardY,
-                        cards.cardW(),
-                        cards.cardH());
+            // Pass 1: Row hover highlights, minimal portrait frames, and row dividers.
+            for (int idx = 0; idx < entries.size(); idx++) {
+                int rowX = rowsMetrics.pageX(idx);
+                int rowOnPage = rowsMetrics.rowIndexOnPage(idx);
+                int rowY = rowsMetrics.rowY(rowOnPage);
+                boolean hovered = isHovered(mouseX, mouseY, rowX, rowY, rowsMetrics.rowW(), rowsMetrics.rowH());
                 if (hovered) {
-                    graphics.fill(cardX + 2, cardY + 2, cardX + cards.cardW() - 2, cardY + cards.cardH() - 2, CARD_HOVER_OVERLAY);
+                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_ROW_HOVER, rowX, rowY, rowsMetrics.rowW(), rowsMetrics.rowH());
                 }
                 graphics.blitSprite(
                         RenderPipelines.GUI_TEXTURED,
-                        SPRITE_PORTRAIT_FRAME,
-                        cards.portraitFrameX(cardX),
-                        cards.portraitFrameY(cardY),
-                        cards.portraitFrameSize(),
-                        cards.portraitFrameSize());
+                        SPRITE_PORTRAIT_FRAME_MINIMAL,
+                        rowsMetrics.portraitFrameX(rowX),
+                        rowsMetrics.portraitFrameY(rowY),
+                        rowsMetrics.portraitFrameSize(),
+                        rowsMetrics.portraitFrameSize());
+                if (rowOnPage < rowsMetrics.rowsPerPage() - 1 && idx + 1 < entries.size()) {
+                    drawDivider(graphics, rowX, rowsMetrics.rowBottom(rowOnPage), rowsMetrics.rowW());
+                }
             }
 
-            // Pass 2: 3D spawner item icons centered inside portrait frames.
-            for (int idx = 0; idx < rows.size(); idx++) {
-                AnimalRelationEntry entry = rows.get(idx);
-                int col = idx % cards.cols();
-                int row = idx / cards.cols();
-                int cardX = cards.cardX(col);
-                int cardY = cards.cardY(row);
-                graphics.item(animalIconStack(entry.species()), cards.animalIconX(cardX), cards.animalIconY(cardY));
+            // Pass 2: 3D spawner icons centered inside minimal portrait frames.
+            for (int idx = 0; idx < entries.size(); idx++) {
+                AnimalRelationEntry entry = entries.get(idx);
+                int rowX = rowsMetrics.pageX(idx);
+                int rowY = rowsMetrics.rowY(rowsMetrics.rowIndexOnPage(idx));
+                graphics.item(animalIconStack(entry.species()), rowsMetrics.animalIconX(rowX), rowsMetrics.animalIconY(rowY));
             }
 
-            // Advance stratum so names, badges, hearts, hover outlines, and overlays always render above 3D items.
             graphics.nextStratum();
 
-            // Pass 3: Compact badges, clipped names, vanilla hearts, hover outline, and tooltip.
-            int stride = cards.animalBadgeStride();
-            for (int idx = 0; idx < rows.size(); idx++) {
-                AnimalRelationEntry entry = rows.get(idx);
-                int col = idx % cards.cols();
-                int row = idx / cards.cols();
-                int cardX = cards.cardX(col);
-                int cardY = cards.cardY(row);
-                boolean hovered = isHovered(mouseX, mouseY, cardX, cardY, cards.cardW(), cards.cardH());
+            // Pass 3: Compact badges, names, vanilla hearts, and tooltips.
+            int stride = rowsMetrics.animalBadgeStride();
+            for (int idx = 0; idx < entries.size(); idx++) {
+                AnimalRelationEntry entry = entries.get(idx);
+                int rowX = rowsMetrics.pageX(idx);
+                int rowY = rowsMetrics.rowY(rowsMetrics.rowIndexOnPage(idx));
+                boolean hovered = isHovered(mouseX, mouseY, rowX, rowY, rowsMetrics.rowW(), rowsMetrics.rowH());
 
-                int cursorX = cards.infoRight(cardX) - StatsBookLayout.ANIMAL_BADGE_SIZE;
-                int badgeY = cards.animalBadgeY(cardY);
+                int cursorX = rowsMetrics.infoRight(rowX) - StatsBookLayout.ANIMAL_BADGE_SIZE;
+                int badgeY = rowsMetrics.animalBadgeY(rowY);
                 int leftmostBadgeX = cursorX;
                 drawStatusBadge(graphics, cursorX, badgeY, "F", entry.hasEaten(), 0xFF388E3C);
                 leftmostBadgeX = cursorX;
@@ -1204,47 +1321,51 @@ public class StatsBookScreen extends Screen {
                     leftmostBadgeX = cursorX;
                 }
 
-                int infoX = cards.infoX(cardX);
-                int nameMaxW = Math.max(20, leftmostBadgeX - 3 - infoX);
-                String displayName = StatsBookModel.animalDisplayName(
-                        entry, key -> Component.translatable(key).getString());
+                int infoX = rowsMetrics.infoX(rowX);
+                int nameMaxW = Math.max(20, leftmostBadgeX - 2 - infoX);
+                String displayName = StatsBookModel.animalDisplayName(entry, key -> Component.translatable(key).getString());
                 graphics.text(
                         this.font,
                         clipToWidth(displayName, nameMaxW),
                         infoX,
-                        cards.nameY(cardY),
-                        INK_COLOR,
+                        rowsMetrics.nameY(rowY),
+                        TITLE_INK,
                         false);
 
-                int heartsY = cards.heartsY(cardY);
-                for (int h = 0; h < StatsBookModel.ANIMAL_MAX_HEARTS; h++) {
-                    int hx = infoX + (h * cards.heartStep());
-                    graphics.blitSprite(
-                            RenderPipelines.GUI_TEXTURED,
-                            HEART_CONTAINER_SPRITE,
-                            hx,
-                            heartsY,
-                            StatsBookLayout.HEART_SIZE,
-                            StatsBookLayout.HEART_SIZE);
-                    if (h < entry.hearts()) {
-                        graphics.blitSprite(
-                                RenderPipelines.GUI_TEXTURED,
-                                HEART_FULL_SPRITE,
-                                hx,
-                                heartsY,
-                                StatsBookLayout.HEART_SIZE,
-                                StatsBookLayout.HEART_SIZE);
-                    }
-                }
+                drawHearts(graphics, infoX, rowsMetrics.heartsY(rowY), rowsMetrics.heartStep(), entry.hearts(), StatsBookModel.ANIMAL_MAX_HEARTS);
 
                 if (hovered) {
-                    graphics.outline(cardX, cardY, cards.cardW(), cards.cardH(), SLOT_HOVER_OUTLINE);
                     this.pendingTooltipLines = buildAnimalTooltip(entry);
                 }
             }
         }
 
-        renderPageFooter(graphics, layout, slice.page(), slice.totalPages());
+        renderPageFooter(graphics, layout.rightPageCenterX(), layout.footerY(), slice.page(), slice.totalPages());
+    }
+
+    private void renderPortraitFrame(
+            GuiGraphicsExtractor graphics, int frameX, int frameY, int frameSize, @Nullable Identifier texture) {
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_PORTRAIT_FRAME_MINIMAL, frameX, frameY, frameSize, frameSize);
+        int innerX = frameX + StatsBookLayout.PORTRAIT_FRAME_INSET;
+        int innerY = frameY + StatsBookLayout.PORTRAIT_FRAME_INSET;
+        int innerSize = frameSize - StatsBookLayout.PORTRAIT_FRAME_INSET * 2;
+        if (texture != null && isValidNpcPortraitTexture(texture)) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, innerX, innerY, 8.0F, 8.0F, innerSize, innerSize, 8, 8, 64, 64);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, innerX, innerY, 40.0F, 8.0F, innerSize, innerSize, 8, 8, 64, 64);
+        } else {
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_PORTRAIT_UNKNOWN, innerX, innerY, innerSize, innerSize);
+        }
+    }
+
+    private void drawHearts(
+            GuiGraphicsExtractor graphics, int startX, int y, int step, int filledCount, int maxHearts) {
+        for (int h = 0; h < maxHearts; h++) {
+            int hx = startX + (h * step);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER_SPRITE, hx, y, StatsBookLayout.HEART_SIZE, StatsBookLayout.HEART_SIZE);
+            if (h < filledCount) {
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_FULL_SPRITE, hx, y, StatsBookLayout.HEART_SIZE, StatsBookLayout.HEART_SIZE);
+            }
+        }
     }
 
     private boolean isValidNpcPortraitTexture(@Nullable Identifier texture) {
@@ -1259,58 +1380,47 @@ public class StatsBookScreen extends Screen {
                 id -> Minecraft.getInstance().getResourceManager().getResource(id).isPresent());
     }
 
+    private @Nullable Identifier findNpcTexture(Identifier npcId) {
+        for (NpcRelationEntry rel : this.snapshot.relations()) {
+            if (rel.npcId().equals(npcId)) {
+                return rel.texture();
+            }
+        }
+        return null;
+    }
+
     private void renderNotes(
             GuiGraphicsExtractor graphics, StatsBookLayout layout, int mouseX, int mouseY) {
-        SplitListMetrics split = layout.splitList();
-        List<NoteEntry> filtered = StatsBookModel.filterNotesByCategory(
-                this.snapshot.notes(), this.selectedNoteCategory);
+        BookListMetrics list = layout.noteList();
+        List<NoteEntry> filtered = filteredNotes();
         this.notesScrollOffset = StatsBookModel.clampScrollOffset(
-                this.notesScrollOffset, filtered.size(), split.visibleRows());
+                this.notesScrollOffset, filtered.size(), list.visibleRows());
 
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                SPRITE_DETAIL_CARD,
-                split.detailX(),
-                split.detailY(),
-                split.detailW(),
-                split.detailH());
-
-        renderScrollbar(graphics, split, filtered.size(), this.notesScrollOffset);
+        renderScrollbar(graphics, list, filtered.size(), this.notesScrollOffset);
 
         if (filtered.isEmpty()) {
             List<FormattedCharSequence> emptyLines = this.font.split(
                     Component.translatable("harvestfestival.stats.notes.empty"),
-                    Math.max(40, split.rowW() - 8));
-            int y = split.listY() + 28;
-            int centerX = split.listX() + split.rowW() / 2;
+                    Math.max(40, list.rowW() - 8));
+            int y = list.listY() + 28;
+            int centerX = list.listX() + list.rowW() / 2;
             for (FormattedCharSequence line : emptyLines) {
-                drawCenteredNoShadow(graphics, line, centerX, y, MUTED_INK_COLOR);
+                drawCenteredNoShadow(graphics, line, centerX, y, MUTED_INK);
                 y += 10;
             }
         } else {
-            int visibleCount = Math.min(split.visibleRows(), filtered.size() - this.notesScrollOffset);
+            int visibleCount = Math.min(list.visibleRows(), filtered.size() - this.notesScrollOffset);
 
-            // Pass 1: Row backgrounds and subtle hover overlay.
+            // Pass 1: Selected / hover backgrounds.
             for (int row = 0; row < visibleCount; row++) {
                 NoteEntry entry = filtered.get(this.notesScrollOffset + row);
-                int rowY = split.rowY(row);
+                int rowY = list.rowY(row);
                 boolean selected = entry.learned() && entry.id().equals(this.selectedNoteId);
-                boolean hovered = isHovered(
-                        mouseX, mouseY, split.listX(), rowY, split.rowW(), StatsBookLayout.LIST_ROW_HEIGHT);
-                graphics.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
-                        selected ? SPRITE_LIST_ROW_SELECTED : SPRITE_LIST_ROW,
-                        split.listX(),
-                        rowY,
-                        split.rowW(),
-                        StatsBookLayout.LIST_ROW_HEIGHT);
-                if (hovered && entry.learned()) {
-                    graphics.fill(
-                            split.listX() + 2,
-                            rowY + 2,
-                            split.listX() + split.rowW() - 2,
-                            rowY + StatsBookLayout.LIST_ROW_HEIGHT - 2,
-                            CARD_HOVER_OVERLAY);
+                boolean hovered = isHovered(mouseX, mouseY, list.listX(), rowY, list.rowW(), list.rowH());
+                if (selected) {
+                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_ROW_SELECTED, list.listX(), rowY, list.rowW(), list.rowH());
+                } else if (hovered && entry.learned()) {
+                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_ROW_HOVER, list.listX(), rowY, list.rowW(), list.rowH());
                 }
             }
 
@@ -1318,8 +1428,8 @@ public class StatsBookScreen extends Screen {
             List<SilhouetteItemsRenderState.Entry> silhouettes = new ArrayList<>();
             for (int row = 0; row < visibleCount; row++) {
                 NoteEntry entry = filtered.get(this.notesScrollOffset + row);
-                int iconX = split.rowIconX();
-                int iconY = split.rowIconY(row);
+                int iconX = list.rowIconX();
+                int iconY = list.rowIconY(row);
                 if (!entry.learned() && entry.icon().kind() == NoteIcon.Kind.ITEM) {
                     SilhouetteItemsRenderState.Entry sil =
                             resolveSilhouetteEntry(resolveItemStack(entry.icon().itemId()), iconX, iconY);
@@ -1333,114 +1443,91 @@ public class StatsBookScreen extends Screen {
             submitSilhouettes(
                     graphics,
                     silhouettes,
-                    split.rowIconX() - 2,
-                    split.listY() - 2,
-                    split.rowIconX() + 18,
-                    split.listY() + split.listHeight() + 2);
+                    list.rowIconX() - 2,
+                    list.listY() - 2,
+                    list.rowIconX() + 18,
+                    list.listY() + list.listHeight() + 2);
 
-            // Advance stratum so titles, badges, and tooltips always sit above 3D item icons.
             graphics.nextStratum();
 
-            // Pass 3: Titles, unread badges, hover outline, and tooltips.
+            // Pass 3: Titles, unread badges, and tooltips.
             for (int row = 0; row < visibleCount; row++) {
                 NoteEntry entry = filtered.get(this.notesScrollOffset + row);
-                int rowY = split.rowY(row);
+                int rowY = list.rowY(row);
 
                 String rawTitle = entry.learned()
                         ? Component.translatable(entry.titleKey()).getString()
                         : StatsBookModel.LOCKED_NOTE_TITLE;
                 int titleColor = !entry.learned()
-                        ? MUTED_INK_COLOR
-                        : (entry.secret() ? SECRET_INK_COLOR : INK_COLOR);
+                        ? MUTED_INK
+                        : (entry.secret() ? SECRET_INK : TITLE_INK);
                 graphics.text(
                         this.font,
-                        clipToWidth(rawTitle, split.rowTextMaxW(entry.isUnread())),
-                        split.rowTextX(),
-                        rowY + 7,
+                        clipToWidth(rawTitle, list.rowTextMaxW(entry.isUnread())),
+                        list.rowTextX(),
+                        rowY + (list.rowH() - 8) / 2,
                         titleColor,
                         false);
 
                 if (entry.isUnread()) {
-                    int bx = split.rowUnreadBadgeX();
-                    int by = rowY + 6;
+                    int bx = list.rowUnreadBadgeX();
+                    int by = rowY + (list.rowH() - 9) / 2;
                     graphics.fill(bx, by, bx + 8, by + 9, UNREAD_BADGE_BG);
                     graphics.text(this.font, "!", bx + 2, by + 1, UNREAD_BADGE_COLOR, false);
                 }
 
-                if (isHovered(mouseX, mouseY, split.listX(), rowY, split.rowW(), StatsBookLayout.LIST_ROW_HEIGHT)) {
-                    if (entry.learned()) {
-                        graphics.outline(
-                                split.listX(),
-                                rowY,
-                                split.rowW(),
-                                StatsBookLayout.LIST_ROW_HEIGHT,
-                                SLOT_HOVER_OUTLINE);
-                    }
+                if (isHovered(mouseX, mouseY, list.listX(), rowY, list.rowW(), list.rowH())) {
                     this.pendingTooltipLines = buildNoteTooltip(entry);
                 }
             }
         }
 
-        int detailInnerX = split.detailInnerX();
-        int detailInnerY = split.detailInnerY();
-        int detailInnerW = split.detailInnerW();
-        int detailCenterX = split.detailInnerCenterX();
+        // Right page: selected note title, divider, paginated text, and NoteVisualRenderer on page 0.
+        int detailX = list.detailX();
+        int detailY = list.detailY();
+        int detailW = list.detailW();
+        int detailCenterX = list.detailCenterX();
         NoteEntry selectedNote = currentSelectedNote();
         if (selectedNote == null) {
             List<FormattedCharSequence> promptLines = this.font.split(
                     Component.translatable("harvestfestival.stats.notes.select_prompt"),
-                    Math.max(40, detailInnerW - 8));
-            int startY = detailInnerY + (split.detailInnerH() - promptLines.size() * 10) / 2;
+                    Math.max(40, detailW - 8));
+            int startY = detailY + (list.detailH() - promptLines.size() * 10) / 2;
             for (int i = 0; i < promptLines.size(); i++) {
-                drawCenteredNoShadow(
-                        graphics,
-                        promptLines.get(i),
-                        detailCenterX,
-                        startY + (i * 10),
-                        MUTED_INK_COLOR);
+                drawCenteredNoShadow(graphics, promptLines.get(i), detailCenterX, startY + (i * 10), MUTED_INK);
             }
             return;
         }
 
         Component noteTitle = Component.literal(
-                clipStyledToWidth(Component.translatable(selectedNote.titleKey()).getString(), Math.max(40, detailInnerW - 2), true))
+                clipStyledToWidth(Component.translatable(selectedNote.titleKey()).getString(), Math.max(40, detailW - 2), true))
                 .withStyle(ChatFormatting.BOLD);
-        int titleColor = selectedNote.secret() ? SECRET_INK_COLOR : INK_COLOR;
-        drawCenteredNoShadow(graphics, noteTitle, detailCenterX, detailInnerY, titleColor);
-        graphics.fill(detailInnerX, detailInnerY + 10, detailInnerX + detailInnerW, detailInnerY + 11, DIVIDER_COLOR);
+        int titleColor = selectedNote.secret() ? SECRET_INK : TITLE_INK;
+        drawCenteredNoShadow(graphics, noteTitle, detailCenterX, detailY, titleColor);
+        drawDivider(graphics, detailX, detailY + 10, detailW);
 
-        List<FormattedCharSequence> wrappedBody = wrapNoteBody(selectedNote, Math.max(40, detailInnerW - 2));
+        List<FormattedCharSequence> wrappedBody = wrapNoteBody(selectedNote, Math.max(40, detailW - 2));
         PageSlice<FormattedCharSequence> bodySlice = StatsBookModel.paginate(
                 wrappedBody, this.noteTextPage, layout.noteTextLinesPerPage());
         this.noteTextPage = bodySlice.page();
         List<FormattedCharSequence> visibleLines = bodySlice.items();
-        int bodyStartY = detailInnerY + 13;
+        int bodyStartY = detailY + 13;
         for (int lineIdx = 0; lineIdx < visibleLines.size(); lineIdx++) {
-            graphics.text(
-                    this.font,
-                    visibleLines.get(lineIdx),
-                    detailInnerX + 1,
-                    bodyStartY + (lineIdx * 9),
-                    INK_COLOR,
-                    false);
+            graphics.text(this.font, visibleLines.get(lineIdx), detailX + 1, bodyStartY + (lineIdx * 9), BODY_INK, false);
         }
         if (this.noteTextPage == 0) {
             NoteVisualRenderer.render(
                     graphics,
                     this.font,
                     selectedNote.id(),
-                    detailInnerX,
+                    detailX,
                     detailCenterX,
                     bodyStartY + (visibleLines.size() * 9),
-                    split.detailInnerBottom(),
+                    list.detailBottom(),
                     mouseX,
                     mouseY);
         }
-        if (bodySlice.totalPages() > 1) {
-            Component textPageLabel = Component.translatable(
-                    "harvestfestival.stats.page", bodySlice.page() + 1, bodySlice.totalPages());
-            drawCenteredNoShadow(graphics, textPageLabel, detailCenterX, layout.footerY() + 3, MUTED_INK_COLOR);
-        }
+        renderPageFooter(graphics, layout.rightPageCenterX(), layout.footerY(), bodySlice.page(), bodySlice.totalPages());
     }
 
     private void renderQuests(
@@ -1452,178 +1539,118 @@ public class StatsBookScreen extends Screen {
                     : "harvestfestival.stats.quests.empty";
             List<FormattedCharSequence> emptyLines = this.font.split(
                     Component.translatable(emptyKey).withStyle(ChatFormatting.BOLD),
-                    Math.min(200, layout.contentW() - 16));
-            int startY = layout.innerY() + layout.innerH() / 2 - (emptyLines.size() * 5);
+                    Math.max(40, layout.pageW() - 12));
+            int startY = layout.bodyTopY() + layout.bodyHeight() / 2 - (emptyLines.size() * 5);
             for (int i = 0; i < emptyLines.size(); i++) {
-                drawCenteredNoShadow(
-                        graphics,
-                        emptyLines.get(i),
-                        layout.pageCenterX(),
-                        startY + (i * 10),
-                        INK_COLOR);
+                drawCenteredNoShadow(graphics, emptyLines.get(i), layout.leftPageCenterX(), startY + (i * 10), TITLE_INK);
             }
             return;
         }
 
-        SplitListMetrics split = layout.splitList();
+        BookListMetrics list = layout.questList();
         this.questsScrollOffset = StatsBookModel.clampScrollOffset(
-                this.questsScrollOffset, questList.size(), split.visibleRows());
+                this.questsScrollOffset, questList.size(), list.visibleRows());
         ActiveQuestEntry selectedQuest = currentSelectedQuest(questList);
-        int visibleCount = Math.min(split.visibleRows(), questList.size() - this.questsScrollOffset);
+        int visibleCount = Math.min(list.visibleRows(), questList.size() - this.questsScrollOffset);
 
-        // Pass 1: Row backgrounds, scrollbar, and right detail card.
+        // Pass 1: Selected / hover backgrounds and scrollbar.
         for (int row = 0; row < visibleCount; row++) {
             ActiveQuestEntry entry = questList.get(this.questsScrollOffset + row);
-            int rowY = split.rowY(row);
+            int rowY = list.rowY(row);
             boolean selected = selectedQuest != null && entry.questId().equals(selectedQuest.questId());
-            boolean hovered = isHovered(
-                    mouseX, mouseY, split.listX(), rowY, split.rowW(), StatsBookLayout.LIST_ROW_HEIGHT);
-            graphics.blitSprite(
-                    RenderPipelines.GUI_TEXTURED,
-                    selected ? SPRITE_LIST_ROW_SELECTED : SPRITE_LIST_ROW,
-                    split.listX(),
-                    rowY,
-                    split.rowW(),
-                    StatsBookLayout.LIST_ROW_HEIGHT);
-            if (hovered) {
-                graphics.fill(
-                        split.listX() + 2,
-                        rowY + 2,
-                        split.listX() + split.rowW() - 2,
-                        rowY + StatsBookLayout.LIST_ROW_HEIGHT - 2,
-                        CARD_HOVER_OVERLAY);
+            boolean hovered = isHovered(mouseX, mouseY, list.listX(), rowY, list.rowW(), list.rowH());
+            if (selected) {
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_ROW_SELECTED, list.listX(), rowY, list.rowW(), list.rowH());
+            } else if (hovered) {
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE_ROW_HOVER, list.listX(), rowY, list.rowW(), list.rowH());
             }
         }
-        renderScrollbar(graphics, split, questList.size(), this.questsScrollOffset);
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                SPRITE_DETAIL_CARD,
-                split.detailX(),
-                split.detailY(),
-                split.detailW(),
-                split.detailH());
+        renderScrollbar(graphics, list, questList.size(), this.questsScrollOffset);
 
-        // Pass 2: Quest icons in left rows and selected detail card header.
+        // Pass 2: Quest icons in left rows.
         for (int row = 0; row < visibleCount; row++) {
             ActiveQuestEntry entry = questList.get(this.questsScrollOffset + row);
-            graphics.item(resolveItemStack(entry.iconItem()), split.rowIconX(), split.rowIconY(row));
-        }
-        if (selectedQuest != null) {
-            graphics.item(
-                    resolveItemStack(selectedQuest.iconItem()),
-                    split.detailInnerX(),
-                    split.detailInnerY());
+            graphics.item(resolveItemStack(entry.iconItem()), list.rowIconX(), list.rowIconY(row));
         }
 
-        // Advance stratum so text, dividers, hover outlines, and tooltips render above 3D item icons.
         graphics.nextStratum();
 
-        // Pass 3: Left row text/hover and right detail card text/paging.
-        int rowTextW = split.rowTextMaxW(false);
+        // Pass 3: Left row text/tooltips and right page detail with NPC portrait.
+        int rowTextW = list.rowTextMaxW(false);
         for (int row = 0; row < visibleCount; row++) {
             ActiveQuestEntry entry = questList.get(this.questsScrollOffset + row);
-            int rowY = split.rowY(row);
+            int rowY = list.rowY(row);
             String titleText = Component.translatable(entry.titleKey()).getString();
             String clippedTitle = clipStyledToWidth(titleText, rowTextW, true);
             graphics.text(
                     this.font,
                     Component.literal(clippedTitle).withStyle(ChatFormatting.BOLD),
-                    split.rowTextX(),
+                    list.rowTextX(),
                     rowY + 3,
-                    INK_COLOR,
+                    TITLE_INK,
                     false);
             graphics.text(
                     this.font,
                     clipToWidth(Component.translatable(entry.npcNameKey()).getString(), rowTextW),
-                    split.rowTextX(),
+                    list.rowTextX(),
                     rowY + 12,
-                    MUTED_INK_COLOR,
+                    MUTED_INK,
                     false);
-            if (isHovered(mouseX, mouseY, split.listX(), rowY, split.rowW(), StatsBookLayout.LIST_ROW_HEIGHT)) {
-                graphics.outline(
-                        split.listX(),
-                        rowY,
-                        split.rowW(),
-                        StatsBookLayout.LIST_ROW_HEIGHT,
-                        SLOT_HOVER_OUTLINE);
+            if (isHovered(mouseX, mouseY, list.listX(), rowY, list.rowW(), list.rowH())) {
                 this.pendingTooltipLines = buildQuestTooltip(entry);
             }
         }
 
         if (selectedQuest != null) {
-            int detailInnerX = split.detailInnerX();
-            int detailInnerY = split.detailInnerY();
-            int detailInnerW = split.detailInnerW();
-            int detailCenterX = split.detailInnerCenterX();
-            QuestDetailHeader header = questDetailHeader(split, selectedQuest);
+            int detailX = list.detailX();
+            int detailY = list.detailY();
+            int detailW = list.detailW();
+            int portraitSize = layout.relationRows().portraitFrameSize();
+            renderPortraitFrame(graphics, detailX, detailY, portraitSize, findNpcTexture(selectedQuest.npcId()));
 
+            QuestDetailHeader header = questDetailHeader(list, portraitSize, selectedQuest);
+            int titleX = detailX + portraitSize + 5;
             for (int i = 0; i < header.titleLines().size(); i++) {
-                graphics.text(
-                        this.font,
-                        header.titleLines().get(i),
-                        detailInnerX + 20,
-                        detailInnerY + (i * 9),
-                        INK_COLOR,
-                        false);
+                graphics.text(this.font, header.titleLines().get(i), titleX, detailY + (i * 9) + 2, TITLE_INK, false);
             }
 
-            Component npcLine = Component.translatable(
-                    "harvestfestival.stats.quests.npc",
-                    Component.translatable(selectedQuest.npcNameKey()));
-            graphics.text(
-                    this.font,
-                    clipToWidth(npcLine.getString(), Math.max(40, detailInnerW - 2)),
-                    detailInnerX + 1,
-                    header.npcY(),
-                    MUTED_INK_COLOR,
-                    false);
-            graphics.fill(detailInnerX, header.npcY() + 10, detailInnerX + detailInnerW, header.npcY() + 11, DIVIDER_COLOR);
+            drawDivider(graphics, detailX, header.dividerY(), detailW);
 
             List<FormattedCharSequence> wrappedDesc = wrapPlainText(
                     formatQuestDescription(selectedQuest.descriptionKey()),
-                    Math.max(40, detailInnerW - 2));
+                    Math.max(40, detailW - 2));
             PageSlice<FormattedCharSequence> descSlice = StatsBookModel.paginate(
                     wrappedDesc, this.questTextPage, header.linesPerPage());
             this.questTextPage = descSlice.page();
             List<FormattedCharSequence> visibleDesc = descSlice.items();
             for (int lineIdx = 0; lineIdx < visibleDesc.size(); lineIdx++) {
-                graphics.text(
-                        this.font,
-                        visibleDesc.get(lineIdx),
-                        detailInnerX + 1,
-                        header.bodyStartY() + (lineIdx * 9),
-                        INK_COLOR,
-                        false);
+                graphics.text(this.font, visibleDesc.get(lineIdx), detailX + 1, header.bodyStartY() + (lineIdx * 9), BODY_INK, false);
             }
-            if (descSlice.totalPages() > 1) {
-                Component pageLabel = Component.translatable(
-                        "harvestfestival.stats.page", descSlice.page() + 1, descSlice.totalPages());
-                drawCenteredNoShadow(graphics, pageLabel, detailCenterX, layout.footerY() + 3, MUTED_INK_COLOR);
-            }
+            renderPageFooter(graphics, layout.rightPageCenterX(), layout.footerY(), descSlice.page(), descSlice.totalPages());
         }
     }
 
     private void renderScrollbar(
-            GuiGraphicsExtractor graphics, SplitListMetrics split, int itemCount, int scrollOffset) {
+            GuiGraphicsExtractor graphics, BookListMetrics list, int itemCount, int scrollOffset) {
         graphics.blitSprite(
                 RenderPipelines.GUI_TEXTURED,
                 SPRITE_SCROLLBAR_TRACK,
-                split.trackX(),
-                split.trackY(),
+                list.trackX(),
+                list.trackY(),
                 StatsBookLayout.SCROLLBAR_WIDTH,
-                split.trackH());
-        if (itemCount > split.visibleRows()) {
+                list.trackH());
+        if (itemCount > list.visibleRows()) {
             ScrollbarMetrics metrics = StatsBookModel.computeScrollbar(
-                    split.trackY(),
-                    split.trackH(),
+                    list.trackY(),
+                    list.trackH(),
                     itemCount,
-                    split.visibleRows(),
+                    list.visibleRows(),
                     scrollOffset,
                     StatsBookLayout.MIN_SCROLLBAR_THUMB_HEIGHT);
             graphics.blitSprite(
                     RenderPipelines.GUI_TEXTURED,
                     SPRITE_SCROLLBAR_THUMB,
-                    split.trackX(),
+                    list.trackX(),
                     metrics.thumbY(),
                     StatsBookLayout.SCROLLBAR_WIDTH,
                     metrics.thumbHeight());
@@ -1631,28 +1658,28 @@ public class StatsBookScreen extends Screen {
     }
 
     private record QuestDetailHeader(
-            List<FormattedCharSequence> titleLines, int npcY, int bodyStartY, int linesPerPage) {}
+            List<FormattedCharSequence> titleLines, int dividerY, int bodyStartY, int linesPerPage) {}
 
-    private QuestDetailHeader questDetailHeader(SplitListMetrics split, ActiveQuestEntry quest) {
+    private QuestDetailHeader questDetailHeader(BookListMetrics list, int portraitSize, ActiveQuestEntry quest) {
         Component boldTitle = Component.translatable(quest.titleKey()).withStyle(ChatFormatting.BOLD);
-        List<FormattedCharSequence> allTitleLines = this.font.split(
-                boldTitle, Math.max(36, split.detailInnerW() - 20));
-        List<FormattedCharSequence> titleLines = allTitleLines.size() > 2
-                ? allTitleLines.subList(0, 2)
+        int textW = Math.max(36, list.detailW() - portraitSize - 5);
+        List<FormattedCharSequence> allTitleLines = this.font.split(boldTitle, textW);
+        List<FormattedCharSequence> titleLines = allTitleLines.size() > 3
+                ? allTitleLines.subList(0, 3)
                 : allTitleLines;
-        int titleBottomY = split.detailInnerY() + (titleLines.size() * 9);
-        int npcY = Math.max(split.detailInnerY() + 18, titleBottomY + 2);
-        int bodyStartY = npcY + 13;
-        int headerReservedPx = bodyStartY - split.detailInnerY();
-        int linesPerPage = split.detailTextLinesPerPage(headerReservedPx);
-        return new QuestDetailHeader(titleLines, npcY, bodyStartY, linesPerPage);
+        int titleBottomY = list.detailY() + (titleLines.size() * 9) + 2;
+        int dividerY = Math.max(list.detailY() + portraitSize + 4, titleBottomY + 3);
+        int bodyStartY = dividerY + 5;
+        int headerReservedPx = bodyStartY - list.detailY();
+        int linesPerPage = list.detailTextLinesPerPage(headerReservedPx);
+        return new QuestDetailHeader(titleLines, dividerY, bodyStartY, linesPerPage);
     }
 
     private void renderPageFooter(
-            GuiGraphicsExtractor graphics, StatsBookLayout layout, int page, int totalPages) {
+            GuiGraphicsExtractor graphics, int centerX, int footerY, int page, int totalPages) {
         if (totalPages > 1) {
             Component label = Component.translatable("harvestfestival.stats.page", page + 1, totalPages);
-            drawCenteredNoShadow(graphics, label, layout.pageCenterX(), layout.footerY() + 3, MUTED_INK_COLOR);
+            drawCenteredNoShadow(graphics, label, centerX, footerY + 3, MUTED_INK);
         }
     }
 
@@ -1904,7 +1931,7 @@ public class StatsBookScreen extends Screen {
                     return;
                 }
                 List<CollectionItemEntry> filtered = StatsBookModel.filterCollection(
-                        category.items(), this.searchQuery, StatsBookScreen::itemDisplayName);
+                        category.items(), this.collectionSearchQuery, StatsBookScreen::itemDisplayName);
                 int totalPages = StatsBookModel.paginate(filtered, 0, layout.collectionPageSize()).totalPages();
                 this.collectionPage = Math.clamp(this.collectionPage + delta, 0, Math.max(0, totalPages - 1));
                 updatePaginationButtons();
@@ -1926,7 +1953,7 @@ public class StatsBookScreen extends Screen {
                     return;
                 }
                 List<FormattedCharSequence> wrapped = wrapNoteBody(
-                        selectedNote, Math.max(40, layout.splitList().detailInnerW() - 2));
+                        selectedNote, Math.max(40, layout.noteList().detailW() - 2));
                 int totalPages = StatsBookModel.paginate(wrapped, 0, layout.noteTextLinesPerPage()).totalPages();
                 this.noteTextPage = Math.clamp(this.noteTextPage + delta, 0, Math.max(0, totalPages - 1));
                 updatePaginationButtons();
@@ -1937,11 +1964,11 @@ public class StatsBookScreen extends Screen {
                 if (selectedQuest == null) {
                     return;
                 }
-                SplitListMetrics split = layout.splitList();
-                QuestDetailHeader header = questDetailHeader(split, selectedQuest);
+                BookListMetrics list = layout.questList();
+                QuestDetailHeader header = questDetailHeader(list, layout.relationRows().portraitFrameSize(), selectedQuest);
                 List<FormattedCharSequence> wrapped = wrapPlainText(
                         formatQuestDescription(selectedQuest.descriptionKey()),
-                        Math.max(40, split.detailInnerW() - 2));
+                        Math.max(40, list.detailW() - 2));
                 int totalPages = StatsBookModel.paginate(wrapped, 0, header.linesPerPage()).totalPages();
                 this.questTextPage = Math.clamp(this.questTextPage + delta, 0, Math.max(0, totalPages - 1));
                 updatePaginationButtons();
@@ -2013,14 +2040,13 @@ public class StatsBookScreen extends Screen {
     }
 
     private int currentDetailTotalPages(StatsBookLayout layout) {
-        SplitListMetrics split = layout.splitList();
         if (this.currentTab == MainTab.NOTES) {
             NoteEntry selectedNote = currentSelectedNote();
             if (selectedNote == null) {
                 return 1;
             }
             List<FormattedCharSequence> wrapped = wrapNoteBody(
-                    selectedNote, Math.max(40, split.detailInnerW() - 2));
+                    selectedNote, Math.max(40, layout.noteList().detailW() - 2));
             return StatsBookModel.paginate(wrapped, 0, layout.noteTextLinesPerPage()).totalPages();
         }
         if (this.currentTab == MainTab.QUESTS) {
@@ -2029,10 +2055,11 @@ public class StatsBookScreen extends Screen {
             if (selectedQuest == null) {
                 return 1;
             }
-            QuestDetailHeader header = questDetailHeader(split, selectedQuest);
+            BookListMetrics list = layout.questList();
+            QuestDetailHeader header = questDetailHeader(list, layout.relationRows().portraitFrameSize(), selectedQuest);
             List<FormattedCharSequence> wrapped = wrapPlainText(
                     formatQuestDescription(selectedQuest.descriptionKey()),
-                    Math.max(40, split.detailInnerW() - 2));
+                    Math.max(40, list.detailW() - 2));
             return StatsBookModel.paginate(wrapped, 0, header.linesPerPage()).totalPages();
         }
         return 1;
@@ -2076,7 +2103,7 @@ public class StatsBookScreen extends Screen {
                 }
                 List<CollectionItemEntry> filtered = StatsBookModel.filterCollection(
                         category.items(),
-                        this.searchQuery,
+                        this.collectionSearchQuery,
                         StatsBookScreen::itemDisplayName);
                 PageSlice<CollectionItemEntry> paged = StatsBookModel.paginate(
                         filtered,
@@ -2108,7 +2135,7 @@ public class StatsBookScreen extends Screen {
                     yield new PageSlice<>(List.of(), 0, 1);
                 }
                 PageSlice<FormattedCharSequence> textSlice = StatsBookModel.paginate(
-                        wrapNoteBody(selectedNote, Math.max(40, layout.splitList().detailInnerW() - 2)),
+                        wrapNoteBody(selectedNote, Math.max(40, layout.noteList().detailW() - 2)),
                         this.noteTextPage,
                         layout.noteTextLinesPerPage());
                 this.noteTextPage = textSlice.page();
@@ -2120,12 +2147,12 @@ public class StatsBookScreen extends Screen {
                 if (selectedQuest == null) {
                     yield new PageSlice<>(List.of(), 0, 1);
                 }
-                SplitListMetrics split = layout.splitList();
-                QuestDetailHeader header = questDetailHeader(split, selectedQuest);
+                BookListMetrics list = layout.questList();
+                QuestDetailHeader header = questDetailHeader(list, layout.relationRows().portraitFrameSize(), selectedQuest);
                 PageSlice<FormattedCharSequence> descSlice = StatsBookModel.paginate(
                         wrapPlainText(
                                 formatQuestDescription(selectedQuest.descriptionKey()),
-                                Math.max(40, split.detailInnerW() - 2)),
+                                Math.max(40, list.detailW() - 2)),
                         this.questTextPage,
                         header.linesPerPage());
                 this.questTextPage = descSlice.page();
@@ -2273,7 +2300,7 @@ public class StatsBookScreen extends Screen {
                     y0,
                     x1,
                     y1,
-                    SilhouetteItemsRenderState.BLACK_SILHOUETTE_COLOR,
+                    SilhouetteItemsRenderState.LOCKED_SILHOUETTE_COLOR,
                     silhouettes,
                     null));
         }
@@ -2331,47 +2358,35 @@ public class StatsBookScreen extends Screen {
                     this.getWidth(),
                     this.getHeight());
             if (selected) {
-                // Bridge seamlessly across the 6px panel_frame border into the cream page interior.
+                // 45-degree mitered join sampled directly from the selected tab texture so F3+T edits apply live.
+                int by = this.getY();
                 if (this.leftSide) {
                     int bridgeX = this.getX() + StatsBookLayout.TAB_SIZE;
-                    graphics.blit(
-                            RenderPipelines.GUI_TEXTURED,
-                            TEX_TAB_LEFT_SELECTED,
-                            bridgeX,
-                            this.getY(),
-                            20.0F,
-                            0.0F,
-                            StatsBookLayout.TAB_SELECTED_BRIDGE_WIDTH,
-                            StatsBookLayout.TAB_SIZE,
-                            StatsBookLayout.TAB_SIZE,
-                            StatsBookLayout.TAB_SIZE);
-                    graphics.fill(bridgeX + 5, this.getY() + 5, bridgeX + 6, this.getY() + 21, TAB_JOIN_BLEND_COLOR);
-                    graphics.fill(bridgeX + 6, this.getY() + 5, bridgeX + 7, this.getY() + 21, PANEL_CREAM_COLOR);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_LEFT_SELECTED, bridgeX, by + 1, 25.0F, 1.0F, 1, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_LEFT_SELECTED, bridgeX, by + 2, 24.0F, 2.0F, 2, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_LEFT_SELECTED, bridgeX, by + 3, 23.0F, 3.0F, 3, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_LEFT_SELECTED, bridgeX, by + 4, 21.0F, 4.0F, 5, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_LEFT_SELECTED, bridgeX, by + 5, 17.0F, 5.0F, 9, 16, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_LEFT_SELECTED, bridgeX, by + 21, 21.0F, 21.0F, 5, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_LEFT_SELECTED, bridgeX, by + 22, 23.0F, 22.0F, 3, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_LEFT_SELECTED, bridgeX, by + 23, 24.0F, 23.0F, 2, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_LEFT_SELECTED, bridgeX, by + 24, 25.0F, 24.0F, 1, 1, 26, 26);
                 } else {
-                    int bridgeX = this.getX() - StatsBookLayout.TAB_SELECTED_BRIDGE_WIDTH;
-                    graphics.blit(
-                            RenderPipelines.GUI_TEXTURED,
-                            TEX_TAB_RIGHT_SELECTED,
-                            bridgeX,
-                            this.getY(),
-                            0.0F,
-                            0.0F,
-                            StatsBookLayout.TAB_SELECTED_BRIDGE_WIDTH,
-                            StatsBookLayout.TAB_SIZE,
-                            StatsBookLayout.TAB_SIZE,
-                            StatsBookLayout.TAB_SIZE);
-                    graphics.fill(bridgeX, this.getY() + 5, bridgeX + 1, this.getY() + 21, TAB_JOIN_BLEND_COLOR);
-                    graphics.fill(bridgeX - 1, this.getY() + 5, bridgeX, this.getY() + 21, PANEL_CREAM_COLOR);
+                    int edgeX = this.getX();
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_RIGHT_SELECTED, edgeX - 1, by + 1, 0.0F, 1.0F, 1, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_RIGHT_SELECTED, edgeX - 2, by + 2, 0.0F, 2.0F, 2, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_RIGHT_SELECTED, edgeX - 3, by + 3, 0.0F, 3.0F, 3, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_RIGHT_SELECTED, edgeX - 5, by + 4, 0.0F, 4.0F, 5, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_RIGHT_SELECTED, edgeX - 9, by + 5, 0.0F, 5.0F, 9, 16, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_RIGHT_SELECTED, edgeX - 5, by + 21, 0.0F, 21.0F, 5, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_RIGHT_SELECTED, edgeX - 3, by + 22, 0.0F, 22.0F, 3, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_RIGHT_SELECTED, edgeX - 2, by + 23, 0.0F, 23.0F, 2, 1, 26, 26);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, TEX_TAB_RIGHT_SELECTED, edgeX - 1, by + 24, 0.0F, 24.0F, 1, 1, 26, 26);
                 }
             } else if (this.isHovered()) {
                 int hx = StatsBookLayout.tabHoverX(this.getX(), this.leftSide);
                 int hy = StatsBookLayout.tabHoverY(this.getY());
-                graphics.fill(
-                        hx,
-                        hy,
-                        hx + StatsBookLayout.tabHoverW(),
-                        hy + StatsBookLayout.tabHoverH(),
-                        TAB_HOVER_OVERLAY);
+                graphics.fill(hx, hy, hx + StatsBookLayout.tabHoverW(), hy + StatsBookLayout.tabHoverH(), TAB_HOVER_OVERLAY);
             }
 
             int iconX = StatsBookLayout.tabIconX(this.getX(), this.leftSide);
@@ -2391,18 +2406,8 @@ public class StatsBookScreen extends Screen {
             if (this.unreadSupplier.getAsBoolean()) {
                 int bx = StatsBookLayout.tabUnreadX(this.getX(), this.leftSide);
                 int by = StatsBookLayout.tabUnreadY(this.getY());
-                graphics.fill(
-                        bx,
-                        by,
-                        bx + StatsBookLayout.TAB_UNREAD_SIZE,
-                        by + StatsBookLayout.TAB_UNREAD_SIZE,
-                        UNREAD_BADGE_BG);
-                graphics.fill(
-                        bx + 1,
-                        by + 1,
-                        bx + StatsBookLayout.TAB_UNREAD_SIZE - 1,
-                        by + StatsBookLayout.TAB_UNREAD_SIZE - 1,
-                        UNREAD_BADGE_COLOR);
+                graphics.fill(bx, by, bx + StatsBookLayout.TAB_UNREAD_SIZE, by + StatsBookLayout.TAB_UNREAD_SIZE, UNREAD_BADGE_BG);
+                graphics.fill(bx + 1, by + 1, bx + StatsBookLayout.TAB_UNREAD_SIZE - 1, by + StatsBookLayout.TAB_UNREAD_SIZE - 1, UNREAD_BADGE_COLOR);
             }
 
             if (this.isHovered()) {
